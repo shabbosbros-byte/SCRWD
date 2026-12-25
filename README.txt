@@ -25,3 +25,4 @@ What's inside
 Automatic updates (GitHub)
 - This repository is connected to the Cloudflare Worker "scrwd". Every push to main runs
   "npx wrangler deploy" on Cloudflare, so updates go live without the laptop.
+- Connected to Cloudflare Workers Builds (test push 2026-12-25T09:24:34Z).

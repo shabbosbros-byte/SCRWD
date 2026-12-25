@@ -1,7 +1,7 @@
 /* S.C.R.W.D offline (v186): the game's files are kept on the device so it opens without internet.
    Each file is checked separately, so an update only re-downloads the files that changed (usually just b.js).
    Voices, music and videos are saved the first time they play. Online play (/api/) always uses the network. */
-const C = 'scrwd-v189h-cf';
+const C = 'scrwd-v190-cf';
 const CORE = ['./', 'index.html', 'a1.js', 'a2.js', 'a3.js','a4.js','a5.js','a6.js','a7.js','a8.js', 'b.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(C).then((c) => c.addAll(CORE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== C).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });

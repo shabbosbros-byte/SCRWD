@@ -9117,7 +9117,7 @@ BUILTIN_ART.h_anakin=BUILTIN_ART.h_vader||BUILTIN_ART.vader;
 // whole war: one plain instruction at a time, a "Show me" glow on the thing to tap, first-time tips, and a short
 // briefing each time something new unlocks. State lives in S.beg = { seen: {}, min: false, l0: log index }.
 
-var SCRWD_BUILD = 'v192 · 26 Dec 2026';
+var SCRWD_BUILD = 'v192b · 26 Dec 2026';
 var COACH = { marked: null, show: false, tip: null, lastKey: '', l0: 0 };
 
 function begStart(side) { // called from the title screen
@@ -10038,8 +10038,9 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
   sc('sc_scatter', { ...mando, name: 'Super Commando Scattergunner', hp: 2, atk: 3, def: 2, text: 'Close-range scatter gun: 3 attack dice.' });
   sc('sc_rocketeer', { ...mando, name: 'Super Commando Rocketeer', hp: 2, atk: 1, def: 2, rocketsV: true, text: 'Jetpack rockets: after each exchange it survives, a rocket at an enemy vehicle (1–2: 1, 3–4: 2, 5–6: 3 damage).' });
   // --- Zabrak Nightbrothers (Dathomir)
-  sc('sc_nbwarrior', { name: 'Nightbrother Warrior', hp: 2, melee: 3, atk: 0, def: 1, evOn: 6, evasive: true, pp: 2, text: 'Tattooed Zabrak warrior of Dathomir: acrobatic melee fighter (3 melee dice; dodges a hit on a 6).' });
-  sc('sc_nbarcher', { name: 'Nightbrother Archer', hp: 1, atk: 2, def: 0, pp: 2, text: 'Zabrak archer of Dathomir.' });
+  sc('sc_nbwarrior', { name: 'Nightbrother Warrior', hp: 2, melee: 3, atk: 0, def: 1, evOn: 6, evasive: true, pp: 2, text: 'Tattooed Zabrak warrior of Dathomir fighting with twin blades: acrobatic melee fighter (3 melee dice; dodges a hit on a 6).' });
+  sc('sc_nbgunner', { name: 'Zabrak Heavy Gunner', hp: 2, atk: 3, def: 1, elite: 'suppress', pp: 3, text: 'Masked Zabrak hauling a rotary blaster cannon: 3 attack dice and suppressing fire.' });
+  sc('sc_nbarcher', { name: 'Zabrak Huntress', hp: 1, atk: 2, def: 1, evOn: 6, evasive: true, pp: 2, text: 'Zabrak hunter with an energy bow: 2 attack dice from range, and she slips a hit on a 6.' });
   // --- vehicles
   const veh = { cls: 'veh', size: 2, pp: 3 };
   sc('sc_swoop', { ...veh, name: 'Swoop Bike Riders', hp: 2, atk: 2, def: 1, fast: true, text: 'Fast, reckless swoop gangers.' });
@@ -10083,7 +10084,7 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
     if (S.sc && S.sc.on) return; const p = S.planets.janix ? 'janix' : null; if (!p) { G.log(S, 'Rumours of a Sith in the underworld come to nothing.', 'event'); return; }
     const P = S.planets[p]; const ri = [2, 1, 0].sort((a, b) => G.unitsAtReg(S, p, a).filter((u) => u.fac === 'E' || u.fac === 'R').length - G.unitsAtReg(S, p, b).filter((u) => u.fac === 'E' || u.fac === 'R').length)[0];
     const at = { k: 'reg', p, ri }; const sp = (t) => { const u = G.spawn(S, t, 'G', { ...at }); u.sc = true; u.ap = 0; return u; };
-    const maul = sp('sc_maul'); sp('sc_kast'); for (const t of ['sc_commando', 'sc_commando', 'sc_commando', 'sc_marksman', 'sc_scatter', 'sc_rocketeer', 'sc_nbwarrior', 'sc_nbwarrior', 'sc_nbwarrior', 'sc_nbarcher', 'sc_sithspeeder']) sp(t);
+    const maul = sp('sc_maul'); sp('sc_kast'); for (const t of ['sc_commando', 'sc_commando', 'sc_commando', 'sc_marksman', 'sc_scatter', 'sc_rocketeer', 'sc_nbwarrior', 'sc_nbwarrior', 'sc_nbgunner', 'sc_nbarcher', 'sc_sithspeeder']) sp(t);
     const hk = G.orbit(S, p).find((h) => !S.hexes[h].haz) || G.orbit(S, p)[0]; for (const t of ['sc_nightbrother', 'sc_gauntlet', 'sc_gauntlet']) { const s = G.spawn(S, t, 'G', { k: 'hex', h: hk }); s.sc = true; s.localPlanet = p; }
     if (!S.units.some((u) => u.t === 'jx_devon' && u.hp > 0)) G.spawn(S, 'jx_devon', 'G', { k: 'reg', p, ri: 2 });
     S.sc = { on: true, maul: maul.id, p, start: S.round, age: 0, cr: 4, heat: 1, joined: {}, apprentice: null, cd: false };
@@ -10132,7 +10133,7 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
     if (d >= need) { C.joined[k] = true; const got = locals(S, s.p).filter(s.is); for (const u of got) join(u, k); claim(S, s.p); G.log(S, `${s.name[0].toUpperCase() + s.name.slice(1)} on ${P.name} join the Shadow Collective${s.why ? ': ' + s.why : ''} (rolled ${d}, needed ${need}).`, 'warn'); fx(S, s.p, `${s.name} join the Shadow Collective`); }
     else G.log(S, `Maul’s envoys court ${s.name} on ${P.name}; they refuse (rolled ${d}, needed ${need}${foes ? `; ${foes} region${foes > 1 ? 's' : ''} held by the galaxy’s armies makes it harder` : ''}).`, 'event'); };
   // ---------------- building
-  const BUILD = [['sc_commando', 3], ['sc_nbwarrior', 2], ['sc_nbarcher', 2], ['sc_commando', 3], ['sc_marksman', 3], ['sc_scatter', 3], ['sc_rocketeer', 3], ['sc_swoop', 3], ['sc_hotrod', 3], ['sc_gangtrans', 4], ['sc_banktruck', 4], ['sc_aa5', 4], ['sc_gauntlet', 4]];
+  const BUILD = [['sc_commando', 3], ['sc_nbwarrior', 2], ['sc_nbarcher', 2], ['sc_nbgunner', 3], ['sc_commando', 3], ['sc_marksman', 3], ['sc_scatter', 3], ['sc_rocketeer', 3], ['sc_swoop', 3], ['sc_hotrod', 3], ['sc_gangtrans', 4], ['sc_banktruck', 4], ['sc_aa5', 4], ['sc_gauntlet', 4]];
   const build = (S) => { const C = S.sc; let n = 0; const all = G.scUnits(S).length; if (all >= 34) return;
     const home = [C.p, ...G.scHeld(S)].find((p) => S.planets[p] && S.planets[p].regions.some((rg, i) => G.unitsAtReg(S, p, i).some(isSC) && !G.unitsAtReg(S, p, i).some((u) => u.fac === 'E' || u.fac === 'R'))); if (!home) return;
     const ri = S.planets[home].regions.findIndex((rg, i) => G.unitsAtReg(S, home, i).some(isSC) && !G.unitsAtReg(S, home, i).some((u) => u.fac === 'E' || u.fac === 'R'));

@@ -9,7 +9,7 @@ const BANDN = { 1: 'Core', 2: 'Colonies', 3: 'Mid Rim', 4: 'Outer Rim' };
 // so Mon Cala sits in the Outer Rim and Lothal in the Mid Rim (lore-accurate).
 const PLANETS = [
   { id: 'bespin', name: 'Bespin', q: 0, r: -4, regs: ['Cloud City', 'Chinook Station', 'Ugnorgad'], res: ['te', 'ti', 'ti'] },
-  { id: 'umbara', name: 'Umbara', q: -1, r: -2, regs: ['Umbaran Capital', 'Shadow Forest', 'Umbaran Airbase'], res: ['ti', 'ti', 'fu'] },
+  { id: 'umbara', name: 'Umbara', q: -1, r: -2, regs: ['Umbaran Capital', 'Shadow Forest', 'Umbaran Airbase'], res: ['te', 'du', 'te'] },
   { id: 'skako', name: 'Skako Minor', q: 1, r: -3, regs: ["Wat Tambor's Workshop", 'Purkoll Tower Base', 'Poletec Village'], res: ['te', 'te', 'te'] },
   { id: 'felucia', name: 'Felucia', q: -3, r: -1, regs: ['Commerce Guild', 'Tagata', 'Akira'], res: ['ra', 'ra', 'ra'] },
   { id: 'colla', name: 'Colla', q: 3, r: -4, regs: ['Creation Nest', 'Canyon Hives', 'Sovereign Nest'], res: ['te', 'te', 'te'] },
@@ -25,7 +25,7 @@ const PLANETS = [
   { id: 'malastare', name: 'Malastare', q: 0, r: 2, regs: ['Imperial Palace', 'Pixelito', 'Coms Station'], res: ['te', 'fu', 'fu'] },
   { id: 'kamino', name: 'Kamino', q: 4, r: 0, regs: ['Tipoca City', 'Timira City', 'Derem City'], res: ['ra', 'te', 'du'] },
   { id: 'geonosis', name: 'Geonosis', q: -2, r: 4, regs: ['Stalgasin Hive', 'Trippa Hive', 'Petranaki Arena'], res: ['du', 'te', 'te'] },
-  { id: 'mygeeto', name: 'Mygeeto', q: 2, r: 2, regs: ['Hammertong Facility', 'Banking Clan Vaults', 'Refineries'], res: ['du', 'du', 'du'] },
+  { id: 'janix', name: 'Janix', q: 2, r: 2, regs: ['Janix City', 'Undercity', 'Crater Jungle'], res: ['te', 'fu', 'ra'] },
   { id: 'moncala', name: 'Mon Cala', q: 0, r: 4, regs: ['Coral City', 'Kelp Fields', 'Calamari Shipyards'], res: ['ra', 'te', 'du'] },
 ];
 const HAZARDS = [

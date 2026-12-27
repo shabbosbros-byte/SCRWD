@@ -9123,7 +9123,7 @@ BUILTIN_ART.h_anakin=BUILTIN_ART.h_vader||BUILTIN_ART.vader;
 // whole war: one plain instruction at a time, a "Show me" glow on the thing to tap, first-time tips, and a short
 // briefing each time something new unlocks. State lives in S.beg = { seen: {}, min: false, l0: log index }.
 
-var SCRWD_BUILD = 'v193g · 27 Dec 2026';
+var SCRWD_BUILD = 'v193h · 27 Dec 2026';
 var COACH = { marked: null, show: false, tip: null, lastKey: '', l0: 0 };
 
 function begStart(side) { // called from the title screen
@@ -10216,16 +10216,25 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
     else G.log(S, `Maul’s envoys court ${s.name} on ${P.name}; they refuse (rolled ${d}, needed ${need}${foes ? `; ${foes} region${foes > 1 ? 's' : ''} held by the galaxy’s armies makes it harder` : ''}).`, 'event'); };
   // ---------------- building
   const BUILD = [['sc_starhopper', 2], ['sc_commando', 3], ['sc_nbwarrior', 2], ['sc_nbarcher', 2], ['sc_nbgunner', 3], ['sc_probe', 1], ['sc_commando', 3], ['sc_marksman', 3], ['sc_scatter', 3], ['sc_rocketeer', 3], ['sc_swoop', 3], ['sc_hotrod', 3], ['sc_gangtrans', 4], ['sc_banktruck', 4], ['sc_aa5', 4], ['sc_gauntlet', 4]];
+  // D193i: the Collective builds with production points like the Empire and Rebels: its hideout and any Bases it holds train infantry, vehicle and droid factories build vehicles and droids, and a captured shipyard banks points for ships
   const build = (S) => { const C = S.sc; let n = 0; const all = G.scUnits(S).length; if (all >= 34) return;
-    const home = [C.p, ...G.scHeld(S)].find((p) => S.planets[p] && S.planets[p].regions.some((rg, i) => G.unitsAtReg(S, p, i).some(isSC) && !G.unitsAtReg(S, p, i).some((u) => u.fac === 'E' || u.fac === 'R'))); if (!home) return;
-    const ri = S.planets[home].regions.findIndex((rg, i) => G.unitsAtReg(S, home, i).some(isSC) && !G.unitsAtReg(S, home, i).some((u) => u.fac === 'E' || u.fac === 'R'));
-    const extra = []; if (C.joined.pykes && S.planets.kessel) extra.push(['pykeguard', 2, 'kessel']); if (C.joined.dw && S.planets.concordia && UT.deathwatch) extra.push(['deathwatch', 3, 'concordia']); if (C.cd) extra.push(['cdguard', 2, home]);
-    let i = (S.round * 3) % BUILD.length; let guard = 0;
-    while (C.cr >= 2 && n < 4 && guard++ < 30 && all + n < 34) { const Q = C.orders && C.orders.buy; if (Q && !Q.length) break; const pick = Q ? [...BUILD, ...extra].find((b) => b[0] === Q[0]) : (extra.length && guard % 3 === 0 ? extra[guard % extra.length] : BUILD[i++ % BUILD.length]); if (Q) Q.shift(); if (!pick) continue; const [t, c, at] = pick; if (C.cr < c) continue; if (t === 'sc_probe' && S.units.filter((u) => u.t === t && u.hp > 0).length >= 3) continue; if (t === 'sc_banktruck' && S.units.filter((u) => u.t === t && u.hp > 0).length >= 2) continue; if (t === 'sc_gauntlet' && S.units.filter((u) => u.t === t && u.hp > 0).length >= 6) continue;
-      let u; if (UT[t].layer === 's') { const yd = G.scYard(S); const stranded = !G.scUnits(S).some((x) => UT[x.t].carry && x.at.k === 'hex'); const yp = yd || (stranded && t === 'sc_gauntlet' && !C.smuggledShip ? home : null); if (!yp) continue; const hk = G.orbit(S, yp).find((h) => !S.hexes[h].haz && !G.unitsAtHex(S, h, 'E').length && !G.unitsAtHex(S, h, 'R').length); if (!hk) continue; if (!yd) { if (C.cr < c + 3) continue; C.cr -= 3; C.smuggledShip = true; G.log(S, 'With no ships and no shipyard, Maul buys a single Gauntlet from Mandalorian smugglers (3 extra Credits).', 'event'); } u = G.spawn(S, t, 'G', { k: 'hex', h: hk }); u.localPlanet = yp; }
-      else { const p2 = at || home; const r2 = p2 === home ? ri : S.planets[p2].regions.findIndex((rg, k) => G.unitsAtReg(S, p2, k).some(isSC) && !G.unitsAtReg(S, p2, k).some((x) => x.fac === 'E' || x.fac === 'R')); if (r2 < 0) continue; u = G.spawn(S, t, 'G', { k: 'reg', p: p2, ri: r2 }); }
-      join(u); C.cr -= c; n++; }
-    if (n) G.log(S, `The Shadow Collective arms ${G.pl(n, 'new unit')} on ${S.planets[home].name}.`, 'event'); };
+    const safe = (p, i) => !G.unitsAtReg(S, p, i).some((u) => u.fac === 'E' || u.fac === 'R');
+    const home = [C.p, ...G.scHeld(S)].find((p) => S.planets[p] && S.planets[p].regions.some((rg, i) => G.unitsAtReg(S, p, i).some(isSC) && safe(p, i)));
+    const pools = [];
+    if (home) { const ri = S.planets[home].regions.findIndex((rg, i) => G.unitsAtReg(S, home, i).some(isSC) && safe(home, i)); pools.push({ kind: 'base', p: home, ri, pp: G.basePP('R'), nm: `Maul’s hideout on ${S.planets[home].name}` }); }
+    for (const P of Object.values(S.planets)) P.regions.forEach((rg, i) => { if (rg.owner !== 'M' || rg.dead || !safe(P.id, i)) return; if (rg.base && !(P.id === home && pools[0] && pools[0].ri === i)) pools.push({ kind: 'base', p: P.id, ri: i, pp: G.basePP('R'), nm: `the Base at ${rg.name}` }); if (rg.slot === 'vf') pools.push({ kind: 'vf', p: P.id, ri: i, pp: 5, nm: `the vehicle factory at ${rg.name}` }); if (rg.slot === 'df') pools.push({ kind: 'df', p: P.id, ri: i, pp: 5, nm: `the droid factory at ${rg.name}` }); });
+    C.syBank = C.syBank || {}; for (const [hk, y] of Object.entries(S.yards || {})) { if (y.fac !== 'M' || !S.units.some((u) => u.id === y.uid && u.hp > 0)) continue; C.syBank[hk] = Math.min(20, (C.syBank[hk] || 0) + 5); if (!G.unitsAtHex(S, hk, 'E').length && !G.unitsAtHex(S, hk, 'R').length) pools.push({ kind: 'sy', hk, p: y.pid, get pp() { return C.syBank[hk]; }, set pp(v) { C.syBank[hk] = v; }, nm: `the captured shipyard over ${S.planets[y.pid] ? S.planets[y.pid].name : '?'}` }); }
+    const extra = []; if (C.joined.pykes && UT.pykeguard) extra.push(['pykeguard', 2]); if (C.joined.dw && UT.deathwatch) extra.push(['deathwatch', 3]); if (C.cd && UT.cdguard) extra.push(['cdguard', 2]);
+    const fits = (kind, t) => { const ut = UT[t]; if (!ut) return false; if (kind === 'sy') return ut.layer === 's'; if (ut.layer === 's') return false; if (kind === 'vf') return G.isVeh({ t }); if (kind === 'df') return !!ut.droid && !G.isVeh({ t }); return !G.isVeh({ t }); };
+    const cap = (t) => (t === 'sc_probe' && S.units.filter((u) => u.t === t && u.hp > 0).length >= 3) || (t === 'sc_banktruck' && S.units.filter((u) => u.t === t && u.hp > 0).length >= 2) || (t === 'sc_gauntlet' && S.units.filter((u) => u.t === t && u.hp > 0).length >= 6) || (t === 'sc_starhopper' && S.units.filter((u) => u.t === t && u.hp > 0).length >= 6);
+    const made = {}; let i0 = (S.round * 3) % BUILD.length;
+    for (const pl of pools) { const menu = [...BUILD, ...extra].filter(([t]) => fits(pl.kind, t)); if (!menu.length) continue; let guard = 0, i = i0;
+      while (pl.pp > 0 && guard++ < 20 && all + n < 34) { const [t, c] = menu[i++ % menu.length]; if (pl.pp < c || cap(t)) { if (menu.every(([t2, c2]) => pl.pp < c2 || cap(t2))) break; continue; }
+        let u; if (pl.kind === 'sy') { u = G.spawn(S, t, 'G', { k: 'hex', h: pl.hk }); u.localPlanet = pl.p; } else u = G.spawn(S, t, 'G', { k: 'reg', p: pl.p, ri: pl.ri });
+        join(u); pl.pp -= c; n++; made[pl.nm] = (made[pl.nm] || 0) + 1; } }
+    // no ships and no shipyard: one smuggled Gauntlet, bought with Credits, so Maul is never stranded
+    if (!G.scUnits(S).some((x) => UT[x.t].carry && x.at.k === 'hex') && !G.scYard(S) && !C.smuggledShip && home && C.cr >= 7) { const hk = G.orbit(S, home).find((h) => !S.hexes[h].haz && !G.unitsAtHex(S, h, 'E').length && !G.unitsAtHex(S, h, 'R').length); if (hk) { const u = G.spawn(S, 'sc_gauntlet', 'G', { k: 'hex', h: hk }); u.localPlanet = home; join(u); C.cr -= 7; C.smuggledShip = true; G.log(S, 'With no ships and no shipyard, Maul buys a single Gauntlet from Mandalorian smugglers (7 Credits).', 'event'); } }
+    const parts = Object.entries(made).map(([k, v]) => `${v} at ${k}`); if (parts.length) G.log(S, `The Shadow Collective spends its production: ${parts.join('; ')}.`, 'event'); };
   // ---------------- war
   const odds = (S, a, d) => { try { return AI.odds(S, a, d, 'g', null, 40).win; } catch (e) { return 0; } };
   const attack = async (S, p, from, to, strike, f, foes) => { const P = S.planets[p]; fx(S, p, `The Shadow Collective: ${G.pl(strike.length, 'unit')} move from ${P.regions[from].name} to attack ${P.regions[to].name}`); await pause(800);
@@ -10266,12 +10275,14 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
       fx(S, home, `${slot === 'n' ? 'Maul boards the Nightbrother' : 'The Shadow Collective boards its Gauntlets'} for ${S.planets[target].name}`); await pause(800);
       G.log(S, `${G.pl(team.length, 'Collective fighter')}${team.includes(m) ? ', Maul among them,' : ''} board${team.length === 1 ? 's' : ''} ${slot === 'n' ? 'the Nightbrother' : 'the Gauntlets'} over ${HP.name}, bound for ${S.planets[target].name}${kind === 'court' ? ' to win over the syndicate there' : kind === 'hunt' ? ' to find the Jedi' : ''}.`, 'battle'); } }
     // fly up to 2 spaces
-    const T = S.planets[M.target]; const ships = M.ships.map((id) => G.unit(S, id)); const lead = ships[0]; const shipNm = slot === 'n' ? 'The Nightbrother' : 'The Gauntlets'; const orbit = G.orbit(S, T.id).filter((h) => !S.hexes[h].haz); if (!orbit.length) { C.ms[slot] = null; return; } const goal = orbit.sort((a, b) => G.hexDist(lead.at.h, a) - G.hexDist(lead.at.h, b))[0];
+    const T = S.planets[M.target]; const ships = M.ships.map((id) => G.unit(S, id)); const lead = ships[0]; const shipNm = slot === 'n' ? 'The Nightbrother' : 'The Gauntlets'; const orbit = G.orbit(S, T.id).filter((h) => !S.hexes[h].haz); if (!orbit.length) { C.ms[slot] = null; return; } let goal = orbit.sort((a, b) => G.hexDist(lead.at.h, a) - G.hexDist(lead.at.h, b))[0]; if (slot === 'g' && !G.scYard(S)) { const yh = Object.keys(S.yards || {}).find((hk) => S.yards[hk].pid === T.id && (S.yards[hk].fac === 'E' || S.yards[hk].fac === 'R')); if (yh) goal = yh; }
     if (lead.at.h !== goal) { const path = pathTo(S, lead.at.h, goal); if (!path) { G.log(S, `${shipNm} can find no route to ${T.name}.`, 'event'); const hp = lead.localPlanet || C.p; for (const sh of ships) for (const u of G.cargoOf(S, sh.id)) if (UT[u.t].layer === 'g') { const r0 = S.planets[hp].regions.findIndex((rg, i) => G.unitsAtReg(S, hp, i).some(isSC)); u.at = { k: 'reg', p: hp, ri: Math.max(0, r0) }; } C.ms[slot] = null; return; }
       let prevH = lead.at.h; for (const h of path.slice(0, 2)) { const fromH = prevH; prevH = h; for (const sh of ships) { if (G.unit(S, sh.id)) { sh.at = { k: 'hex', h }; sh.ap = 0; } } if (typeof render === 'function') { try { render(); } catch (e) {} } await pause(500);
-        const guards = ['E', 'R'].flatMap((f) => G.unitsAtHex(S, h, f).filter((u) => u.hp > 0 && UT[u.t].atk)); if (guards.length) { const f = guards[0].fac; G.log(S, `${shipNm} run${slot === 'n' ? 's' : ''} into ${FACN[f]} ships on the way to ${T.name}.`, 'battle'); await G.battle(S, { layer: 's', fac: 'G', defFac: f, neutral: true, gname: 'the Shadow Collective', atk: ships.filter((u) => G.unit(S, u.id)).map((u) => u.id), def: G.unitsAtHex(S, h, f).map((u) => u.id), where: h, origin: { k: 'hex', h: fromH } }); break; } }
+        const guards = ['E', 'R'].flatMap((f) => G.unitsAtHex(S, h, f).filter((u) => u.hp > 0 && UT[u.t].atk)); if (guards.length) { const f = guards[0].fac; G.log(S, `${shipNm} run${slot === 'n' ? 's' : ''} into ${FACN[f]} ships on the way to ${T.name}.`, 'battle'); await G.battle(S, { layer: 's', fac: 'G', defFac: f, neutral: true, gname: 'the Shadow Collective', atk: ships.filter((u) => G.unit(S, u.id)).map((u) => u.id), def: G.unitsAtHex(S, h, f).map((u) => u.id), where: h, origin: { k: 'hex', h: fromH } }); if (G.scBoard) await G.scBoard(S, h); break; } }
       const alive = ships.filter((u) => G.unit(S, u.id) && u.hp > 0); if (!alive.length) { G.log(S, `${shipNm} ${slot === 'n' ? 'is' : 'are'} destroyed before reaching ${T.name}.`, 'battle'); C.ms[slot] = null; return; }
       if (alive[0].at.k !== 'hex' || alive[0].at.h !== goal) { G.log(S, `${shipNm} ${slot === 'n' ? 'is' : 'are'} on the way to ${T.name}.`, 'event'); return; } }
+    // arrived: first, board anything worth taking in this sector
+    if (G.scBoard && ships.some((u) => G.unit(S, u.id))) { const h0 = ships.find((u) => G.unit(S, u.id)).at.h; const g = ['E', 'R'].flatMap((f) => G.unitsAtHex(S, h0, f).filter((u) => u.hp > 0 && UT[u.t].atk)); if (g.length) { const f = g[0].fac; await G.battle(S, { layer: 's', fac: 'G', defFac: f, neutral: true, gname: 'the Shadow Collective', atk: ships.filter((u) => G.unit(S, u.id)).map((u) => u.id), def: G.unitsAtHex(S, h0, f).map((u) => u.id), where: h0, origin: { k: 'hex', h: h0 } }); } await G.scBoard(S, h0); }
     // arrived: land
     for (const sh of ships) if (G.unit(S, sh.id)) sh.localPlanet = T.id; const aboard = ships.filter((u) => G.unit(S, u.id)).flatMap((sh) => G.cargoOf(S, sh.id)).filter((u) => UT[u.t].layer === 'g'); C.ms[slot] = null; if (!aboard.length) return;
     let ri = M.ri != null && T.regions[M.ri] && !T.regions[M.ri].dead && !G.unitsAtReg(S, T.id, M.ri).some((u) => u.fac === 'G' && !isSC(u)) ? M.ri : null; if (M.kind === 'hunt' && C.hunt && C.hunt.p === T.id) ri = C.hunt.ri;
@@ -10506,6 +10517,38 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
     const band = Object.values(S.planets).filter((P) => P.band === J.band && P.id !== 'janix' && P.id !== 'coruscant' && P.id !== 'kuat');
     const best = band.sort((a, b) => score(b.hex) - score(a.hex))[0]; if (best && score(best.hex) > score(J.hex)) { const h = J.hex; J.hex = best.hex; best.hex = h; S.hexes[J.hex].planet = 'janix'; S.hexes[best.hex].planet = best.id; }
     return r; };
+}
+
+// D193h: the Collective boards and captures ships and shipyards, with a normal boarding roll and a corridor fight
+{
+  const pY = G.scYard; G.scYard = (S) => { const own = Object.entries(S.yards || {}).find(([hk, y]) => y.fac === 'M' && S.units.some((u) => u.id === y.uid && u.hp > 0)); if (own) return own[1].pid; return pY(S); };
+  G.scBoard = async (S, hk) => { const C = S.sc; if (!C || !C.on) return;
+    const mine = S.units.filter((u) => u.at && u.at.k === 'hex' && u.at.h === hk && u.fac === 'G' && (u.sc || (UT[u.t] && UT[u.t].sc)) && u.hp > 0 && UT[u.t].carry);
+    for (let tries = 0; tries < 2; tries++) {
+      const party = mine.filter((c) => G.unit(S, c.id)).flatMap((c) => G.cargoOf(S, c.id).filter((u) => UT[u.t].layer === 'g' && !G.isVeh(u) && u.t !== 'sc_probe').map((u) => [c, u]));
+      if (party.length < 2) return;
+      const T = ['E', 'R'].flatMap((f) => G.unitsAtHex(S, hk, f)).filter((u) => u.hp > 0 && UT[u.t].sec != null && !u.boarded && !(u.t === 'yard' && u.sh > 0)).sort((a, b) => (b.t === 'yard' ? 100 : 0) + (UT[b.t].pp || 0) - ((a.t === 'yard' ? 100 : 0) + (UT[a.t].pp || 0)))[0];
+      if (!T) return; const craft = party[0][0]; const nm = G.uname(S, T);
+      const need = T.sh > 0 ? 5 : 4; const d = G.d6(S);
+      if (typeof render === 'function') { try { render(); } catch (e) {} } if (G.virusFx) G.virusFx(S, null, `The Shadow Collective tries to board the ${nm}`); if (typeof sleep === 'function') await sleep(700);
+      if (d < need) { G.damage(craft); G.log(S, `The Shadow Collective's ${G.uname(S, craft)} tries to board the ${nm} and is driven off (rolled ${d}, needed ${need}+); it takes 1 damage.`, 'battle'); if (craft.hp <= 0) G.kill(S, craft, T.fac); continue; }
+      const troops = party.filter(([c]) => c.id === craft.id).map(([, u]) => u).concat(party.filter(([c]) => c.id !== craft.id).map(([, u]) => u)).slice(0, 6);
+      const crewF = T.fac; for (const u of troops) { u.at = { k: 'cargo', c: T.id }; u.fac = 'M'; }
+      T.boarded = { by: 'M', craft: craft.id, crafts: [craft.id] }; for (let i = 0; i < (UT[T.t].sec || 0); i++) { const s2 = G.spawn(S, 'sec_' + crewF, crewF, { k: 'cargo', c: T.id }); s2.temp = true; }
+      G.log(S, `${G.pl(troops.length, 'Collective fighter')} board the ${FACN[crewF]}' ${nm} (rolled ${d}, needed ${need}+)!`.replace("Empire' ", "Empire's "), 'battle');
+      if (G.mFac) G.mFac(S); if (S.ctl && !S.ctl.M && typeof AI !== 'undefined') S.ctl.M = AI.controller('M');
+      const keepM = Object.getOwnPropertyDescriptor(S.fac, 'M'); if (keepM) delete S.fac.M;
+      const ctlM = S.ctl && S.ctl.M; if (S.ctl) S.ctl.M = { ...(ctlM || {}), continueBattle: async () => true, battleCards: async () => [] };
+      try { await G.boardBattle(S, { atk: [], def: [], fac: 'M', layer: 's' }, T); }
+      finally { if (keepM) Object.defineProperty(S.fac, 'M', keepM);
+        if (S.ctl) S.ctl.M = ctlM; const won = G.unit(S, T.id) && T.fac === 'M';
+        if (!won && G.unit(S, T.id)) { const back = mine.find((c) => G.unit(S, c.id)); for (const u of G.cargoOf(S, T.id).filter((x) => x.fac === 'M')) { if (back && G.cargoOf(S, back.id).length < (UT[back.t].carry || 0)) u.at = { k: 'cargo', c: back.id }; else G.kill(S, u, T.fac); } T.boarded = null; if (G.cleanSec) G.cleanSec(S, T); }
+        for (const u of S.units) if (u.fac === 'M') { u.fac = 'G'; u.sc = true; }
+        if (won) { const P = Object.values(S.planets).find((Q) => G.orbit(S, Q.id).includes(T.at.h)); T.localPlanet = P ? P.id : C.p; T.localOrbit = true;
+          if (T.yard && S.yards[T.yard]) { S.yards[T.yard].fac = 'M'; G.log(S, `The Shadow Collective takes the ${nm}. Maul has a shipyard: he can build ships at ${P ? P.name : 'it'} now.`, 'vp'); }
+          else G.log(S, `The ${nm} flies for the Shadow Collective now.`, 'vp');
+          for (const u of G.cargoOf(S, T.id)) if (UT[u.t].layer === 'g' && (u.sc || (UT[u.t] && UT[u.t].sc))) { const back = mine.find((c) => G.unit(S, c.id)); if (back) u.at = { k: 'cargo', c: back.id }; } } }
+      return; } };
 }
 boot();
 }

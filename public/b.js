@@ -6039,7 +6039,6 @@ const artOf0 = (k) => k==='hs_kreel'?artOf('sentinel'):(['jawacrew','sandcrawler
 // Cosmetic pose variants are stable per unit ID; they never consume game RNG.
 const TC_DEATHWATCH_ART = ['deathwatch','deathwatch_flying','deathwatch_cape','deathwatch_sniper','deathwatch_slide'];
 const artKey = (u) => {
-  if (u.inq === 'seventh' && u.id % 2 && artOf('inq_seventh2')) return 'inq_seventh2';
   if (u.inq && artOf('inq_' + u.inq)) return 'inq_' + u.inq; // D192e named Inquisitors
   if (u.t === 'sc_sithspeeder') { const on = typeof S !== 'undefined' && S && S.units && S.units.some((x) => x.t === 'sc_maul' && x.hp > 0 && x.at && u.at && JSON.stringify(x.at) === JSON.stringify(u.at)); return on && artOf('sc_sithspeeder_maul') ? 'sc_sithspeeder_maul' : 'sc_sithspeeder'; }
   if(u.t==='derelict') return artOf('wreck_'+(u.wreckVariant||u.orig||'isd')) ? 'wreck_'+(u.wreckVariant||u.orig||'isd') : 'wreck_isd';
@@ -9120,7 +9119,7 @@ BUILTIN_ART.h_anakin=BUILTIN_ART.h_vader||BUILTIN_ART.vader;
 // whole war: one plain instruction at a time, a "Show me" glow on the thing to tap, first-time tips, and a short
 // briefing each time something new unlocks. State lives in S.beg = { seen: {}, min: false, l0: log index }.
 
-var SCRWD_BUILD = 'v192i · 26 Dec 2026';
+var SCRWD_BUILD = 'v192j · 26 Dec 2026';
 var COACH = { marked: null, show: false, tip: null, lastKey: '', l0: 0 };
 
 function begStart(side) { // called from the title screen

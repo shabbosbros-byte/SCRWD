@@ -9121,7 +9121,7 @@ BUILTIN_ART.h_anakin=BUILTIN_ART.h_vader||BUILTIN_ART.vader;
 // whole war: one plain instruction at a time, a "Show me" glow on the thing to tap, first-time tips, and a short
 // briefing each time something new unlocks. State lives in S.beg = { seen: {}, min: false, l0: log index }.
 
-var SCRWD_BUILD = 'v192r · 27 Dec 2026';
+var SCRWD_BUILD = 'v192s · 27 Dec 2026';
 var COACH = { marked: null, show: false, tip: null, lastKey: '', l0: 0 };
 
 function begStart(side) { // called from the title screen
@@ -10067,11 +10067,18 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
   loc('jx_lawson', { name: 'Captain Brander Lawson', hp: 3, atk: 2, def: 2, cop: 3, limit: 1, text: 'TDF captain hunting Maul through Janix (cop level 3). While he serves, Maul’s schemes on Janix are harder (−1).' });
   loc('jx_klyce', { name: 'Chief Klyce', hp: 2, atk: 1, def: 2, cop: 3, limit: 1, text: 'Head of the Janix Civil Defense (cop level 3). While she serves, Maul’s schemes on Janix are harder (−1).' });
   loc('jx_deemis', { name: 'Deemis Syndicate Thug', hp: 1, atk: 1, def: 1, synd: 'deemis', text: 'Enforcer for crime lord Nico Deemis, once part of Maul’s Shadow Collective.' });
+  loc('jx_deemisboss', { name: 'Head Boss Nico Deemis', hp: 3, atk: 2, def: 1, synd: 'deemis', limit: 1, text: 'Gran crime lord, the biggest player on Janix. Once part of Maul’s Shadow Collective, he betrayed Maul after Order 66, and Maul wants revenge.' });
+  loc('jx_trando', { name: 'Trandoshan Enforcer', hp: 2, atk: 2, def: 1, synd: 'deemis', text: 'One of Nico Deemis’ Trandoshan gangsters.' });
+  loc('jx_bankguard', { name: 'Bank Security Droid', hp: 1, atk: 1, def: 2, droid: true, synd: 'deemis', text: 'Guards Deemis’ bank tower in the Banking District.' });
+  loc('jx_banksup', { name: 'Bank Supervisor Droid', hp: 1, atk: 0, def: 1, droid: true, synd: 'deemis', limit: 1, text: 'Runs Deemis’ bank tower. If the Shadow Collective takes it down, Maul’s crew walks off with the credit ingots (+3 Collective Credits).' });
+  loc('jx_variomech', { name: 'Looti Vario (mech suit)', hp: 3, atk: 2, def: 2, synd: 'vario', limit: 1, text: 'The Aleena crime lord in his giant mechanical suit, with blasters in its legs and a flamethrower arm: +1 die in the first exchange. When the suit is wrecked, Vario ejects and runs.' });
+  loc('jx_variopilot', { name: 'Looti Vario', hp: 1, atk: 1, def: 1, synd: 'vario', limit: 1, evOn: 5, evasive: true, text: 'Vario out of his suit: a cowardly Aleena with a blaster pistol who always talks about himself in the third person. Dodges a hit on a 5–6.' });
+  loc('jx_variodroid', { name: 'Vario Security Droid', hp: 2, atk: 2, def: 2, droid: true, synd: 'vario', text: 'One of Vario’s bulky security droids.' });
   loc('jx_vario', { name: 'Vario Syndicate Thug', hp: 1, atk: 1, def: 1, synd: 'vario', text: 'Enforcer for crime lord Looti Vario, once part of Maul’s Shadow Collective.' });
   loc('jx_devon', { name: 'Devon Izara', hp: 2, melee: 2, atk: 0, def: 1, saber: true, jediSurv: true, limit: 1, text: 'Former Jedi Padawan hiding in Janix City with Master Daki. She comes out when Janix reaches cop level 3 or the Empire lands; if the Rebels reach her first, she joins them. Maul wants an apprentice.' });
   loc('jx_daki', { name: 'Master Eeko-Dio Daki', hp: 4, melee: 3, atk: 0, def: 3, saber: true, limit: 1, text: 'Devon’s Jedi Master, a long-lived Mosyk who survived Order 66 and hides with her on Janix. Traditional, but a fierce duelist. While he lives, Maul finds it harder to turn Devon (+1 needed). If he falls, her anger makes it easier.' });
   loc('jx_twoboots', { name: 'Two-Boots', hp: 2, atk: 1, def: 2, cls: 'droid', droid: true, cop: 3, limit: 1, text: 'Lawson’s partner 2B0T, a by-the-book Janix police droid who wears actual boots. Fighting beside Lawson, their side gets +1 die.' });
-  GARRISONS.janix = [[0, 'jx_cdo', 2], [0, 'jx_tdd', 1], [1, 'jx_cdo', 1]]; delete UT.jx_deemis; delete UT.jx_vario;
+  GARRISONS.janix = [[0, 'jx_cdo', 2], [0, 'jx_tdd', 1], [0, 'jx_banksup', 1], [0, 'jx_deemisboss', 1], [0, 'jx_trando', 2], [0, 'jx_bankguard', 2], [1, 'jx_variomech', 1], [1, 'jx_variodroid', 2]]; delete UT.jx_deemis; delete UT.jx_vario;
   // --- the dname of an apprentice
   const pdn = G.dname; G.dname = (u) => (u && u.apprentice ? `${pdn(u)} (Maul’s apprentice)` : u && UT[u.t] && UT[u.t].ccFixed ? UT[u.t]['name'] : pdn(u));
   const pFU = G.forceUser; G.forceUser = (u) => !!(u && UT[u.t] && (UT[u.t].force || u.apprentice)) || pFU(u);
@@ -10127,9 +10134,9 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
     const synd = loc.filter((u) => UT[u.t].synd); const cops = loc.filter((u) => UT[u.t].cop);
     const d = G.d6(S), mod = (maulHere ? 1 : 0) + (C.apprentice ? 1 : 0) + (onPlanet(S, p, (u) => u.t === 'sc_spybot').length ? 1 : 0) - brass, r = d + mod;
     fx(S, p, 'The Shadow Collective schemes on Janix…'); await pause(500);
-    if (synd.length) { const by = {}; for (const u of synd) (by[UT[u.t].synd] = by[UT[u.t].synd] || []).push(u); const names = { deemis: 'Nico Deemis', vario: 'Looti Vario' };
+    if (synd.length) { const by = {}; for (const u of synd) (by[UT[u.t].synd] = by[UT[u.t].synd] || []).push(u); const names = { deemis: 'Nico Deemis', vario: 'Looti Vario' }; const order = (a) => a.sort((x, y) => (x.t === 'jx_banksup' ? -1 : 0) - (y.t === 'jx_banksup' ? -1 : 0) || (/boss|mech|pilot/.test(x.t) ? 1 : 0) - (/boss|mech|pilot/.test(y.t) ? 1 : 0));
       const tgt = Object.keys(by).sort((a, b) => by[a].length - by[b].length)[0];
-      if (r >= 4) { hit = true; const kill = by[tgt].slice(0, r >= 6 ? 2 : 1); for (const u of kill) G.kill(S, u, 'G'); G.log(S, `Maul manufactures a syndicate war on Janix: ${names[tgt]}’s people are cut down in the streets (rolled ${d}${mod ? (mod > 0 ? '+' : '') + mod : ''}).`, 'warn');
+      if (r >= 4) { hit = true; const kill = order(by[tgt]).slice(0, r >= 6 ? 3 : 2); for (const u of kill) G.kill(S, u, 'G'); G.log(S, `Maul manufactures a syndicate war on Janix: ${names[tgt]}’s people are cut down in the streets (rolled ${d}${mod ? (mod > 0 ? '+' : '') + mod : ''}).`, 'warn');
         if (!locals(S, p).some((u) => UT[u.t].synd === tgt)) { const other = Object.keys(by).find((k) => k !== tgt); if (other) { for (const u of locals(S, p).filter((u) => UT[u.t].synd === other)) join(u, 'janix'); G.log(S, `With ${names[tgt]} finished, ${names[other]} bends the knee: the rest of the Janix underworld joins the Shadow Collective.`, 'warn'); } } }
       else G.log(S, `Maul’s scheme to turn the Janix syndicates on each other stalls (rolled ${d}${mod ? (mod > 0 ? '+' : '') + mod : ''}).`, 'event');
     } else if (cops.length) { if (r >= 4) { hit = true; const nk = 1 + Math.floor(force / 6) + (r >= 6 ? 1 : 0); const order = cops.sort((a, b) => (UT[a.t].cop - UT[b.t].cop)); for (const u of order.slice(0, nk)) G.kill(S, u, 'G'); G.log(S, `Maul’s commandos ambush the Janix police: ${G.pl(Math.min(nk, order.length), 'officer')} down (rolled ${d}${mod ? (mod > 0 ? '+' : '') + mod : ''}).`, 'warn'); }
@@ -10230,7 +10237,7 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
   // ---------------- test setup
   G.shadowTestSetup = function (S) { S.round = 7; S.beg = null; for (const f of ['E', 'R']) { const F = S.fac[f]; F.cr = Math.max(F.cr, 20); for (const k of RES) F.res[k] = (F.res[k] || 0) + 5; }
     G.shadowStart(S); const C = S.sc; if (!C) return; C.cr = 10; C.heat = 2; copLevel(S, 2); for (const u of locals(S, C.p).filter((u) => UT[u.t].synd === 'deemis')) G.kill(S, u, 'G');
-    if (S.planets.concordia) { const rp = S.fac.R.startPlanets || []; } G.log(S, 'Shadow test: round 8. Maul has landed on Janix and has already ambushed the Janix police once, and Devon Izara and Master Daki hide somewhere in Janix City.', 'event'); };
+    if (S.planets.concordia) { const rp = S.fac.R.startPlanets || []; } G.log(S, 'Shadow test: round 8. Maul has landed on Janix and has already broken Nico Deemis; Looti Vario and the TDF still stand, and Devon Izara and Master Daki hide somewhere in Janix City.', 'event'); };
   const pSet = G.setup; G.setup = function (S, ...a) { const r = pSet.apply(this, [S, ...a]); if (typeof window !== 'undefined' && window.__SCRWD_STEST && !S.dry) { window.__SCRWD_STEST = false; try { G.shadowTestSetup(S); } catch (e) { console.warn('shadow test', e); } } return r; };
 }
 
@@ -10301,6 +10308,13 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
     G.log(S, `Grand Admiral Thrawn returns at ${S.planets[p].regions[ri].name} (${S.planets[p].name}), with Captain Enoch and his Night Troopers${old ? '' : ', aboard the Chimaera'}.`, 'vp'); if (G.virusFx) G.virusFx(S, p, 'Thrawn returns'); };
   const pGE = G.galaxyEvent; G.galaxyEvent = async function (S, ...a) { const r = await pGE.call(this, S, ...a); if (S.event === 'thrawnback' && !S.dry) G.thrawnReturn(S); return r; };
 }
+
+// D192s: Deemis and Vario syndicates
+{ const pK = G.kill; G.kill = function (S, u, by) { const t = u && u.t, at = u && u.at ? { ...u.at } : null; const r = pK.apply(this, arguments);
+    if (!S.dry && t === 'jx_banksup' && S.sc && S.sc.on && !G.unit(S, u.id)) { S.sc.cr = (S.sc.cr || 0) + 3; G.log(S, 'Maul’s crew takes Deemis’ bank supervisor droid and walks off with the credit ingots (+3 Collective Credits).', 'warn'); }
+    if (!S.dry && t === 'jx_variomech' && at && !G.unit(S, u.id) && !S.units.some((x) => x.t === 'jx_variopilot' && x.hp > 0)) { const v = G.spawn(S, 'jx_variopilot', 'G', at); if (v) { v.ap = 0; G.log(S, 'Looti Vario’s mech suit is wrecked, but Vario ejects from the back and scurries away.', 'event'); } }
+    return r; };
+  const pD = G.loreDice; G.loreDice = function (S, bs, f, mine, theirs, first, notes) { let n = pD.apply(this, arguments); if (first && mine.some((u) => u && u.t === 'jx_variomech' && u.hp > 0)) { n++; notes && notes.push('Vario’s mech suit opens up with its flamethrower (+1 die).'); } return n; }; }
 boot();
 }
 // D117 art fixes: clean cut-outs for the Hailfire, Homing Spider, HMP, Mandalorian commando and infected troopers; Vader redeemed (user art)

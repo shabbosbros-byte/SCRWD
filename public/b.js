@@ -1061,7 +1061,7 @@ G.battle = async function (S, bs) {
   let outcome = null; let quiet = 0; let audioFullWithdrawal = false;
   bs.st = { A: bs.atk.length, D: bs.def.length, An: [...new Set(bs.atk.map((id) => G.unit(S, id)).filter(Boolean).map((u) => G.dname(u)))].slice(0, 5), Dn: [...new Set(bs.def.map((id) => G.unit(S, id)).filter(Boolean).map((u) => G.dname(u)))].slice(0, 5) };
   if (ctl && (ctl.view || ctl.E).battleStart) await (ctl.view || ctl.E).battleStart(S, bs);
-  if (!bs.atk.some((id) => UT[G.unit(S, id).t].atk > 0)) { outcome = 'stop'; G.log(S, 'The attackers have no weapons and pull back.', 'battle'); }
+  if (!bs.atk.some((id) => { const u = G.unit(S, id); return u && UT[u.t].atk > 0; })) { outcome = 'stop'; G.log(S, 'The attackers have no weapons and pull back.', 'battle'); }
   while (!outcome && bs.atk.length && bs.def.length) {
     bs.n++;
     for (const f of [atkFac, defFac]) { if (f === 'G') { if(bs.fac==='G') G.playCards(S,f,bs,G.boardOptions(S,f,bs).filter(x=>x.startsWith('tb:'))); continue; } const opts = G.playableCards(S, f, bs, bs.n).concat(G.boardOptions(S, f, bs), G.powerOptions(S, f, bs), G.modeOptions(S, f, bs), G.ramOptions(S, f, bs)); const pick = opts.length && ctl && ctl[f].battleCards ? await ctl[f].battleCards(S, bs, opts) : []; G.playCards(S, f, bs, pick); }
@@ -9123,7 +9123,7 @@ BUILTIN_ART.h_anakin=BUILTIN_ART.h_vader||BUILTIN_ART.vader;
 // whole war: one plain instruction at a time, a "Show me" glow on the thing to tap, first-time tips, and a short
 // briefing each time something new unlocks. State lives in S.beg = { seen: {}, min: false, l0: log index }.
 
-var SCRWD_BUILD = 'v193h · 27 Dec 2026';
+var SCRWD_BUILD = 'v193i · 27 Dec 2026';
 var COACH = { marked: null, show: false, tip: null, lastKey: '', l0: 0 };
 
 function begStart(side) { // called from the title screen
@@ -10253,7 +10253,7 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
   const mission = async (S, slot) => { const C = S.sc; C.ms = C.ms || {}; const O = C.orders; if (O && !O.exp && !C.ms[slot] && slot === 'g') return; let M = C.ms[slot];
     if (M) { M.ships = M.ships.filter((id) => { const u = G.unit(S, id); return u && u.hp > 0 && u.at.k === 'hex'; }); if (!M.ships.length || !S.planets[M.target] || S.planets[M.target].dead) { C.ms[slot] = M = null; } }
     if (!M) { if (S.planets[C.p] && locals(S, C.p).length && !(O && O.exp)) return;
-      const fleet0 = G.scUnits(S).filter((u) => UT[u.t].carry && u.at.k === 'hex' && (slot === 'n' ? u.t === 'sc_nightbrother' : u.t !== 'sc_nightbrother')); if (!fleet0.length) return; const home = fleet0[0].localPlanet || C.p; const fleet = fleet0.filter((u) => (u.localPlanet || C.p) === home); const HP = S.planets[home]; if (!HP) return;
+      const hasNB = G.scUnits(S).some((u) => u.t === 'sc_nightbrother' && u.at.k === 'hex'); const busyG = C.ms && C.ms.g; const fleet0 = G.scUnits(S).filter((u) => UT[u.t].carry && u.at.k === 'hex' && (slot === 'n' ? (u.t === 'sc_nightbrother' || (!hasNB && !busyG && u.t !== 'sc_nightbrother')) : u.t !== 'sc_nightbrother') && !(((C.ms || {})[slot === 'n' ? 'g' : 'n'] || {}).ships || []).includes(u.id)); if (!fleet0.length) return; const home = fleet0[0].localPlanet || C.p; const fleet = fleet0.filter((u) => (u.localPlanet || C.p) === home); const HP = S.planets[home]; if (!HP) return;
       const m = G.unit(S, C.maul); let kind = null, target = null;
       if (slot === 'g' && O && O.exp) { target = O.exp; kind = 'order'; }
       else if (slot === 'g') { kind = null; }
@@ -10269,7 +10269,7 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
       // board: spare infantry from the home world (Maul himself when he goes for a Jedi)
       const seats = fleet.reduce((a, sh) => a + UT[sh.t].carry - G.cargoOf(S, sh.id).length, 0); if (seats < 1) return;
       const pool = []; HP.regions.forEach((rg, i) => { const g = G.unitsAtReg(S, home, i).filter(isSC).filter((u) => UT[u.t].layer === 'g' && UT[u.t].cls === 'inf' && u.t !== 'sc_probe' && u.t !== 'sc_spybot' && u.t !== 'sc_maul'); pool.push(...g.slice(0, Math.max(0, g.length - (kind === 'hunt' ? 1 : 2)))); });
-      const withMaul = (kind === 'hunt' || kind === 'court') && m && m.at.k === 'reg' && m.at.p === home; const team = []; if (withMaul) { team.push(m); const bf = S.units.find((u) => u.t === 'sc_sithspeeder' && u.hp > 0 && u.at.k === 'reg' && u.at.p === home); if (bf && seats > 2) team.push(bf); } team.push(...pool.slice(0, seats - team.length)); if ((kind === 'hunt' || kind === 'court') && !withMaul) return; if (team.length < 2) return;
+      const withMaul = (kind === 'hunt' || kind === 'court') && m && m.at.k === 'reg' && m.at.p === home; const team = []; if (withMaul) { team.push(m); const bf = S.units.find((u) => u.t === 'sc_sithspeeder' && u.hp > 0 && u.at.k === 'reg' && u.at.p === home); if (bf && seats > 2) team.push(bf); } team.push(...pool.slice(0, seats - team.length)); if ((kind === 'hunt' || kind === 'court') && !withMaul) return; if (team.length < (slot === 'g' ? 3 : 2)) return;
       let k = 0; for (const sh of fleet) { let room = UT[sh.t].carry - G.cargoOf(S, sh.id).length; while (room-- > 0 && k < team.length) { team[k].at = { k: 'cargo', c: sh.id }; team[k].ap = 0; k++; } }
       M = C.ms[slot] = { target, kind, ships: fleet.map((u) => u.id), ri: kind === 'conquer' ? C.pickRi : null };
       fx(S, home, `${slot === 'n' ? 'Maul boards the Nightbrother' : 'The Shadow Collective boards its Gauntlets'} for ${S.planets[target].name}`); await pause(800);
@@ -10347,7 +10347,7 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
   G.INQ.cal = { name: 'Cal Kestis (Inquisitor)', hp: 1, special: true, t: 'Broken at the Fortress, Cal lives out the dark future he saw in his vision on Dathomir: +1 HP and +1 die.', f: () => 1 };
   G.inqMod = (S, u, mine, foes, first) => { const I = G.INQ[u.inq]; if (!I) return { n: 0, th: 4 }; const foeJedi = foes.some((x) => { const h = G.heroOf(x); return h && HEROES[h] && HEROES[h].jedi; }); const pack = mine.some((x) => x !== u && x.hp > 0 && (x.t === 'inquisitorU' || G.heroOf(x) === 'inquisitor')); return { n: I.f({ u, mine, foes, first, foeJedi, pack }) || 0, th: I.th || 4 }; };
   const pMax = G.maxHp; G.maxHp = (u) => pMax(u) + (u && u.inq && G.INQ[u.inq] ? G.INQ[u.inq].hp : 0);
-  const pDn = G.dname; G.dname = (u) => (u && u.inq && G.INQ[u.inq] ? G.INQ[u.inq].name : pDn(u));
+  const pDn = G.dname; G.dname = (u) => (u && u.inq && G.INQ[u.inq] ? G.INQ[u.inq].name : u && !UT[u.t] ? String((u && u.t) || 'unit') : pDn(u));
   G.pickInq = (S, u) => { const used = new Set(S.units.filter((x) => x !== u && x.inq && x.hp > 0).map((x) => x.inq).concat((S.inqDead || []))); const free = Object.keys(G.INQ).filter((k) => !used.has(k) && !G.INQ[k].special); if (!free.length) return null; return free[Math.floor(G.rand(S) * free.length)]; };
   const pSp = G.spawn; G.spawn = function (S, t, fac, at) { const u = pSp.apply(this, arguments); if (u && t === 'inquisitorU' && !S.dry && !u.inq) { const k = S._forceInq || G.pickInq(S, u); S._forceInq = null; if (k) { u.inq = k; u.hp = G.maxHp(u); if (S.round > 0) G.log(S, `${G.INQ[k].name} joins the hunt. ${G.INQ[k].t}`, 'vp'); } } return u; };
   const pK = G.kill; G.kill = function (S, u) { if (u && u.inq && !S.dry) { (S.inqDead = S.inqDead || []).includes(u.inq) || S.inqDead.push(u.inq); if (u.inq === 'marrok' && u.hp <= 0) G.log(S, 'Marrok falls, and dissolves into a wisp of green Nightsister smoke.', 'event'); } return pK.apply(this, arguments); };
@@ -10550,6 +10550,9 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
           for (const u of G.cargoOf(S, T.id)) if (UT[u.t].layer === 'g' && (u.sc || (UT[u.t] && UT[u.t].sc))) { const back = mine.find((c) => G.unit(S, c.id)); if (back) u.at = { k: 'cargo', c: back.id }; } } }
       return; } };
 }
+
+// D193i: a battle never starts with pieces that are already gone
+{ const pB = G.battle; G.battle = async function (S, bs, ...a) { if (bs && Array.isArray(bs.atk)) bs.atk = bs.atk.filter((id) => G.unit(S, id)); if (bs && Array.isArray(bs.def)) bs.def = bs.def.filter((id) => G.unit(S, id)); if (bs && (!bs.atk.length || !bs.def.length)) return; return pB.call(this, S, bs, ...a); }; }
 boot();
 }
 // D117 art fixes: clean cut-outs for the Hailfire, Homing Spider, HMP, Mandalorian commando and infected troopers; Vader redeemed (user art)

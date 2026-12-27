@@ -9121,7 +9121,7 @@ BUILTIN_ART.h_anakin=BUILTIN_ART.h_vader||BUILTIN_ART.vader;
 // whole war: one plain instruction at a time, a "Show me" glow on the thing to tap, first-time tips, and a short
 // briefing each time something new unlocks. State lives in S.beg = { seen: {}, min: false, l0: log index }.
 
-var SCRWD_BUILD = 'v192o · 27 Dec 2026';
+var SCRWD_BUILD = 'v192p · 27 Dec 2026';
 var COACH = { marked: null, show: false, tip: null, lastKey: '', l0: 0 };
 
 function begStart(side) { // called from the title screen
@@ -10068,7 +10068,7 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
   loc('jx_klyce', { name: 'Chief Klyce', hp: 2, atk: 1, def: 2, cop: 3, limit: 1, text: 'Head of the Janix Civil Defense (cop level 3). While she serves, Maul’s schemes on Janix are harder (−1).' });
   loc('jx_deemis', { name: 'Deemis Syndicate Thug', hp: 1, atk: 1, def: 1, synd: 'deemis', text: 'Enforcer for crime lord Nico Deemis, once part of Maul’s Shadow Collective.' });
   loc('jx_vario', { name: 'Vario Syndicate Thug', hp: 1, atk: 1, def: 1, synd: 'vario', text: 'Enforcer for crime lord Looti Vario, once part of Maul’s Shadow Collective.' });
-  loc('jx_devon', { name: 'Devon Izara', hp: 2, melee: 2, atk: 0, def: 1, saber: true, jediSurv: true, limit: 1, text: 'Former Jedi Padawan hiding on Janix. Maul wants an apprentice.' });
+  loc('jx_devon', { name: 'Devon Izara', hp: 2, melee: 2, atk: 0, def: 1, saber: true, jediSurv: true, limit: 1, text: 'Former Jedi Padawan hiding in Janix City with Master Daki. She comes out when Janix reaches cop level 3 or the Empire lands; if the Rebels reach her first, she joins them. Maul wants an apprentice.' });
   loc('jx_daki', { name: 'Master Eeko-Dio Daki', hp: 4, melee: 3, atk: 0, def: 3, saber: true, limit: 1, text: 'Devon’s Jedi Master, a long-lived Mosyk who survived Order 66 and hides with her on Janix. Traditional, but a fierce duelist. While he lives, Maul finds it harder to turn Devon (+1 needed). If he falls, her anger makes it easier.' });
   loc('jx_twoboots', { name: 'Two-Boots', hp: 2, atk: 1, def: 2, cls: 'droid', droid: true, cop: 3, limit: 1, text: 'Lawson’s partner 2B0T, a by-the-book Janix police droid who wears actual boots. Fighting beside Lawson, their side gets +1 die.' });
   GARRISONS.janix = [[0, 'jx_cdo', 2], [0, 'jx_tdd', 1], [1, 'jx_deemis', 2], [1, 'jx_vario', 2]];
@@ -10139,14 +10139,14 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
     return true; };
   // ---------------- an apprentice
   // ---------------- D192n Devon and Daki hide in the Crater Jungle
-  G.janixHideout = (S) => { const p = 'janix', P = S.planets[p]; if (!P || P.dead) return; const C = S.sc || {}; const ri = 2;
+  G.janixHideout = (S) => { const p = 'janix', P = S.planets[p]; if (!P || P.dead) return; const C = S.sc || {}; const ri = 0;
     const pair = () => S.units.filter((u) => (u.t === 'jx_devon' || u.t === 'jx_daki') && u.hp > 0 && !u.apprentice && u.fac === 'G' && u.at && u.at.k === 'reg' && u.at.p === p);
     const rebelsAt = (r) => G.unitsAtReg(S, p, r, 'R').some((u) => UT[u.t] && UT[u.t].layer === 'g');
-    const join = (us) => { for (const u of us) { u.fac = 'R'; u.sc = false; u.ap = 0; } G.log(S, `The Rebels reach Devon Izara and Master Daki in the Crater Jungle. The two Jedi join the Rebellion.`, 'vp'); fx(S, p, 'Devon and Daki join the Rebels'); };
+    const join = (us) => { for (const u of us) { u.fac = 'R'; u.sc = false; u.ap = 0; } G.log(S, `The Rebels reach Devon Izara and Master Daki in hiding in Janix City. The two Jedi join the Rebellion.`, 'vp'); fx(S, p, 'Devon and Daki join the Rebels'); };
     if (S.jxHiding) { const empire = P.regions.some((rg, k) => G.unitsAtReg(S, p, k, 'E').some((u) => UT[u.t] && UT[u.t].layer === 'g')); const heat = (C.heat || 0) >= 3; const found = rebelsAt(ri);
       if (!(empire || heat || found)) return; S.jxHiding = false; const us = [G.spawn(S, 'jx_devon', 'G', { k: 'reg', p, ri }), G.spawn(S, 'jx_daki', 'G', { k: 'reg', p, ri })]; for (const u of us) u.ap = 0;
       if (found) { join(us); return; }
-      G.log(S, empire ? 'The Empire lands on Janix, and Devon Izara and Master Daki are flushed out of hiding in the Crater Jungle.' : 'The crackdown on Janix flushes Devon Izara and Master Daki out of hiding in the Crater Jungle.', 'warn'); return; }
+      G.log(S, empire ? 'The Empire lands on Janix, and Devon Izara and Master Daki are flushed out of hiding in Janix City.' : 'The crackdown on Janix flushes Devon Izara and Master Daki out of hiding in Janix City.', 'warn'); return; }
     const us = pair(); if (us.length && us.some((u) => rebelsAt(u.at.ri))) join(us); };
   const apprentice = (S) => { const C = S.sc; if (C.apprentice && G.unit(S, C.apprentice)) return; const m = G.unit(S, C.maul); if (!m || m.at.k !== 'reg') return;
     const j = S.units.find((u) => u.hp > 0 && JEDI.includes(u.t) && u.fac !== 'R' && u.fac !== 'E' && u.at && u.at.k === 'reg' && u.at.p === m.at.p && !u.apprentice); if (!j) return;
@@ -10230,7 +10230,7 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
   // ---------------- test setup
   G.shadowTestSetup = function (S) { S.round = 7; S.beg = null; for (const f of ['E', 'R']) { const F = S.fac[f]; F.cr = Math.max(F.cr, 20); for (const k of RES) F.res[k] = (F.res[k] || 0) + 5; }
     G.shadowStart(S); const C = S.sc; if (!C) return; C.cr = 10; C.heat = 2; copLevel(S, 2); for (const u of locals(S, C.p).filter((u) => UT[u.t].synd === 'deemis')) G.kill(S, u, 'G');
-    if (S.planets.concordia) { const rp = S.fac.R.startPlanets || []; } G.log(S, 'Shadow test: round 8. Maul has landed on Janix and has already broken Nico Deemis; Looti Vario and the TDF still stand, and Devon Izara hides in the Crater Jungle.', 'event'); };
+    if (S.planets.concordia) { const rp = S.fac.R.startPlanets || []; } G.log(S, 'Shadow test: round 8. Maul has landed on Janix and has already broken Nico Deemis; Looti Vario and the TDF still stand, and Devon Izara and Master Daki hide somewhere in Janix City.', 'event'); };
   const pSet = G.setup; G.setup = function (S, ...a) { const r = pSet.apply(this, [S, ...a]); if (typeof window !== 'undefined' && window.__SCRWD_STEST && !S.dry) { window.__SCRWD_STEST = false; try { G.shadowTestSetup(S); } catch (e) { console.warn('shadow test', e); } } return r; };
 }
 

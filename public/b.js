@@ -9120,7 +9120,7 @@ BUILTIN_ART.h_anakin=BUILTIN_ART.h_vader||BUILTIN_ART.vader;
 // whole war: one plain instruction at a time, a "Show me" glow on the thing to tap, first-time tips, and a short
 // briefing each time something new unlocks. State lives in S.beg = { seen: {}, min: false, l0: log index }.
 
-var SCRWD_BUILD = 'v192m · 27 Dec 2026';
+var SCRWD_BUILD = 'v192n · 27 Dec 2026';
 var COACH = { marked: null, show: false, tip: null, lastKey: '', l0: 0 };
 
 function begStart(side) { // called from the title screen
@@ -10093,7 +10093,7 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
     const at = { k: 'reg', p, ri }; const sp = (t) => { const u = G.spawn(S, t, 'G', { ...at }); u.sc = true; u.ap = 0; return u; };
     const maul = sp('sc_maul'); sp('sc_kast'); for (const t of ['sc_commando', 'sc_commando', 'sc_commando', 'sc_marksman', 'sc_scatter', 'sc_rocketeer', 'sc_nbwarrior', 'sc_nbwarrior', 'sc_nbgunner', 'sc_nbarcher', 'sc_sithspeeder', 'sc_probe', 'sc_spybot']) sp(t);
     const hk = G.orbit(S, p).find((h) => !S.hexes[h].haz) || G.orbit(S, p)[0]; for (const t of ['sc_nightbrother', 'sc_gauntlet', 'sc_gauntlet']) { const s = G.spawn(S, t, 'G', { k: 'hex', h: hk }); s.sc = true; s.localPlanet = p; }
-    if (!S.units.some((u) => u.t === 'jx_devon' && u.hp > 0)) G.spawn(S, 'jx_devon', 'G', { k: 'reg', p, ri: 2 }); if (!S.units.some((u) => u.t === 'jx_daki')) G.spawn(S, 'jx_daki', 'G', { k: 'reg', p, ri: 2 });
+    if (!S.units.some((u) => u.t === 'jx_devon')) S.jxHiding = true;
     S.sc = { on: true, maul: maul.id, p, start: S.round, age: 0, cr: 4, heat: 1, joined: {}, apprentice: null, cd: false };
     P.regions[ri].owner = G.unitsAtReg(S, p, ri).some((u) => u.fac === 'E' || u.fac === 'R') ? P.regions[ri].owner : 'M';
     G.log(S, `The Shadow Lord returns. Maul lands on ${P.name} in ${P.regions[ri].name} with Rook Kast, his Mandalorian Super Commandos and Nightbrothers of Dathomir, to rebuild the Shadow Collective. First Janix, then the galaxy: if the Collective fully holds ${G.SC_WIN} worlds, it wins the game. Kill Maul to break it.`, 'warn');
@@ -10137,8 +10137,18 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
     if (!locals(S, p).length) { claim(S, p); G.log(S, `Janix falls to the Shadow Collective. Maul has his base; now he turns to the galaxy.`, 'vp'); }
     return true; };
   // ---------------- an apprentice
+  // ---------------- D192n Devon and Daki hide in the Crater Jungle
+  G.janixHideout = (S) => { const p = 'janix', P = S.planets[p]; if (!P || P.dead) return; const C = S.sc || {}; const ri = 2;
+    const pair = () => S.units.filter((u) => (u.t === 'jx_devon' || u.t === 'jx_daki') && u.hp > 0 && !u.apprentice && u.fac === 'G' && u.at && u.at.k === 'reg' && u.at.p === p);
+    const rebelsAt = (r) => G.unitsAtReg(S, p, r, 'R').some((u) => UT[u.t] && UT[u.t].layer === 'g');
+    const join = (us) => { for (const u of us) { u.fac = 'R'; u.sc = false; u.ap = 0; } G.log(S, `The Rebels reach Devon Izara and Master Daki in the Crater Jungle. The two Jedi join the Rebellion.`, 'vp'); fx(S, p, 'Devon and Daki join the Rebels'); };
+    if (S.jxHiding) { const empire = P.regions.some((rg, k) => G.unitsAtReg(S, p, k, 'E').some((u) => UT[u.t] && UT[u.t].layer === 'g')); const heat = (C.heat || 0) >= 3; const found = rebelsAt(ri);
+      if (!(empire || heat || found)) return; S.jxHiding = false; const us = [G.spawn(S, 'jx_devon', 'G', { k: 'reg', p, ri }), G.spawn(S, 'jx_daki', 'G', { k: 'reg', p, ri })]; for (const u of us) u.ap = 0;
+      if (found) { join(us); return; }
+      G.log(S, empire ? 'The Empire lands on Janix, and Devon Izara and Master Daki are flushed out of hiding in the Crater Jungle.' : 'The crackdown on Janix flushes Devon Izara and Master Daki out of hiding in the Crater Jungle.', 'warn'); return; }
+    const us = pair(); if (us.length && us.some((u) => rebelsAt(u.at.ri))) join(us); };
   const apprentice = (S) => { const C = S.sc; if (C.apprentice && G.unit(S, C.apprentice)) return; const m = G.unit(S, C.maul); if (!m || m.at.k !== 'reg') return;
-    const j = S.units.find((u) => u.hp > 0 && JEDI.includes(u.t) && u.at && u.at.k === 'reg' && u.at.p === m.at.p && !u.apprentice); if (!j) return;
+    const j = S.units.find((u) => u.hp > 0 && JEDI.includes(u.t) && u.fac !== 'R' && u.fac !== 'E' && u.at && u.at.k === 'reg' && u.at.p === m.at.p && !u.apprentice); if (!j) return;
     const dakiUp = S.units.some((x) => x.t === 'jx_daki' && x.hp > 0), dakiDead = !dakiUp && !!(S.sc && S.sc.dakiFell); const d = G.d6(S), need = j.t === 'jx_devon' ? (dakiUp ? 4 : dakiDead ? 2 : 3) : 4; if (d < need) { G.log(S, `Maul reaches for ${G.dname(j)}’s anger, and is refused (rolled ${d}).`, 'event'); return; }
     j.fac = 'G'; j.sc = true; j.apprentice = true; j.hp += 1; j.ap = 0; C.apprentice = j.id; G.log(S, `${UT[j.t]['name']} falls under Maul’s teaching and becomes his apprentice (rolled ${d}). Maul’s schemes now come easier (+1).`, 'warn'); };
   // ---------------- winning over the syndicates
@@ -10192,7 +10202,7 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
     if (foes) { await G.battle(S, { layer: 'g', fac: 'G', defFac: foes[0].fac, neutral: true, gname: 'the Shadow Collective', atk: land.map((u) => u.id), def: foes.map((u) => u.id), where: { p: T.id, ri: best.ri }, origin: from }); }
     if (!['E', 'R'].some((f) => G.unitsAtReg(S, T.id, best.ri, f).length) && land.some((u) => G.unit(S, u.id))) { T.regions[best.ri].owner = 'M'; G.log(S, `Mandalorian Super Commandos drop onto ${T.regions[best.ri].name} on ${T.name}: it belongs to the Shadow Collective now.`, 'warn'); } };
   // ---------------- the Collective's turn
-  G.shadowTurn = async function (S) { const C = S.sc; if (!G.scOn(S)) return; C.age++;
+  G.shadowTurn = async function (S) { const C = S.sc; if (!G.scOn(S)) return; C.age++; G.janixHideout(S);
     const m = G.unit(S, C.maul); fx(S, m && m.at.p, 'The Shadow Collective is moving…'); await pause(600);
     const held = G.scHeld(S); const trucks = S.units.filter((u) => u.t === 'sc_banktruck' && u.hp > 0).length; const inc = 2 + held.length + trucks * 2 + Object.keys(C.joined).length + (C.cd ? 1 : 0); C.cr = Math.min(20, C.cr + inc);
     G.log(S, `— The Shadow Collective’s turn: ${held.length} world${held.length === 1 ? '' : 's'} held of ${G.SC_WIN}, ${G.scUnits(S).length} fighters, ${C.cr} Credits —`, 'event');

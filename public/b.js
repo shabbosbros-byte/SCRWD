@@ -9121,7 +9121,7 @@ BUILTIN_ART.h_anakin=BUILTIN_ART.h_vader||BUILTIN_ART.vader;
 // whole war: one plain instruction at a time, a "Show me" glow on the thing to tap, first-time tips, and a short
 // briefing each time something new unlocks. State lives in S.beg = { seen: {}, min: false, l0: log index }.
 
-var SCRWD_BUILD = 'v192p · 27 Dec 2026';
+var SCRWD_BUILD = 'v192q · 27 Dec 2026';
 var COACH = { marked: null, show: false, tip: null, lastKey: '', l0: 0 };
 
 function begStart(side) { // called from the title screen
@@ -10071,7 +10071,7 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
   loc('jx_devon', { name: 'Devon Izara', hp: 2, melee: 2, atk: 0, def: 1, saber: true, jediSurv: true, limit: 1, text: 'Former Jedi Padawan hiding in Janix City with Master Daki. She comes out when Janix reaches cop level 3 or the Empire lands; if the Rebels reach her first, she joins them. Maul wants an apprentice.' });
   loc('jx_daki', { name: 'Master Eeko-Dio Daki', hp: 4, melee: 3, atk: 0, def: 3, saber: true, limit: 1, text: 'Devon’s Jedi Master, a long-lived Mosyk who survived Order 66 and hides with her on Janix. Traditional, but a fierce duelist. While he lives, Maul finds it harder to turn Devon (+1 needed). If he falls, her anger makes it easier.' });
   loc('jx_twoboots', { name: 'Two-Boots', hp: 2, atk: 1, def: 2, cls: 'droid', droid: true, cop: 3, limit: 1, text: 'Lawson’s partner 2B0T, a by-the-book Janix police droid who wears actual boots. Fighting beside Lawson, their side gets +1 die.' });
-  GARRISONS.janix = [[0, 'jx_cdo', 2], [0, 'jx_tdd', 1], [1, 'jx_deemis', 2], [1, 'jx_vario', 2]];
+  GARRISONS.janix = [[0, 'jx_cdo', 2], [0, 'jx_tdd', 1], [1, 'jx_cdo', 1]]; delete UT.jx_deemis; delete UT.jx_vario;
   // --- the dname of an apprentice
   const pdn = G.dname; G.dname = (u) => (u && u.apprentice ? `${pdn(u)} (Maul’s apprentice)` : u && UT[u.t] && UT[u.t].ccFixed ? UT[u.t]['name'] : pdn(u));
   const pFU = G.forceUser; G.forceUser = (u) => !!(u && UT[u.t] && (UT[u.t].force || u.apprentice)) || pFU(u);
@@ -10230,7 +10230,7 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
   // ---------------- test setup
   G.shadowTestSetup = function (S) { S.round = 7; S.beg = null; for (const f of ['E', 'R']) { const F = S.fac[f]; F.cr = Math.max(F.cr, 20); for (const k of RES) F.res[k] = (F.res[k] || 0) + 5; }
     G.shadowStart(S); const C = S.sc; if (!C) return; C.cr = 10; C.heat = 2; copLevel(S, 2); for (const u of locals(S, C.p).filter((u) => UT[u.t].synd === 'deemis')) G.kill(S, u, 'G');
-    if (S.planets.concordia) { const rp = S.fac.R.startPlanets || []; } G.log(S, 'Shadow test: round 8. Maul has landed on Janix and has already broken Nico Deemis; Looti Vario and the TDF still stand, and Devon Izara and Master Daki hide somewhere in Janix City.', 'event'); };
+    if (S.planets.concordia) { const rp = S.fac.R.startPlanets || []; } G.log(S, 'Shadow test: round 8. Maul has landed on Janix and has already ambushed the Janix police once, and Devon Izara and Master Daki hide somewhere in Janix City.', 'event'); };
   const pSet = G.setup; G.setup = function (S, ...a) { const r = pSet.apply(this, [S, ...a]); if (typeof window !== 'undefined' && window.__SCRWD_STEST && !S.dry) { window.__SCRWD_STEST = false; try { G.shadowTestSetup(S); } catch (e) { console.warn('shadow test', e); } } return r; };
 }
 

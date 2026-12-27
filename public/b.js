@@ -221,7 +221,7 @@ G.produce = function (S) {
   for (const P of Object.values(S.planets)) {
     if (P.num !== n) continue;
     P.regions.forEach((rg, i) => {
-      if (!rg.owner || !rg.res) return;
+      if (!rg.owner || !rg.res || !S.fac[rg.owner]) return;
       if (S.hondo === P.id && rg.owner !== G.contract(S)) return;
       if (G.regionBlockaded(S, P.id, i, rg.owner)) { G.log(S, `${rg.name} (${P.name}) is blockaded: no ${RESN[rg.res]}.`, 'warn'); return; }
       S.fac[rg.owner].res[rg.res]++;
@@ -2043,7 +2043,7 @@ G.TAT = { MOS: 0, DUNE: 1, JABBA: 2 };
 G.poss = (f) => (f === 'E' ? 'The Empire’s' : 'The Rebels’');
 G.onTat = (S, f) => G.orbitShips(S, 'tatooine', f).length > 0 || [0, 1, 2].some((ri) => G.unitsAtReg(S, 'tatooine', ri, f).length);
 G.svcOK = (S, f, ri) => !S.planets.tatooine.dead && !S.planets.tatooine.regions[ri].dead && G.onTat(S, f) && (S.planets.tatooine.regions[ri].owner !== G.other(f) || S.units.some((u) => u.fac === f && G.heroOf(u) === 'luke' && u.at.k === 'reg' && u.at.p === 'tatooine')); // D114 Luke's mind trick
-G.tatIncome = function (S) { for (const rg of S.planets.tatooine.regions) if (rg.owner) G.crAdd(S, S.fac[rg.owner], 1); };
+G.tatIncome = function (S) { for (const rg of S.planets.tatooine.regions) if (rg.owner && S.fac[rg.owner] && (rg.owner === 'E' || rg.owner === 'R')) G.crAdd(S, S.fac[rg.owner], 1); };
 // Tatooine resident services: trust tiers preserve the old saved loyalty values (4/7/10).
 G.tatReady = (S,p,ri,f) => !!(S.planets[p]&&!S.planets[p].dead&&S.planets[p].regions[ri]&&!S.planets[p].regions[ri].dead&&S.planets[p].regions[ri].owner!==G.other(f)&&!G.unitsAtReg(S,p,ri,G.other(f)).length&&!G.garrison(S,p,ri).length);
 G.inDune = (S,f) => G.tatReady(S,'tatooine',1,f)&&G.unitsAtReg(S,'tatooine',1,f).some(u=>u.hp>0&&!UT[u.t].repair&&!UT[u.t].probe&&!UT[u.t].atmos);
@@ -9120,7 +9120,7 @@ BUILTIN_ART.h_anakin=BUILTIN_ART.h_vader||BUILTIN_ART.vader;
 // whole war: one plain instruction at a time, a "Show me" glow on the thing to tap, first-time tips, and a short
 // briefing each time something new unlocks. State lives in S.beg = { seen: {}, min: false, l0: log index }.
 
-var SCRWD_BUILD = 'v192k · 26 Dec 2026';
+var SCRWD_BUILD = 'v192l · 27 Dec 2026';
 var COACH = { marked: null, show: false, tip: null, lastKey: '', l0: 0 };
 
 function begStart(side) { // called from the title screen
@@ -10068,6 +10068,8 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
   loc('jx_deemis', { name: 'Deemis Syndicate Thug', hp: 1, atk: 1, def: 1, synd: 'deemis', text: 'Enforcer for crime lord Nico Deemis, once part of Maul’s Shadow Collective.' });
   loc('jx_vario', { name: 'Vario Syndicate Thug', hp: 1, atk: 1, def: 1, synd: 'vario', text: 'Enforcer for crime lord Looti Vario, once part of Maul’s Shadow Collective.' });
   loc('jx_devon', { name: 'Devon Izara', hp: 2, melee: 2, atk: 0, def: 1, saber: true, jediSurv: true, limit: 1, text: 'Former Jedi Padawan hiding on Janix. Maul wants an apprentice.' });
+  loc('jx_daki', { name: 'Master Eeko-Dio Daki', hp: 4, melee: 3, atk: 0, def: 3, saber: true, limit: 1, text: 'Devon’s Jedi Master, a long-lived Mosyk who survived Order 66 and hides with her on Janix. Traditional, but a fierce duelist. While he lives, Maul finds it harder to turn Devon (+1 needed). If he falls, her anger makes it easier.' });
+  loc('jx_twoboots', { name: 'Two-Boots', hp: 2, atk: 1, def: 2, cls: 'droid', droid: true, cop: 3, limit: 1, text: 'Lawson’s partner 2B0T, a by-the-book Janix police droid who wears actual boots. Fighting beside Lawson, their side gets +1 die.' });
   GARRISONS.janix = [[0, 'jx_cdo', 2], [0, 'jx_tdd', 1], [1, 'jx_deemis', 2], [1, 'jx_vario', 2]];
   // --- the dname of an apprentice
   const pdn = G.dname; G.dname = (u) => (u && u.apprentice ? `${pdn(u)} (Maul’s apprentice)` : u && UT[u.t] && UT[u.t].ccFixed ? UT[u.t]['name'] : pdn(u));
@@ -10079,7 +10081,7 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
   const fx = (S, p, t) => { if (G.virusFx) G.virusFx(S, p, t); };
   const pause = async (ms) => { try { if (typeof sleep === 'function') await sleep(ms); } catch (e) {} };
   const onPlanet = (S, p, f) => S.units.filter((u) => u.hp > 0 && u.at && u.at.k === 'reg' && u.at.p === p && (f ? f(u) : true));
-  const locals = (S, p) => onPlanet(S, p, (u) => u.fac === 'G' && !isSC(u) && !u.lured && !UT[u.t].infected && !u.scourged && u.t !== 'jx_devon');
+  const locals = (S, p) => onPlanet(S, p, (u) => u.fac === 'G' && !isSC(u) && !u.lured && !UT[u.t].infected && !u.scourged && u.t !== 'jx_devon' && u.t !== 'jx_daki');
   const join = (u, why) => { u.sc = true; u.ap = 0; if (why) u.scWhy = why; };
   const claim = (S, p) => { const P = S.planets[p]; P.regions.forEach((rg, ri) => { if (rg.dead) return; const here = G.unitsAtReg(S, p, ri); if (here.some(isSC) && !here.some((u) => u.fac === 'E' || u.fac === 'R')) rg.owner = 'M'; }); };
   G.scHeld = (S) => Object.values(S.planets).filter((P) => !P.dead && G.fullOwner(S, P.id) === 'M').map((P) => P.id);
@@ -10091,7 +10093,7 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
     const at = { k: 'reg', p, ri }; const sp = (t) => { const u = G.spawn(S, t, 'G', { ...at }); u.sc = true; u.ap = 0; return u; };
     const maul = sp('sc_maul'); sp('sc_kast'); for (const t of ['sc_commando', 'sc_commando', 'sc_commando', 'sc_marksman', 'sc_scatter', 'sc_rocketeer', 'sc_nbwarrior', 'sc_nbwarrior', 'sc_nbgunner', 'sc_nbarcher', 'sc_sithspeeder', 'sc_probe', 'sc_spybot']) sp(t);
     const hk = G.orbit(S, p).find((h) => !S.hexes[h].haz) || G.orbit(S, p)[0]; for (const t of ['sc_nightbrother', 'sc_gauntlet', 'sc_gauntlet']) { const s = G.spawn(S, t, 'G', { k: 'hex', h: hk }); s.sc = true; s.localPlanet = p; }
-    if (!S.units.some((u) => u.t === 'jx_devon' && u.hp > 0)) G.spawn(S, 'jx_devon', 'G', { k: 'reg', p, ri: 2 });
+    if (!S.units.some((u) => u.t === 'jx_devon' && u.hp > 0)) G.spawn(S, 'jx_devon', 'G', { k: 'reg', p, ri: 2 }); if (!S.units.some((u) => u.t === 'jx_daki')) G.spawn(S, 'jx_daki', 'G', { k: 'reg', p, ri: 2 });
     S.sc = { on: true, maul: maul.id, p, start: S.round, age: 0, cr: 4, heat: 1, joined: {}, apprentice: null, cd: false };
     P.regions[ri].owner = G.unitsAtReg(S, p, ri).some((u) => u.fac === 'E' || u.fac === 'R') ? P.regions[ri].owner : 'M';
     G.log(S, `The Shadow Lord returns. Maul lands on ${P.name} in ${P.regions[ri].name} with Rook Kast, his Mandalorian Super Commandos and Nightbrothers of Dathomir, to rebuild the Shadow Collective. First Janix, then the galaxy: if the Collective fully holds ${G.SC_WIN} worlds, it wins the game. Kill Maul to break it.`, 'warn');
@@ -10103,7 +10105,7 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
   // ---------------- cop levels on Janix
   const copLevel = (S, lvl) => { const p = 'janix'; if (!S.planets[p]) return; const P = S.planets[p]; const hq = [0, 1, 2].find((i) => !G.unitsAtReg(S, p, i).some(isSC)) ?? 0; const sp = (t, n) => { for (let i = 0; i < n; i++) G.spawn(S, t, 'G', { k: 'reg', p, ri: hq }).ap = 0; };
     if (lvl === 2) { sp('jx_tdf', 2); sp('jx_speeder', 1); G.log(S, `Janix Civil Defense raises its alert to Level 2: Tactical Defense Force squads and police speeders deploy in ${P.regions[hq].name}.`, 'event'); }
-    if (lvl === 3) { if (!S.units.some((u) => u.t === 'jx_lawson')) sp('jx_lawson', 1); if (!S.units.some((u) => u.t === 'jx_klyce')) sp('jx_klyce', 1); sp('jx_tdd', 2); G.log(S, `Janix goes to Level 3, a full crackdown: Captain Brander Lawson and Chief Klyce lead the TDF against Maul.`, 'event'); } };
+    if (lvl === 3) { if (!S.units.some((u) => u.t === 'jx_lawson')) { sp('jx_lawson', 1); if (!S.units.some((u) => u.t === 'jx_twoboots')) sp('jx_twoboots', 1); } if (!S.units.some((u) => u.t === 'jx_klyce')) sp('jx_klyce', 1); sp('jx_tdd', 2); G.log(S, `Janix goes to Level 3, a full crackdown: Captain Brander Lawson, his droid partner Two-Boots and Chief Klyce lead the TDF against Maul.`, 'event'); } };
   // ---------------- Maul's scheme on Janix: he turns the syndicates on each other, then breaks the police
   // ---------------- D192g Sith probe droids: spying
   const probes = (S) => { const C = S.sc; C.spy = {}; C.seen = C.seen || {}; const m = G.unit(S, C.maul); const ps = S.units.filter((u) => u.t === 'sc_probe' && u.hp > 0 && u.fac === 'G'); if (!ps.length) return;
@@ -10137,7 +10139,7 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
   // ---------------- an apprentice
   const apprentice = (S) => { const C = S.sc; if (C.apprentice && G.unit(S, C.apprentice)) return; const m = G.unit(S, C.maul); if (!m || m.at.k !== 'reg') return;
     const j = S.units.find((u) => u.hp > 0 && JEDI.includes(u.t) && u.at && u.at.k === 'reg' && u.at.p === m.at.p && !u.apprentice); if (!j) return;
-    const d = G.d6(S), need = j.t === 'jx_devon' ? 3 : 4; if (d < need) { G.log(S, `Maul reaches for ${G.dname(j)}’s anger, and is refused (rolled ${d}).`, 'event'); return; }
+    const dakiUp = S.units.some((x) => x.t === 'jx_daki' && x.hp > 0), dakiDead = !dakiUp && !!(S.sc && S.sc.dakiFell); const d = G.d6(S), need = j.t === 'jx_devon' ? (dakiUp ? 4 : dakiDead ? 2 : 3) : 4; if (d < need) { G.log(S, `Maul reaches for ${G.dname(j)}’s anger, and is refused (rolled ${d}).`, 'event'); return; }
     j.fac = 'G'; j.sc = true; j.apprentice = true; j.hp += 1; j.ap = 0; C.apprentice = j.id; G.log(S, `${UT[j.t]['name']} falls under Maul’s teaching and becomes his apprentice (rolled ${d}). Maul’s schemes now come easier (+1).`, 'warn'); };
   // ---------------- winning over the syndicates
   const SYN = { pykes: { p: 'kessel', name: 'the Pyke Syndicate', is: (u) => /^pyke/.test(u.t), need: 4 }, dw: { p: 'concordia', name: 'Death Watch', is: (u) => /deathwatch|dw/.test(u.t), need: 4, why: 'the old loyalists remember who led them' } };
@@ -10264,6 +10266,10 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
   const pFix = G.restoreVariants; G.restoreVariants = function (S) { const r = pFix ? pFix.apply(this, arguments) : undefined; if (S && S.units) S.units = S.units.filter((u) => UT[u.t] && u.t !== 'militia'); return r; };
   if (UT.hs_kallusshuttle && UT.gozanti) { const g = UT.gozanti; Object.assign(UT.hs_kallusshuttle, { name: 'Kallus’s Gozanti', cls: g.cls, hp: g.hp, sh: g.sh, atk: g.atk, def: g.def, col: g.col, slots: g.slots, racks: g.racks, lander: true, craft: false, text: 'Agent Kallus’s ISB Gozanti-class cruiser. It can land to drop him off.' }); }
 }
+
+// D192l: Daki and Two-Boots
+{ const pK = G.kill; G.kill = function (S, u) { if (u && u.t === 'jx_daki' && !S.dry && S.sc) { S.sc.dakiFell = true; G.log(S, 'Master Eeko-Dio Daki falls. Devon’s grief turns to anger, and Maul can feel it.', 'warn'); } return pK.apply(this, arguments); };
+  const pD = G.loreDice; G.loreDice = function (S, bs, f, mine, theirs, first, notes) { let n = pD.apply(this, arguments); if (mine.some((u) => u && u.t === 'jx_lawson' && u.hp > 0) && mine.some((u) => u && u.t === 'jx_twoboots' && u.hp > 0)) { n++; notes && notes.push('Lawson and Two-Boots work as partners (+1 die).'); } return n; }; }
 boot();
 }
 // D117 art fixes: clean cut-outs for the Hailfire, Homing Spider, HMP, Mandalorian commando and infected troopers; Vader redeemed (user art)

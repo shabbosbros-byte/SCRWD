@@ -9119,7 +9119,7 @@ BUILTIN_ART.h_anakin=BUILTIN_ART.h_vader||BUILTIN_ART.vader;
 // whole war: one plain instruction at a time, a "Show me" glow on the thing to tap, first-time tips, and a short
 // briefing each time something new unlocks. State lives in S.beg = { seen: {}, min: false, l0: log index }.
 
-var SCRWD_BUILD = 'v192e · 26 Dec 2026';
+var SCRWD_BUILD = 'v192f · 26 Dec 2026';
 var COACH = { marked: null, show: false, tip: null, lastKey: '', l0: 0 };
 
 function begStart(side) { // called from the title screen
@@ -10043,6 +10043,7 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
   sc('sc_nbwarrior', { name: 'Nightbrother Warrior', hp: 2, melee: 3, atk: 0, def: 1, evOn: 6, evasive: true, pp: 2, text: 'Tattooed Zabrak warrior of Dathomir fighting with twin blades: acrobatic melee fighter (3 melee dice; dodges a hit on a 6).' });
   sc('sc_nbgunner', { name: 'Zabrak Heavy Gunner', hp: 2, atk: 3, def: 1, elite: 'suppress', pp: 3, text: 'Masked Zabrak hauling a rotary blaster cannon: 3 attack dice and suppressing fire.' });
   sc('sc_nbarcher', { name: 'Zabrak Huntress', hp: 1, atk: 2, def: 1, evOn: 6, evasive: true, pp: 2, text: 'Zabrak hunter with an energy bow: 2 attack dice from range, and she slips a hit on a 6.' });
+  sc('sc_probe', { name: 'Sith Probe Droids', hp: 1, atk: 0, def: 1, cls: 'droid', droid: true, evOn: 5, evasive: true, pp: 1, limit: 3, text: 'DRK-1 Sith probe droids, the hunters Maul sent after Queen Amidala: they dodge a hit on a 5–6, and while one serves him, Maul turns a Jedi survivor more easily (+1).' });
   // --- vehicles
   const veh = { cls: 'veh', size: 2, pp: 3 };
   sc('sc_swoop', { ...veh, name: 'Swoop Bike Riders', hp: 2, atk: 2, def: 1, fast: true, text: 'Fast, reckless swoop gangers.' });
@@ -10086,7 +10087,7 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
     if (S.sc && S.sc.on) return; const p = S.planets.janix ? 'janix' : null; if (!p) { G.log(S, 'Rumours of a Sith in the underworld come to nothing.', 'event'); return; }
     const P = S.planets[p]; const ri = [2, 1, 0].sort((a, b) => G.unitsAtReg(S, p, a).filter((u) => u.fac === 'E' || u.fac === 'R').length - G.unitsAtReg(S, p, b).filter((u) => u.fac === 'E' || u.fac === 'R').length)[0];
     const at = { k: 'reg', p, ri }; const sp = (t) => { const u = G.spawn(S, t, 'G', { ...at }); u.sc = true; u.ap = 0; return u; };
-    const maul = sp('sc_maul'); sp('sc_kast'); for (const t of ['sc_commando', 'sc_commando', 'sc_commando', 'sc_marksman', 'sc_scatter', 'sc_rocketeer', 'sc_nbwarrior', 'sc_nbwarrior', 'sc_nbgunner', 'sc_nbarcher', 'sc_sithspeeder']) sp(t);
+    const maul = sp('sc_maul'); sp('sc_kast'); for (const t of ['sc_commando', 'sc_commando', 'sc_commando', 'sc_marksman', 'sc_scatter', 'sc_rocketeer', 'sc_nbwarrior', 'sc_nbwarrior', 'sc_nbgunner', 'sc_nbarcher', 'sc_sithspeeder', 'sc_probe']) sp(t);
     const hk = G.orbit(S, p).find((h) => !S.hexes[h].haz) || G.orbit(S, p)[0]; for (const t of ['sc_nightbrother', 'sc_gauntlet', 'sc_gauntlet']) { const s = G.spawn(S, t, 'G', { k: 'hex', h: hk }); s.sc = true; s.localPlanet = p; }
     if (!S.units.some((u) => u.t === 'jx_devon' && u.hp > 0)) G.spawn(S, 'jx_devon', 'G', { k: 'reg', p, ri: 2 });
     S.sc = { on: true, maul: maul.id, p, start: S.round, age: 0, cr: 4, heat: 1, joined: {}, apprentice: null, cd: false };
@@ -10120,7 +10121,7 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
   // ---------------- an apprentice
   const apprentice = (S) => { const C = S.sc; if (C.apprentice && G.unit(S, C.apprentice)) return; const m = G.unit(S, C.maul); if (!m || m.at.k !== 'reg') return;
     const j = S.units.find((u) => u.hp > 0 && JEDI.includes(u.t) && u.at && u.at.k === 'reg' && u.at.p === m.at.p && !u.apprentice); if (!j) return;
-    const d = G.d6(S), need = j.t === 'jx_devon' ? 3 : 4; if (d < need) { G.log(S, `Maul reaches for ${G.dname(j)}’s anger, and is refused (rolled ${d}).`, 'event'); return; }
+    const d = G.d6(S), need = (j.t === 'jx_devon' ? 3 : 4) - (S.units.some((x) => x.t === 'sc_probe' && x.hp > 0 && x.fac === 'G') ? 1 : 0); if (d < need) { G.log(S, `Maul reaches for ${G.dname(j)}’s anger, and is refused (rolled ${d}).`, 'event'); return; }
     j.fac = 'G'; j.sc = true; j.apprentice = true; j.hp += 1; j.ap = 0; C.apprentice = j.id; G.log(S, `${UT[j.t]['name']} falls under Maul’s teaching and becomes his apprentice (rolled ${d}). Maul’s schemes now come easier (+1).`, 'warn'); };
   // ---------------- winning over the syndicates
   const SYN = { pykes: { p: 'kessel', name: 'the Pyke Syndicate', is: (u) => /^pyke/.test(u.t), need: 4 }, dw: { p: 'concordia', name: 'Death Watch', is: (u) => /deathwatch|dw/.test(u.t), need: 4, why: 'the old loyalists remember who led them' } };
@@ -10135,13 +10136,13 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
     if (d >= need) { C.joined[k] = true; const got = locals(S, s.p).filter(s.is); for (const u of got) join(u, k); claim(S, s.p); G.log(S, `${s.name[0].toUpperCase() + s.name.slice(1)} on ${P.name} join the Shadow Collective${s.why ? ': ' + s.why : ''} (rolled ${d}, needed ${need}).`, 'warn'); fx(S, s.p, `${s.name} join the Shadow Collective`); }
     else G.log(S, `Maul’s envoys court ${s.name} on ${P.name}; they refuse (rolled ${d}, needed ${need}${foes ? `; ${foes} region${foes > 1 ? 's' : ''} held by the galaxy’s armies makes it harder` : ''}).`, 'event'); };
   // ---------------- building
-  const BUILD = [['sc_commando', 3], ['sc_nbwarrior', 2], ['sc_nbarcher', 2], ['sc_nbgunner', 3], ['sc_commando', 3], ['sc_marksman', 3], ['sc_scatter', 3], ['sc_rocketeer', 3], ['sc_swoop', 3], ['sc_hotrod', 3], ['sc_gangtrans', 4], ['sc_banktruck', 4], ['sc_aa5', 4], ['sc_gauntlet', 4]];
+  const BUILD = [['sc_commando', 3], ['sc_nbwarrior', 2], ['sc_nbarcher', 2], ['sc_nbgunner', 3], ['sc_probe', 1], ['sc_commando', 3], ['sc_marksman', 3], ['sc_scatter', 3], ['sc_rocketeer', 3], ['sc_swoop', 3], ['sc_hotrod', 3], ['sc_gangtrans', 4], ['sc_banktruck', 4], ['sc_aa5', 4], ['sc_gauntlet', 4]];
   const build = (S) => { const C = S.sc; let n = 0; const all = G.scUnits(S).length; if (all >= 34) return;
     const home = [C.p, ...G.scHeld(S)].find((p) => S.planets[p] && S.planets[p].regions.some((rg, i) => G.unitsAtReg(S, p, i).some(isSC) && !G.unitsAtReg(S, p, i).some((u) => u.fac === 'E' || u.fac === 'R'))); if (!home) return;
     const ri = S.planets[home].regions.findIndex((rg, i) => G.unitsAtReg(S, home, i).some(isSC) && !G.unitsAtReg(S, home, i).some((u) => u.fac === 'E' || u.fac === 'R'));
     const extra = []; if (C.joined.pykes && S.planets.kessel) extra.push(['pykeguard', 2, 'kessel']); if (C.joined.dw && S.planets.concordia && UT.deathwatch) extra.push(['deathwatch', 3, 'concordia']); if (C.cd) extra.push(['cdguard', 2, home]);
     let i = (S.round * 3) % BUILD.length; let guard = 0;
-    while (C.cr >= 2 && n < 4 && guard++ < 30 && all + n < 34) { const pick = extra.length && guard % 3 === 0 ? extra[guard % extra.length] : BUILD[i++ % BUILD.length]; const [t, c, at] = pick; if (C.cr < c) continue; if (t === 'sc_banktruck' && S.units.filter((u) => u.t === t && u.hp > 0).length >= 2) continue; if (t === 'sc_gauntlet' && S.units.filter((u) => u.t === t && u.hp > 0).length >= 6) continue;
+    while (C.cr >= 2 && n < 4 && guard++ < 30 && all + n < 34) { const pick = extra.length && guard % 3 === 0 ? extra[guard % extra.length] : BUILD[i++ % BUILD.length]; const [t, c, at] = pick; if (C.cr < c) continue; if (t === 'sc_probe' && S.units.filter((u) => u.t === t && u.hp > 0).length >= 3) continue; if (t === 'sc_banktruck' && S.units.filter((u) => u.t === t && u.hp > 0).length >= 2) continue; if (t === 'sc_gauntlet' && S.units.filter((u) => u.t === t && u.hp > 0).length >= 6) continue;
       let u; if (UT[t].layer === 's') { const hk = G.orbit(S, home).find((h) => !S.hexes[h].haz && !G.unitsAtHex(S, h, 'E').length && !G.unitsAtHex(S, h, 'R').length); if (!hk) continue; u = G.spawn(S, t, 'G', { k: 'hex', h: hk }); u.localPlanet = home; }
       else { const p2 = at || home; const r2 = p2 === home ? ri : S.planets[p2].regions.findIndex((rg, k) => G.unitsAtReg(S, p2, k).some(isSC) && !G.unitsAtReg(S, p2, k).some((x) => x.fac === 'E' || x.fac === 'R')); if (r2 < 0) continue; u = G.spawn(S, t, 'G', { k: 'reg', p: p2, ri: r2 }); }
       join(u); C.cr -= c; n++; }

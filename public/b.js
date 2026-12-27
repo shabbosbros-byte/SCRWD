@@ -9119,7 +9119,7 @@ BUILTIN_ART.h_anakin=BUILTIN_ART.h_vader||BUILTIN_ART.vader;
 // whole war: one plain instruction at a time, a "Show me" glow on the thing to tap, first-time tips, and a short
 // briefing each time something new unlocks. State lives in S.beg = { seen: {}, min: false, l0: log index }.
 
-var SCRWD_BUILD = 'v192f · 26 Dec 2026';
+var SCRWD_BUILD = 'v192g · 26 Dec 2026';
 var COACH = { marked: null, show: false, tip: null, lastKey: '', l0: 0 };
 
 function begStart(side) { // called from the title screen
@@ -10043,7 +10043,8 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
   sc('sc_nbwarrior', { name: 'Nightbrother Warrior', hp: 2, melee: 3, atk: 0, def: 1, evOn: 6, evasive: true, pp: 2, text: 'Tattooed Zabrak warrior of Dathomir fighting with twin blades: acrobatic melee fighter (3 melee dice; dodges a hit on a 6).' });
   sc('sc_nbgunner', { name: 'Zabrak Heavy Gunner', hp: 2, atk: 3, def: 1, elite: 'suppress', pp: 3, text: 'Masked Zabrak hauling a rotary blaster cannon: 3 attack dice and suppressing fire.' });
   sc('sc_nbarcher', { name: 'Zabrak Huntress', hp: 1, atk: 2, def: 1, evOn: 6, evasive: true, pp: 2, text: 'Zabrak hunter with an energy bow: 2 attack dice from range, and she slips a hit on a 6.' });
-  sc('sc_probe', { name: 'Sith Probe Droids', hp: 1, atk: 0, def: 1, cls: 'droid', droid: true, evOn: 5, evasive: true, pp: 1, limit: 3, text: 'DRK-1 Sith probe droids, the hunters Maul sent after Queen Amidala: they dodge a hit on a 5–6, and while one serves him, Maul turns a Jedi survivor more easily (+1).' });
+  sc('sc_probe', { name: 'Sith Probe Droids', hp: 1, atk: 0, def: 1, cls: 'droid', droid: true, evOn: 5, evasive: true, pp: 1, limit: 3, text: 'DRK-1 Sith probe droids, the trackers Maul once sent after Queen Amidala. Each Collective turn every probe flies off to spy on a world: it searches for hidden Jedi survivors for Maul to lure, digs up blackmail on a syndicate there (−1 to win it over), and scouts the ground for an attack (+1 die in the Collective’s first exchange there). They dodge a hit on a 5–6.' });
+  sc('sc_spybot', { name: 'Spybot', hp: 2, atk: 1, def: 2, cls: 'droid', droid: true, evOn: 5, evasive: true, pp: 2, limit: 1, text: 'Maul’s loyal round droid on Janix. It spies on the syndicates and the police for him (+1 to Maul’s schemes on Janix), fires its built-in weapons, and vanishes in a cloud of smoke (dodges a hit on a 5–6).' });
   // --- vehicles
   const veh = { cls: 'veh', size: 2, pp: 3 };
   sc('sc_swoop', { ...veh, name: 'Swoop Bike Riders', hp: 2, atk: 2, def: 1, fast: true, text: 'Fast, reckless swoop gangers.' });
@@ -10077,7 +10078,7 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
   const fx = (S, p, t) => { if (G.virusFx) G.virusFx(S, p, t); };
   const pause = async (ms) => { try { if (typeof sleep === 'function') await sleep(ms); } catch (e) {} };
   const onPlanet = (S, p, f) => S.units.filter((u) => u.hp > 0 && u.at && u.at.k === 'reg' && u.at.p === p && (f ? f(u) : true));
-  const locals = (S, p) => onPlanet(S, p, (u) => u.fac === 'G' && !isSC(u) && !UT[u.t].infected && !u.scourged && u.t !== 'jx_devon');
+  const locals = (S, p) => onPlanet(S, p, (u) => u.fac === 'G' && !isSC(u) && !u.lured && !UT[u.t].infected && !u.scourged && u.t !== 'jx_devon');
   const join = (u, why) => { u.sc = true; u.ap = 0; if (why) u.scWhy = why; };
   const claim = (S, p) => { const P = S.planets[p]; P.regions.forEach((rg, ri) => { if (rg.dead) return; const here = G.unitsAtReg(S, p, ri); if (here.some(isSC) && !here.some((u) => u.fac === 'E' || u.fac === 'R')) rg.owner = 'M'; }); };
   G.scHeld = (S) => Object.values(S.planets).filter((P) => !P.dead && G.fullOwner(S, P.id) === 'M').map((P) => P.id);
@@ -10087,7 +10088,7 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
     if (S.sc && S.sc.on) return; const p = S.planets.janix ? 'janix' : null; if (!p) { G.log(S, 'Rumours of a Sith in the underworld come to nothing.', 'event'); return; }
     const P = S.planets[p]; const ri = [2, 1, 0].sort((a, b) => G.unitsAtReg(S, p, a).filter((u) => u.fac === 'E' || u.fac === 'R').length - G.unitsAtReg(S, p, b).filter((u) => u.fac === 'E' || u.fac === 'R').length)[0];
     const at = { k: 'reg', p, ri }; const sp = (t) => { const u = G.spawn(S, t, 'G', { ...at }); u.sc = true; u.ap = 0; return u; };
-    const maul = sp('sc_maul'); sp('sc_kast'); for (const t of ['sc_commando', 'sc_commando', 'sc_commando', 'sc_marksman', 'sc_scatter', 'sc_rocketeer', 'sc_nbwarrior', 'sc_nbwarrior', 'sc_nbgunner', 'sc_nbarcher', 'sc_sithspeeder', 'sc_probe']) sp(t);
+    const maul = sp('sc_maul'); sp('sc_kast'); for (const t of ['sc_commando', 'sc_commando', 'sc_commando', 'sc_marksman', 'sc_scatter', 'sc_rocketeer', 'sc_nbwarrior', 'sc_nbwarrior', 'sc_nbgunner', 'sc_nbarcher', 'sc_sithspeeder', 'sc_probe', 'sc_spybot']) sp(t);
     const hk = G.orbit(S, p).find((h) => !S.hexes[h].haz) || G.orbit(S, p)[0]; for (const t of ['sc_nightbrother', 'sc_gauntlet', 'sc_gauntlet']) { const s = G.spawn(S, t, 'G', { k: 'hex', h: hk }); s.sc = true; s.localPlanet = p; }
     if (!S.units.some((u) => u.t === 'jx_devon' && u.hp > 0)) G.spawn(S, 'jx_devon', 'G', { k: 'reg', p, ri: 2 });
     S.sc = { on: true, maul: maul.id, p, start: S.round, age: 0, cr: 4, heat: 1, joined: {}, apprentice: null, cd: false };
@@ -10103,10 +10104,24 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
     if (lvl === 2) { sp('jx_tdf', 2); sp('jx_speeder', 1); G.log(S, `Janix Civil Defense raises its alert to Level 2: Tactical Defense Force squads and police speeders deploy in ${P.regions[hq].name}.`, 'event'); }
     if (lvl === 3) { if (!S.units.some((u) => u.t === 'jx_lawson')) sp('jx_lawson', 1); if (!S.units.some((u) => u.t === 'jx_klyce')) sp('jx_klyce', 1); sp('jx_tdd', 2); G.log(S, `Janix goes to Level 3, a full crackdown: Captain Brander Lawson and Chief Klyce lead the TDF against Maul.`, 'event'); } };
   // ---------------- Maul's scheme on Janix: he turns the syndicates on each other, then breaks the police
+  // ---------------- D192g Sith probe droids: spying
+  const probes = (S) => { const C = S.sc; C.spy = {}; C.seen = C.seen || {}; const m = G.unit(S, C.maul); const ps = S.units.filter((u) => u.t === 'sc_probe' && u.hp > 0 && u.fac === 'G'); if (!ps.length) return;
+    const I = G.inq ? G.inq(S) : { survivors: [] }; const hid = I.survivors.filter((x) => x.state === 'hidden' && S.planets[x.p] && !S.planets[x.p].dead);
+    const syn = [['kessel', 'pykes'], ['concordia', 'dw']].filter(([p, k]) => S.planets[p] && !S.planets[p].dead && !C.joined[k]).map(([p]) => p);
+    const near = Object.values(S.planets).filter((P) => !P.dead && P.id !== C.p && !G.scHeld(S).includes(P.id)).sort((a, b) => G.dist(a.q - S.planets[C.p].q, a.r - S.planets[C.p].r) - G.dist(b.q - S.planets[C.p].q, b.r - S.planets[C.p].r)).slice(0, 3).map((P) => P.id);
+    const hasApp = C.apprentice && G.unit(S, C.apprentice); const want = [...new Set([...(hasApp ? [] : hid.map((x) => x.p)), ...syn, ...near])]; const taken = new Set();
+    for (const u of ps) { const p = want.find((q) => !taken.has(q)); if (!p) break; taken.add(p); C.spy[p] = true; const P = S.planets[p];
+      const free = [0, 1, 2].filter((ri) => P.regions[ri] && !G.unitsAtReg(S, p, ri).some((x) => x.fac === 'E' || x.fac === 'R')); const sv = hid.find((x) => x.p === p);
+      const ri = free.length ? free[Math.floor(G.rand(S) * free.length)] : null; if (ri != null) { u.at = { k: 'reg', p, ri }; u.ap = 0; }
+      G.log(S, `A Sith probe droid slips away to spy on ${P.name}.`, 'event');
+      for (const f of ['E', 'R']) if (!C.seen[f + p] && P.regions.some((rg, k) => G.unitsAtReg(S, p, k, f).length)) { C.seen[f + p] = true; G.log(S, `The ${FACN[f]} spot a Sith probe droid watching their forces on ${P.name}. Maul knows what you have there.`, 'warn'); }
+      if (sv && ri === sv.ri && !(C.apprentice && G.unit(S, C.apprentice))) { const nm = `${P.regions[ri].name} (${P.name})`; const d = G.d6(S);
+        if (m && d >= 4) { sv.state = 'found'; const j = G.spawn(S, sv.sp || 'jedisurvivor', 'G', { ...m.at }); j.lured = true; j.ap = 0; G.log(S, `Maul’s probe droid finds the Jedi survivor hiding at ${nm}. Maul draws them to ${S.planets[m.at.p].name} with a vision of revenge (rolled ${d}).`, 'warn'); fx(S, p, 'A probe droid finds a hidden Jedi'); }
+        else G.log(S, `A Sith probe droid finds a Jedi survivor at ${nm}, but they sense it and slip away (rolled ${d}).`, 'event'); } } };
   const janixScheme = async (S) => { const p = 'janix', C = S.sc; const loc = locals(S, p); if (!loc.length) return false;
     const maulHere = onPlanet(S, p, (u) => u.t === 'sc_maul').length; const brass = loc.some((u) => u.t === 'jx_lawson' || u.t === 'jx_klyce') ? 1 : 0; const force = onPlanet(S, p, isSC).filter((u) => UT[u.t].layer === 'g').length; let hit = false;
     const synd = loc.filter((u) => UT[u.t].synd); const cops = loc.filter((u) => UT[u.t].cop);
-    const d = G.d6(S), mod = (maulHere ? 1 : 0) + (C.apprentice ? 1 : 0) - brass, r = d + mod;
+    const d = G.d6(S), mod = (maulHere ? 1 : 0) + (C.apprentice ? 1 : 0) + (onPlanet(S, p, (u) => u.t === 'sc_spybot').length ? 1 : 0) - brass, r = d + mod;
     fx(S, p, 'The Shadow Collective schemes on Janix…'); await pause(500);
     if (synd.length) { const by = {}; for (const u of synd) (by[UT[u.t].synd] = by[UT[u.t].synd] || []).push(u); const names = { deemis: 'Nico Deemis', vario: 'Looti Vario' };
       const tgt = Object.keys(by).sort((a, b) => by[a].length - by[b].length)[0];
@@ -10121,7 +10136,7 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
   // ---------------- an apprentice
   const apprentice = (S) => { const C = S.sc; if (C.apprentice && G.unit(S, C.apprentice)) return; const m = G.unit(S, C.maul); if (!m || m.at.k !== 'reg') return;
     const j = S.units.find((u) => u.hp > 0 && JEDI.includes(u.t) && u.at && u.at.k === 'reg' && u.at.p === m.at.p && !u.apprentice); if (!j) return;
-    const d = G.d6(S), need = (j.t === 'jx_devon' ? 3 : 4) - (S.units.some((x) => x.t === 'sc_probe' && x.hp > 0 && x.fac === 'G') ? 1 : 0); if (d < need) { G.log(S, `Maul reaches for ${G.dname(j)}’s anger, and is refused (rolled ${d}).`, 'event'); return; }
+    const d = G.d6(S), need = j.t === 'jx_devon' ? 3 : 4; if (d < need) { G.log(S, `Maul reaches for ${G.dname(j)}’s anger, and is refused (rolled ${d}).`, 'event'); return; }
     j.fac = 'G'; j.sc = true; j.apprentice = true; j.hp += 1; j.ap = 0; C.apprentice = j.id; G.log(S, `${UT[j.t]['name']} falls under Maul’s teaching and becomes his apprentice (rolled ${d}). Maul’s schemes now come easier (+1).`, 'warn'); };
   // ---------------- winning over the syndicates
   const SYN = { pykes: { p: 'kessel', name: 'the Pyke Syndicate', is: (u) => /^pyke/.test(u.t), need: 4 }, dw: { p: 'concordia', name: 'Death Watch', is: (u) => /deathwatch|dw/.test(u.t), need: 4, why: 'the old loyalists remember who led them' } };
@@ -10132,8 +10147,8 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
       G.log(S, `Maul summons Dryden Vos; Vos stalls, for now (rolled ${d}).`, 'event'); }
     const left = Object.entries(SYN).filter(([k, s]) => !C.joined[k] && S.planets[s.p] && !S.planets[s.p].dead); if (!left.length) return;
     const [k, s] = left[(S.round + C.age) % left.length]; const P = S.planets[s.p]; const foes = P.regions.filter((rg, i) => G.unitsAtReg(S, s.p, i).some((u) => u.fac === 'E' || u.fac === 'R')).length;
-    const need = s.need - (k === 'pykes' && C.cd ? 1 : 0) + foes; const d = G.d6(S);
-    if (d >= need) { C.joined[k] = true; const got = locals(S, s.p).filter(s.is); for (const u of got) join(u, k); claim(S, s.p); G.log(S, `${s.name[0].toUpperCase() + s.name.slice(1)} on ${P.name} join the Shadow Collective${s.why ? ': ' + s.why : ''} (rolled ${d}, needed ${need}).`, 'warn'); fx(S, s.p, `${s.name} join the Shadow Collective`); }
+    const spied = (C.spy || {})[s.p] ? 1 : 0; const need = s.need - (k === 'pykes' && C.cd ? 1 : 0) - spied + foes; const d = G.d6(S);
+    if (d >= need) { C.joined[k] = true; const got = locals(S, s.p).filter(s.is); for (const u of got) join(u, k); claim(S, s.p); G.log(S, `${s.name[0].toUpperCase() + s.name.slice(1)} on ${P.name} join the Shadow Collective${s.why ? ': ' + s.why : ''} (rolled ${d}, needed ${need}${spied ? '; a probe droid dug up their secrets' : ''}).`, 'warn'); fx(S, s.p, `${s.name} join the Shadow Collective`); }
     else G.log(S, `Maul’s envoys court ${s.name} on ${P.name}; they refuse (rolled ${d}, needed ${need}${foes ? `; ${foes} region${foes > 1 ? 's' : ''} held by the galaxy’s armies makes it harder` : ''}).`, 'event'); };
   // ---------------- building
   const BUILD = [['sc_commando', 3], ['sc_nbwarrior', 2], ['sc_nbarcher', 2], ['sc_nbgunner', 3], ['sc_probe', 1], ['sc_commando', 3], ['sc_marksman', 3], ['sc_scatter', 3], ['sc_rocketeer', 3], ['sc_swoop', 3], ['sc_hotrod', 3], ['sc_gangtrans', 4], ['sc_banktruck', 4], ['sc_aa5', 4], ['sc_gauntlet', 4]];
@@ -10180,7 +10195,7 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
     G.log(S, `— The Shadow Collective’s turn: ${held.length} world${held.length === 1 ? '' : 's'} held of ${G.SC_WIN}, ${G.scUnits(S).length} fighters, ${C.cr} Credits —`, 'event');
     if (C.landFight != null) { const ri = C.landFight; C.landFight = null; for (const f of ['E', 'R']) { const foes = G.unitsAtReg(S, C.p, ri, f); if (foes.length) await G.battle(S, { layer: 'g', fac: 'G', defFac: f, neutral: true, gname: 'the Shadow Collective', atk: G.unitsAtReg(S, C.p, ri).filter(isSC).map((u) => u.id), def: foes.map((u) => u.id), where: { p: C.p, ri } }); } }
     if (S.planets[C.p] && locals(S, C.p).length) await janixScheme(S); else await court(S);
-    apprentice(S); build(S); if (S.phase !== 'over') await war(S);
+    probes(S); apprentice(S); build(S); if (S.phase !== 'over') await war(S);
     for (const P of Object.values(S.planets)) claim(S, P.id);
     const now = G.scHeld(S); if (now.length >= G.SC_WIN && S.phase !== 'over') { S.winner = 'M'; S.phase = 'over'; G.log(S, `The Shadow Collective holds ${now.length} worlds. Maul rules the galaxy’s underworld, and the war between Empire and Rebellion no longer matters: the Shadow Collective wins!`, 'vp'); } };
   const pVT = G.virusTurns; G.virusTurns = async function (S) { await pVT.call(this, S); if (!S.dry && S.phase !== 'over' && G.scOn(S)) await G.shadowTurn(S); };
@@ -10229,6 +10244,9 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
   if (UT.inquisitorU) UT.inquisitorU.text = (UT.inquisitorU.text || '') + ' Each one is a random member of the Inquisitorius not already in play (Second to Tenth), with a perk of their own. Dead Inquisitors stay dead.';
   if (UT.sc_sithspeeder) { UT.sc_sithspeeder.name = 'Bloodfin'; UT.sc_sithspeeder.text = 'Maul’s personal FC-20 speeder bike, Bloodfin.'; }
 }
+
+// D192g: probe-droid scouting gives the Collective +1 die in its first exchange on a world it spied on
+{ const pD = G.loreDice; G.loreDice = function (S, bs, f, mine, theirs, first, notes) { let n = pD.apply(this, arguments); if (first && f === 'G' && S.sc && S.sc.spy && bs && bs.where && bs.where.p && S.sc.spy[bs.where.p] && mine.some((u) => u && u.sc)) { n++; notes && notes.push('Probe droid intel: the Shadow Collective knows the ground (+1 die).'); } return n; }; }
 boot();
 }
 // D117 art fixes: clean cut-outs for the Hailfire, Homing Spider, HMP, Mandalorian commando and infected troopers; Vader redeemed (user art)

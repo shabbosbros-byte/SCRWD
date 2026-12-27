@@ -9123,7 +9123,7 @@ BUILTIN_ART.h_anakin=BUILTIN_ART.h_vader||BUILTIN_ART.vader;
 // whole war: one plain instruction at a time, a "Show me" glow on the thing to tap, first-time tips, and a short
 // briefing each time something new unlocks. State lives in S.beg = { seen: {}, min: false, l0: log index }.
 
-var SCRWD_BUILD = 'v193e · 27 Dec 2026';
+var SCRWD_BUILD = 'v193f · 27 Dec 2026';
 var COACH = { marked: null, show: false, tip: null, lastKey: '', l0: 0 };
 
 function begStart(side) { // called from the title screen
@@ -10135,10 +10135,12 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
   // D193c: the Collective fights locals with its own units. During those battles its pieces fight as 'M' so the two sides are told apart.
   const mFight = async (S, p, from, to, strike, defs, label) => { const P = S.planets[p]; if (G.mFac) G.mFac(S); if (S.ctl && !S.ctl.M && typeof AI !== 'undefined') S.ctl.M = AI.controller('M');
     fx(S, p, `The Shadow Collective: ${G.pl(strike.length, 'unit')} move from ${P.regions[from].name} on ${P.regions[to].name}`); await pause(800);
+    defs = G.unitsAtReg(S, p, to).filter((u) => u.fac === 'G' && !isSC(u) && u.hp > 0 && !strike.includes(u)); if (!defs.length) { for (const u of strike) { u.at = { k: 'reg', p, ri: to }; u.ap = 0; } return true; }
     for (const u of strike) { u.at = { k: 'reg', p, ri: to }; u.ap = 0; u.fac = 'M'; } G.log(S, `The Shadow Collective attacks ${label || 'the locals'} in ${P.regions[to].name} on ${P.name}.`, 'battle');
-    try { await G.battle(S, { layer: 'g', fac: 'M', defFac: 'G', neutral: true, gname: label || 'the locals', atk: strike.map((u) => u.id), def: defs.map((u) => u.id), where: { p, ri: to }, origin: { k: 'reg', p, ri: from } }); }
-    finally { for (const u of S.units) if (u.fac === 'M') u.fac = 'G'; }
-    const surv = strike.filter((u) => G.unit(S, u.id) && u.hp > 0); const left = defs.filter((u) => G.unit(S, u.id) && u.hp > 0);
+    const bs = { layer: 'g', fac: 'M', defFac: 'G', neutral: true, gname: label || 'the locals', atk: strike.map((u) => u.id), def: defs.map((u) => u.id), where: { p, ri: to }, origin: { k: 'reg', p, ri: from } }; S._mFightBs = bs;
+    try { await G.battle(S, bs); }
+    finally { S._mFightBs = null; for (const u of S.units) if (u.fac === 'M') u.fac = 'G'; }
+    const surv = strike.filter((u) => G.unit(S, u.id) && u.hp > 0); const left = defs.filter((u) => G.unit(S, u.id) && u.hp > 0 && !u.beaten);
     if (left.length) { for (const u of surv) if (u.at.k === 'reg' && u.at.ri === to) u.at = { k: 'reg', p, ri: from }; return false; } return surv.length > 0; };
   const janixWar = async (S) => { const p = 'janix', C = S.sc; const P = S.planets[p]; if (!P || !locals(S, p).length) return false; let acts = 0;
     const stack = (ri) => G.unitsAtReg(S, p, ri).filter((u) => isSC(u) && UT[u.t].layer === 'g' && u.t !== 'sc_probe' && u.t !== 'sc_spybot');
@@ -10191,11 +10193,11 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
       if (found) { join(us); return; }
       G.log(S, empire ? 'The Empire lands on Janix, and Devon Izara and Master Daki are flushed out of hiding in Janix City.' : 'The crackdown on Janix flushes Devon Izara and Master Daki out of hiding in Janix City.', 'warn'); return; }
     const us = pair(); if (us.length && us.some((u) => rebelsAt(u.at.ri))) join(us); };
-  const apprentice = (S) => { const C = S.sc; if (C.apprentice && G.unit(S, C.apprentice)) return; const m = G.unit(S, C.maul); if (!m || m.at.k !== 'reg') return;
+  const apprentice = async (S) => { const C = S.sc; if (C.apprentice && G.unit(S, C.apprentice)) return; const m = G.unit(S, C.maul); if (!m || m.at.k !== 'reg') return;
     const j0 = S.units.find((u) => u.hp > 0 && JEDI.includes(u.t) && u.fac !== 'R' && u.fac !== 'E' && u.at && u.at.k === 'reg' && u.at.p === m.at.p && !u.apprentice); if (!j0) return;
-    if (j0.at.ri !== m.at.ri) { const tr = j0.at.ri; if (G.unitsAtReg(S, m.at.p, tr).some((u) => u.fac === 'E' || u.fac === 'R')) { G.log(S, `Maul senses ${G.dname(j0)} in ${S.planets[m.at.p].regions[tr].name}, but enemy troops stand between them.`, 'event'); return; } const esc = G.unitsAtReg(S, m.at.p, m.at.ri).filter((u) => isSC(u) && u !== m && UT[u.t].layer === 'g' && u.t !== 'sc_probe').slice(0, 2); for (const u of [m, ...esc]) { u.at = { k: 'reg', p: m.at.p, ri: tr }; u.ap = 0; } G.log(S, `Maul goes to ${S.planets[m.at.p].regions[tr].name} to find ${G.dname(j0)}.`, 'event'); return; }
+    if (j0.at.ri !== m.at.ri || !j0.beaten) { const tr = j0.at.ri; if (G.unitsAtReg(S, m.at.p, tr).some((u) => u.fac === 'E' || u.fac === 'R')) { G.log(S, `Maul senses ${G.dname(j0)} in ${S.planets[m.at.p].regions[tr].name}, but enemy troops stand between them.`, 'event'); return; } const esc = G.unitsAtReg(S, m.at.p, m.at.ri).filter((u) => isSC(u) && u !== m && UT[u.t].layer === 'g' && u.t !== 'sc_probe' && u.t !== 'sc_spybot').slice(0, 3); G.log(S, `Maul goes after ${G.dname(j0)} in ${S.planets[m.at.p].regions[tr].name}.`, 'event'); await mFight(S, m.at.p, m.at.ri, tr, [m, ...esc], [], `${G.dname(j0)} and those who shelter her`); return; }
     const j = j0;
-    const dakiUp = S.units.some((x) => x.t === 'jx_daki' && x.hp > 0), dakiDead = !dakiUp && !!(S.sc && S.sc.dakiFell); const d = G.d6(S), need = j.t === 'jx_devon' ? (dakiUp ? 4 : dakiDead ? 2 : 3) : 4; if (d < need) { G.log(S, `Maul reaches for ${G.dname(j)}’s anger, and is refused (rolled ${d}).`, 'event'); return; }
+    const dakiUp = S.units.some((x) => x.t === 'jx_daki' && x.hp > 0), dakiDead = !dakiUp && !!(S.sc && S.sc.dakiFell); const d = G.d6(S), need = (j.t === 'jx_devon' ? (dakiUp ? 4 : dakiDead ? 2 : 3) : 4) - (j.beaten ? 1 : 0); const needF = Math.max(2, need); if (d < needF) { G.log(S, `Maul reaches for ${G.dname(j)}’s anger, and is refused (rolled ${d}).`, 'event'); return; }
     j.fac = 'G'; j.sc = true; j.apprentice = true; j.hp += 1; j.ap = 0; C.apprentice = j.id; G.log(S, `${UT[j.t]['name']} falls under Maul’s teaching and becomes his apprentice (rolled ${d}).`, 'warn'); };
   // ---------------- winning over the syndicates
   const SYN = { pykes: { p: 'kessel', name: 'the Pyke Syndicate', is: (u) => /^pyke/.test(u.t), need: 4 }, dw: { p: 'concordia', name: 'Death Watch', is: (u) => /deathwatch|dw/.test(u.t), need: 4, why: 'the old loyalists remember who led them' } };
@@ -10236,46 +10238,49 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
     for (const P of (O && O.local === false ? [] : Object.values(S.planets))) { if (P.dead || n >= 2) continue; for (let from = 0; from < 3 && n < 2; from++) { const mine = G.unitsAtReg(S, P.id, from).filter(isSC).filter((u) => UT[u.t].layer === 'g' && u.t !== 'sc_probe'); if (mine.length < 2) continue;
       for (let to = 0; to < 3 && n < 2; to++) { if (to === from || P.regions[to].dead) continue; for (const f of ['E', 'R']) { const foes = G.unitsAtReg(S, P.id, to, f); if (!foes.length) continue; const strike = mine.filter((u) => u.t !== 'sc_banktruck').slice(0, Math.max(1, mine.length - 1)); if (odds(S, strike, foes) < 0.5) continue; n++; await attack(S, P.id, from, to, strike, f, foes); break; }
         if (!P.regions[to].dead && !G.unitsAtReg(S, P.id, to).length && P.regions[to].owner !== 'M' && n < 2) { const go = mine.filter((u) => u.t !== 'sc_maul' && u.t !== 'sc_probe').slice(0, 2); if (go.length && mine.length > 2) { for (const u of go) { u.at = { k: 'reg', p: P.id, ri: to }; u.ap = 0; } P.regions[to].owner = 'M'; G.log(S, `The Shadow Collective spreads into ${P.regions[to].name} on ${P.name}.`, 'event'); } } } } }
-    await mission(S); };
+    await mission(S, 'n'); await mission(S, 'g'); };
   // D193c: expeditions are real voyages. Troops board the Gauntlets, the fleet flies two spaces a turn, and lands when it gets there.
-  const pathTo = (S, from, goal) => { const prev = { [from]: null }; const q = [from]; while (q.length) { const h = q.shift(); if (h === goal) break; for (const n of G.neighbors(S, h)) { if (n in prev) continue; if (S.hexes[n].haz && n !== goal) continue; prev[n] = h; q.push(n); } } if (!(goal in prev)) return null; const out = []; for (let h = goal; h && h !== from; h = prev[h]) out.unshift(h); return out; };
-  const mission = async (S) => { const C = S.sc; const O = C.orders; if (O && !O.exp && !C.mission) return; let M = C.mission;
-    if (M) { M.ships = M.ships.filter((id) => { const u = G.unit(S, id); return u && u.hp > 0 && u.at.k === 'hex'; }); if (!M.ships.length || !S.planets[M.target] || S.planets[M.target].dead) { C.mission = M = null; } }
+  const pathTo = (S, from, goal) => { for (const strict of [true, false]) { const prev = { [from]: null }; const q = [from]; while (q.length) { const h = q.shift(); if (h === goal) break; for (const n of G.neighbors(S, h)) { if (n in prev) continue; if (strict && S.hexes[n].haz && n !== goal) continue; prev[n] = h; q.push(n); } } if (!(goal in prev)) continue; const out = []; for (let h = goal; h && h !== from; h = prev[h]) out.unshift(h); return out; } return null; };
+  const mission = async (S, slot) => { const C = S.sc; C.ms = C.ms || {}; const O = C.orders; if (O && !O.exp && !C.ms[slot] && slot === 'g') return; let M = C.ms[slot];
+    if (M) { M.ships = M.ships.filter((id) => { const u = G.unit(S, id); return u && u.hp > 0 && u.at.k === 'hex'; }); if (!M.ships.length || !S.planets[M.target] || S.planets[M.target].dead) { C.ms[slot] = M = null; } }
     if (!M) { if (S.planets[C.p] && locals(S, C.p).length && !(O && O.exp)) return;
-      const fleet0 = G.scUnits(S).filter((u) => UT[u.t].carry && u.at.k === 'hex'); if (!fleet0.length) return; const home = fleet0[0].localPlanet || C.p; const fleet = fleet0.filter((u) => (u.localPlanet || C.p) === home); const HP = S.planets[home]; if (!HP) return;
+      const fleet0 = G.scUnits(S).filter((u) => UT[u.t].carry && u.at.k === 'hex' && (slot === 'n' ? u.t === 'sc_nightbrother' : u.t !== 'sc_nightbrother')); if (!fleet0.length) return; const home = fleet0[0].localPlanet || C.p; const fleet = fleet0.filter((u) => (u.localPlanet || C.p) === home); const HP = S.planets[home]; if (!HP) return;
       const m = G.unit(S, C.maul); let kind = null, target = null;
-      if (O && O.exp) { target = O.exp; kind = 'order'; }
-      else if (C.hunt && G.unit(S, C.hunt.id) && !(C.apprentice && G.unit(S, C.apprentice))) { target = C.hunt.p; kind = 'hunt'; }
-      else if (C.courtTarget) { target = C.courtTarget; kind = 'court'; }
+      if (slot === 'g' && O && O.exp) { target = O.exp; kind = 'order'; }
+      else if (slot === 'g') { kind = null; }
+      if (slot === 'n') { if (C.hunt && G.unit(S, C.hunt.id) && !(C.apprentice && G.unit(S, C.apprentice))) { target = C.hunt.p; kind = 'hunt'; } else if (C.courtTarget) { target = C.courtTarget; kind = 'court'; } }
+      else if (kind === 'order') {}
+      else if (false && C.hunt && G.unit(S, C.hunt.id) && !(C.apprentice && G.unit(S, C.apprentice))) { target = C.hunt.p; kind = 'hunt'; }
       else { let best = null; for (const T of Object.values(S.planets)) { if (T.dead || T.id === home || G.hexDist(T.hex, HP.hex) > 4) continue;
-          T.regions.forEach((rg, ri) => { if (rg.dead || rg.owner === 'M' || G.unitsAtReg(S, T.id, ri).some((u) => u.fac === 'G')) return; const foes = ['E', 'R'].flatMap((f) => G.unitsAtReg(S, T.id, ri, f)); const sc = (foes.length ? 1 : 3) - foes.length * 0.5 - G.hexDist(T.hex, HP.hex) * 0.4 + (G.scHeld(S).includes(T.id) ? 0 : 1); if (!best || sc > best.sc) best = { T, sc }; }); }
-        if (best && best.sc > 0) { target = best.T.id; kind = 'conquer'; } }
+          T.regions.forEach((rg, ri) => { if (rg.dead || rg.owner === 'M' || G.unitsAtReg(S, T.id, ri).some((u) => u.fac === 'G')) return; const foes = ['E', 'R'].flatMap((f) => G.unitsAtReg(S, T.id, ri, f)); const sc = (foes.length ? 1 : 3) - foes.length * 0.5 - G.hexDist(T.hex, HP.hex) * 0.4 + (G.scHeld(S).includes(T.id) ? 0 : 1); if (!best || sc > best.sc) best = { T, sc, ri }; }); }
+        if (best && best.sc > 0) { target = best.T.id; kind = 'conquer'; C.pickRi = best.ri; } }
       if (!target || target === home) return;
-      if ((kind === 'hunt' || kind === 'court') && m && m.at.k === 'reg' && m.at.p !== home && S.planets[m.at.p]) { M = C.mission = { target: m.at.p, kind: 'ferry', ships: fleet.map((u) => u.id) }; G.log(S, `The Gauntlets turn back for ${S.planets[m.at.p].name} to pick up Maul.`, 'event'); }
+      if ((kind === 'hunt' || kind === 'court') && m && m.at.k === 'reg' && m.at.p !== home && S.planets[m.at.p]) { M = C.ms[slot] = { target: m.at.p, kind: 'ferry', ships: fleet.map((u) => u.id) }; G.log(S, `The Nightbrother flies to ${S.planets[m.at.p].name} to pick up Maul.`, 'event'); }
       else {
       // board: spare infantry from the home world (Maul himself when he goes for a Jedi)
       const seats = fleet.reduce((a, sh) => a + UT[sh.t].carry - G.cargoOf(S, sh.id).length, 0); if (seats < 1) return;
       const pool = []; HP.regions.forEach((rg, i) => { const g = G.unitsAtReg(S, home, i).filter(isSC).filter((u) => UT[u.t].layer === 'g' && UT[u.t].cls === 'inf' && u.t !== 'sc_probe' && u.t !== 'sc_spybot' && u.t !== 'sc_maul'); pool.push(...g.slice(0, Math.max(0, g.length - (kind === 'hunt' ? 1 : 2)))); });
       const withMaul = (kind === 'hunt' || kind === 'court') && m && m.at.k === 'reg' && m.at.p === home; const team = []; if (withMaul) { team.push(m); const bf = S.units.find((u) => u.t === 'sc_sithspeeder' && u.hp > 0 && u.at.k === 'reg' && u.at.p === home); if (bf && seats > 2) team.push(bf); } team.push(...pool.slice(0, seats - team.length)); if ((kind === 'hunt' || kind === 'court') && !withMaul) return; if (team.length < 2) return;
       let k = 0; for (const sh of fleet) { let room = UT[sh.t].carry - G.cargoOf(S, sh.id).length; while (room-- > 0 && k < team.length) { team[k].at = { k: 'cargo', c: sh.id }; team[k].ap = 0; k++; } }
-      M = C.mission = { target, kind, ships: fleet.map((u) => u.id) };
-      fx(S, home, `The Shadow Collective boards its Gauntlets for ${S.planets[target].name}`); await pause(800);
-      G.log(S, `${G.pl(team.length, 'Collective fighter')}${team.includes(m) ? ', Maul among them,' : ''} board${team.length === 1 ? 's' : ''} the Gauntlets over ${HP.name}, bound for ${S.planets[target].name}${kind === 'court' ? ' to win over the syndicate there' : kind === 'hunt' ? ' to find the Jedi' : ''}.`, 'battle'); } }
+      M = C.ms[slot] = { target, kind, ships: fleet.map((u) => u.id), ri: kind === 'conquer' ? C.pickRi : null };
+      fx(S, home, `${slot === 'n' ? 'Maul boards the Nightbrother' : 'The Shadow Collective boards its Gauntlets'} for ${S.planets[target].name}`); await pause(800);
+      G.log(S, `${G.pl(team.length, 'Collective fighter')}${team.includes(m) ? ', Maul among them,' : ''} board${team.length === 1 ? 's' : ''} ${slot === 'n' ? 'the Nightbrother' : 'the Gauntlets'} over ${HP.name}, bound for ${S.planets[target].name}${kind === 'court' ? ' to win over the syndicate there' : kind === 'hunt' ? ' to find the Jedi' : ''}.`, 'battle'); } }
     // fly up to 2 spaces
-    const T = S.planets[M.target]; const ships = M.ships.map((id) => G.unit(S, id)); const lead = ships[0]; const orbit = G.orbit(S, T.id).filter((h) => !S.hexes[h].haz); if (!orbit.length) { C.mission = null; return; } const goal = orbit.sort((a, b) => G.hexDist(lead.at.h, a) - G.hexDist(lead.at.h, b))[0];
-    if (lead.at.h !== goal) { const path = pathTo(S, lead.at.h, goal); if (!path) { G.log(S, `The Gauntlets can find no route to ${T.name}.`, 'event'); C.mission = null; return; }
+    const T = S.planets[M.target]; const ships = M.ships.map((id) => G.unit(S, id)); const lead = ships[0]; const shipNm = slot === 'n' ? 'The Nightbrother' : 'The Gauntlets'; const orbit = G.orbit(S, T.id).filter((h) => !S.hexes[h].haz); if (!orbit.length) { C.ms[slot] = null; return; } const goal = orbit.sort((a, b) => G.hexDist(lead.at.h, a) - G.hexDist(lead.at.h, b))[0];
+    if (lead.at.h !== goal) { const path = pathTo(S, lead.at.h, goal); if (!path) { G.log(S, `${shipNm} can find no route to ${T.name}.`, 'event'); const hp = lead.localPlanet || C.p; for (const sh of ships) for (const u of G.cargoOf(S, sh.id)) if (UT[u.t].layer === 'g') { const r0 = S.planets[hp].regions.findIndex((rg, i) => G.unitsAtReg(S, hp, i).some(isSC)); u.at = { k: 'reg', p: hp, ri: Math.max(0, r0) }; } C.ms[slot] = null; return; }
       let prevH = lead.at.h; for (const h of path.slice(0, 2)) { const fromH = prevH; prevH = h; for (const sh of ships) { if (G.unit(S, sh.id)) { sh.at = { k: 'hex', h }; sh.ap = 0; } } if (typeof render === 'function') { try { render(); } catch (e) {} } await pause(500);
-        const guards = ['E', 'R'].flatMap((f) => G.unitsAtHex(S, h, f).filter((u) => u.hp > 0 && UT[u.t].atk)); if (guards.length) { const f = guards[0].fac; G.log(S, `The Gauntlets run into ${FACN[f]} ships on the way to ${T.name}.`, 'battle'); await G.battle(S, { layer: 's', fac: 'G', defFac: f, neutral: true, gname: 'the Shadow Collective', atk: ships.filter((u) => G.unit(S, u.id)).map((u) => u.id), def: G.unitsAtHex(S, h, f).map((u) => u.id), where: h, origin: { k: 'hex', h: fromH } }); break; } }
-      const alive = ships.filter((u) => G.unit(S, u.id) && u.hp > 0); if (!alive.length) { G.log(S, `The Collective’s Gauntlets are destroyed before they reach ${T.name}.`, 'battle'); C.mission = null; return; }
-      if (alive[0].at.k !== 'hex' || alive[0].at.h !== goal) { G.log(S, `The Gauntlets are on their way to ${T.name}.`, 'event'); return; } }
+        const guards = ['E', 'R'].flatMap((f) => G.unitsAtHex(S, h, f).filter((u) => u.hp > 0 && UT[u.t].atk)); if (guards.length) { const f = guards[0].fac; G.log(S, `${shipNm} run${slot === 'n' ? 's' : ''} into ${FACN[f]} ships on the way to ${T.name}.`, 'battle'); await G.battle(S, { layer: 's', fac: 'G', defFac: f, neutral: true, gname: 'the Shadow Collective', atk: ships.filter((u) => G.unit(S, u.id)).map((u) => u.id), def: G.unitsAtHex(S, h, f).map((u) => u.id), where: h, origin: { k: 'hex', h: fromH } }); break; } }
+      const alive = ships.filter((u) => G.unit(S, u.id) && u.hp > 0); if (!alive.length) { G.log(S, `${shipNm} ${slot === 'n' ? 'is' : 'are'} destroyed before reaching ${T.name}.`, 'battle'); C.ms[slot] = null; return; }
+      if (alive[0].at.k !== 'hex' || alive[0].at.h !== goal) { G.log(S, `${shipNm} ${slot === 'n' ? 'is' : 'are'} on the way to ${T.name}.`, 'event'); return; } }
     // arrived: land
-    for (const sh of ships) if (G.unit(S, sh.id)) sh.localPlanet = T.id; const aboard = ships.filter((u) => G.unit(S, u.id)).flatMap((sh) => G.cargoOf(S, sh.id)).filter((u) => UT[u.t].layer === 'g'); C.mission = null; if (!aboard.length) return;
-    let ri = null; if (M.kind === 'hunt' && C.hunt && C.hunt.p === T.id) ri = C.hunt.ri;
+    for (const sh of ships) if (G.unit(S, sh.id)) sh.localPlanet = T.id; const aboard = ships.filter((u) => G.unit(S, u.id)).flatMap((sh) => G.cargoOf(S, sh.id)).filter((u) => UT[u.t].layer === 'g'); C.ms[slot] = null; if (!aboard.length) return;
+    let ri = M.ri != null && T.regions[M.ri] && !T.regions[M.ri].dead && !G.unitsAtReg(S, T.id, M.ri).some((u) => u.fac === 'G' && !isSC(u)) ? M.ri : null; if (M.kind === 'hunt' && C.hunt && C.hunt.p === T.id) ri = C.hunt.ri;
     if (ri == null) { const cost = (i) => ['E', 'R'].flatMap((f) => G.unitsAtReg(S, T.id, i, f)).length + (G.unitsAtReg(S, T.id, i).some((u) => u.fac === 'G' && !isSC(u) && !u.lured) ? (M.kind === 'court' ? -1 : 5) : 0); ri = T.regions.map((rg, i) => i).filter((i) => !T.regions[i].dead).sort((a, b) => cost(a) - cost(b))[0]; }
     const from = { k: 'hex', h: ships[0].at.h }; for (const u of aboard) { u.at = { k: 'reg', p: T.id, ri }; u.ap = 0; }
     fx(S, T.id, `The Shadow Collective lands on ${T.name}`); await pause(800); G.log(S, `${G.pl(aboard.length, 'Collective fighter')} land${aboard.length === 1 ? 's' : ''} in ${T.regions[ri].name} on ${T.name}.`, 'battle');
     const foes = ['E', 'R'].map((f) => G.unitsAtReg(S, T.id, ri, f)).find((x) => x.length);
     if (foes) await G.battle(S, { layer: 'g', fac: 'G', defFac: foes[0].fac, neutral: true, gname: 'the Shadow Collective', atk: aboard.map((u) => u.id), def: foes.map((u) => u.id), where: { p: T.id, ri }, origin: from });
+    { const here = G.unitsAtReg(S, T.id, ri).filter((u) => u.fac === 'G' && !isSC(u) && u.hp > 0); const syn = M.kind === 'court' && here.every((u) => !JEDI.includes(u.t) && !UT[u.t].janix); const mine = aboard.filter((u) => G.unit(S, u.id) && u.hp > 0 && u.at.k === 'reg' && u.at.p === T.id && u.at.ri === ri); if (here.length && !syn && mine.length) await mFight(S, T.id, ri, ri, mine, here, here.some((u) => JEDI.includes(u.t)) ? 'the Jedi and those who shelter them' : 'the locals'); }
     if (!['E', 'R'].some((f) => G.unitsAtReg(S, T.id, ri, f).length) && aboard.some((u) => G.unit(S, u.id)) && !G.unitsAtReg(S, T.id, ri).some((u) => u.fac === 'G' && !isSC(u) && !u.lured)) { T.regions[ri].owner = 'M'; G.log(S, `${T.regions[ri].name} on ${T.name} belongs to the Shadow Collective now.`, 'warn'); } };
   // ---------------- the Collective's turn
   G.shadowTurn = async function (S) { const C = S.sc; if (!G.scOn(S)) return; C.age++; G.janixHideout(S);
@@ -10284,7 +10289,7 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
     G.log(S, `— The Shadow Collective’s turn: ${held.length} world${held.length === 1 ? '' : 's'} held of ${G.SC_WIN}, ${G.scUnits(S).length} fighters, ${C.cr} Credits —`, 'event');
     if (C.landFight != null) { const ri = C.landFight; C.landFight = null; for (const f of ['E', 'R']) { const foes = G.unitsAtReg(S, C.p, ri, f); if (foes.length) await G.battle(S, { layer: 'g', fac: 'G', defFac: f, neutral: true, gname: 'the Shadow Collective', atk: G.unitsAtReg(S, C.p, ri).filter(isSC).map((u) => u.id), def: foes.map((u) => u.id), where: { p: C.p, ri } }); } }
     const O = C.orders; if (O && O.act === 'lie') { C.cr = Math.min(20, C.cr + 2); G.log(S, 'Maul lies low and gathers his resources (+2 Credits).', 'event'); } else if (O && /^court/.test(O.act)) await court(S, O.act.split(':')[1]); else if (O && O.act === 'scheme') await janixWar(S); else if (S.planets[C.p] && locals(S, C.p).length) await janixWar(S); else await court(S);
-    probes(S); apprentice(S); build(S); if (S.phase !== 'over') await war(S);
+    probes(S); await apprentice(S); build(S); if (S.phase !== 'over') await war(S);
     for (const P of Object.values(S.planets)) claim(S, P.id);
     const now = G.scHeld(S); if (now.length >= G.SC_WIN && S.phase !== 'over') { S.winner = 'M'; S.phase = 'over'; G.log(S, `The Shadow Collective holds ${now.length} worlds. Maul rules the galaxy’s underworld, and the war between Empire and Rebellion no longer matters: the Shadow Collective wins!`, 'vp'); } };
   const pVT = G.virusTurns; G.virusTurns = async function (S) { await pVT.call(this, S); if (!S.dry && S.phase !== 'over' && G.scOn(S)) await G.shadowTurn(S); };
@@ -10473,6 +10478,12 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
   const pD = G.loreDice; G.loreDice = function (S, bs, f, mine, theirs, first, notes) { let n = pD.apply(this, arguments); if (first && mine.some((u) => u && u.t === 'sc_maul' && u.hp > 0) && mine.some((u) => u && u.t === 'sc_sithspeeder' && u.hp > 0)) { n++; notes && notes.push('Maul charges in on Bloodfin (+1 die).'); } return n; };
   if (UT.sc_sithspeeder) UT.sc_sithspeeder.text = 'Maul’s personal FC-20 speeder bike, Bloodfin. It keeps pace with him across a world, and when Maul fights beside it he charges in on it: +1 die in the first exchange.';
 }
+
+// D193f: a Jedi Maul wants for an apprentice is beaten down, not killed, when Maul himself fights them
+{ const pK = G.kill; G.kill = function (S, u, by) { const bs = S._mFightBs; const JED = ['jedisurvivor', 'jsv_rodian', 'jsv_moncal', 'jsv_ithorian', 'jx_devon'];
+    if (bs && u && JED.includes(u.t) && u.fac === 'G' && !u.apprentice && bs.def.includes(u.id) && bs.atk.some((id) => { const x = G.unit(S, id); return x && x.t === 'sc_maul' && x.hp > 0; })) {
+      bs.def = bs.def.filter((x) => x !== u.id); u.hp = 1; u.beaten = true; G.log(S, `Maul beats ${G.dname(u)} down and spares them. He wants an apprentice, not a corpse.`, 'warn'); return; }
+    return pK.apply(this, arguments); }; }
 boot();
 }
 // D117 art fixes: clean cut-outs for the Hailfire, Homing Spider, HMP, Mandalorian commando and infected troopers; Vader redeemed (user art)

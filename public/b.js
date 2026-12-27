@@ -6039,6 +6039,7 @@ const artOf0 = (k) => k==='hs_kreel'?artOf('sentinel'):(['jawacrew','sandcrawler
 // Cosmetic pose variants are stable per unit ID; they never consume game RNG.
 const TC_DEATHWATCH_ART = ['deathwatch','deathwatch_flying','deathwatch_cape','deathwatch_sniper','deathwatch_slide'];
 const artKey = (u) => {
+  if (u.inq === 'seventh' && u.id % 2 && artOf('inq_seventh2')) return 'inq_seventh2';
   if (u.inq && artOf('inq_' + u.inq)) return 'inq_' + u.inq; // D192e named Inquisitors
   if (u.t === 'sc_sithspeeder') { const on = typeof S !== 'undefined' && S && S.units && S.units.some((x) => x.t === 'sc_maul' && x.hp > 0 && x.at && u.at && JSON.stringify(x.at) === JSON.stringify(u.at)); return on && artOf('sc_sithspeeder_maul') ? 'sc_sithspeeder_maul' : 'sc_sithspeeder'; }
   if(u.t==='derelict') return artOf('wreck_'+(u.wreckVariant||u.orig||'isd')) ? 'wreck_'+(u.wreckVariant||u.orig||'isd') : 'wreck_isd';
@@ -9119,7 +9120,7 @@ BUILTIN_ART.h_anakin=BUILTIN_ART.h_vader||BUILTIN_ART.vader;
 // whole war: one plain instruction at a time, a "Show me" glow on the thing to tap, first-time tips, and a short
 // briefing each time something new unlocks. State lives in S.beg = { seen: {}, min: false, l0: log index }.
 
-var SCRWD_BUILD = 'v192h · 26 Dec 2026';
+var SCRWD_BUILD = 'v192i · 26 Dec 2026';
 var COACH = { marked: null, show: false, tip: null, lastKey: '', l0: 0 };
 
 function begStart(side) { // called from the title screen
@@ -10227,7 +10228,7 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
   G.INQ = {
     second: { name: 'Second Sister', hp: 0, t: 'Trilla Suduri, once Cere Junda’s Padawan: +1 die against a side with a Jedi.', f: (c) => (c.foeJedi ? 1 : 0) },
     third: { name: 'Third Sister', hp: 0, t: 'Reva, the youngling who survived Order 66 and kept going even after Vader ran her through: +1 die while wounded, and +1 die against Obi-Wan Kenobi, her obsession.', f: (c) => (c.u.hp < G.maxHp(c.u) ? 1 : 0) + (c.foes.some((x) => G.heroOf(x) === 'obiwan' && x.hp > 0) ? 1 : 0) },
-    fourth: { name: 'Fourth Sister', hp: 0, t: 'Hunts with the pack: +1 die with another Inquisitor beside her.', f: (c) => (c.pack ? 1 : 0) },
+    fourth: { name: 'Fourth Sister', hp: 0, t: 'Lyn Rakish, a Nogratu who hunts with the pack: +1 die with another Inquisitor beside her.', f: (c) => (c.pack ? 1 : 0) },
     fifth: { name: 'Fifth Brother', hp: 1, t: 'Brute strength: +1 HP. +1 die fighting beside the Seventh Sister.', f: (c) => (c.mine.some((x) => x !== c.u && x.inq === 'seventh' && x.hp > 0) ? 1 : 0) },
     sixth: { name: 'Sixth Brother', hp: 1, th: 5, t: 'Bil Valen, built by Vader as a juggernaut with no finesse: +1 HP and +1 die, but hits only on 5–6.', f: () => 1 },
     seventh: { name: 'Seventh Sister', hp: 0, t: 'Her ID10 seeker droids find the enemy first: +1 die in the first exchange.', f: (c) => (c.first ? 1 : 0) },
@@ -10235,6 +10236,8 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
     ninth: { name: 'Ninth Sister', hp: 2, t: 'Masana Tide, a hulking Dowutin: +2 HP.', f: () => 0 },
     marrok: { name: 'Marrok', hp: 0, t: 'The First Brother, sent to Janix to hunt Maul, kept alive by Nightsister magick: +1 die against the Shadow Collective.', f: (c) => (c.foes.some((x) => x.hp > 0 && (x.sc || (UT[x.t] && UT[x.t].sc))) ? 1 : 0) },
     crow: { name: 'The Crow', hp: 0, t: 'The crow-masked Eleventh Brother, who hunts Maul out of the smoke: +1 die in the first exchange, and +1 die against the Shadow Collective.', f: (c) => (c.first ? 1 : 0) + (c.foes.some((x) => x.hp > 0 && (x.sc || (UT[x.t] && UT[x.t].sc))) ? 1 : 0) },
+    barriss: { name: 'Barriss Offee', hp: 0, t: 'The fallen Mirialan Padawan, who joins the Inquisitorius without a number and never stops being a healer: she heals 1 HP at the end of every round.', f: () => 0 },
+    iskat: { name: 'Thirteenth Sister', hp: 0, t: 'Iskat Akaris, ambitious and out for glory of her own: +1 die when no other Inquisitor fights beside her.', f: (c) => (c.pack ? 0 : 1) },
     tenth: { name: 'Tenth Brother', hp: 0, t: 'Prosset Dibs, a fallen Jedi Master fighting with two lightsabers: +1 die.', f: () => 1 },
   };
   G.INQ.cal = { name: 'Cal Kestis (Inquisitor)', hp: 1, special: true, t: 'Broken at the Fortress, Cal lives out the dark future he saw in his vision on Dathomir: +1 HP and +1 die.', f: () => 1 };
@@ -10244,12 +10247,15 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
   G.pickInq = (S, u) => { const used = new Set(S.units.filter((x) => x !== u && x.inq && x.hp > 0).map((x) => x.inq).concat((S.inqDead || []))); const free = Object.keys(G.INQ).filter((k) => !used.has(k) && !G.INQ[k].special); if (!free.length) return null; return free[Math.floor(G.rand(S) * free.length)]; };
   const pSp = G.spawn; G.spawn = function (S, t, fac, at) { const u = pSp.apply(this, arguments); if (u && t === 'inquisitorU' && !S.dry && !u.inq) { const k = S._forceInq || G.pickInq(S, u); S._forceInq = null; if (k) { u.inq = k; u.hp = G.maxHp(u); if (S.round > 0) G.log(S, `${G.INQ[k].name} joins the hunt. ${G.INQ[k].t}`, 'vp'); } } return u; };
   const pK = G.kill; G.kill = function (S, u) { if (u && u.inq && !S.dry) { (S.inqDead = S.inqDead || []).includes(u.inq) || S.inqDead.push(u.inq); if (u.inq === 'marrok' && u.hp <= 0) G.log(S, 'Marrok falls, and dissolves into a wisp of green Nightsister smoke.', 'event'); } return pK.apply(this, arguments); };
-  if (UT.inquisitorU) UT.inquisitorU.text = (UT.inquisitorU.text || '') + ' Each one is a random member of the Inquisitorius not already in play (Second Sister to Tenth Brother, Marrok and the Crow), with a perk of their own. Dead Inquisitors stay dead.';
+  if (UT.inquisitorU) UT.inquisitorU.text = (UT.inquisitorU.text || '') + ' Each one is a random member of the Inquisitorius not already in play (Second Sister to Tenth Brother, the Thirteenth Sister, Barriss Offee, Marrok and the Crow), with a perk of their own. Dead Inquisitors stay dead.';
   if (UT.sc_sithspeeder) { UT.sc_sithspeeder.name = 'Bloodfin'; UT.sc_sithspeeder.text = 'Maul’s personal FC-20 speeder bike, Bloodfin.'; }
 }
 
 // D192g: probe-droid scouting gives the Collective +1 die in its first exchange on a world it spied on
 { const pD = G.loreDice; G.loreDice = function (S, bs, f, mine, theirs, first, notes) { let n = pD.apply(this, arguments); if (first && f === 'G' && S.sc && S.sc.spy && bs && bs.where && bs.where.p && S.sc.spy[bs.where.p] && mine.some((u) => u && u.sc)) { n++; notes && notes.push('Probe droid intel: the Shadow Collective knows the ground (+1 die).'); } return n; }; }
+
+// D192i: Barriss Offee heals herself at the end of each round
+{ const pE = G.endPhase; G.endPhase = function (S) { const r = pE.apply(this, arguments); if (!S.dry) for (const u of S.units) if (u.inq === 'barriss' && u.hp > 0 && u.hp < G.maxHp(u)) { u.hp++; G.log(S, 'Barriss Offee heals her own wounds (+1 HP).', 'event'); } return r; }; }
 boot();
 }
 // D117 art fixes: clean cut-outs for the Hailfire, Homing Spider, HMP, Mandalorian commando and infected troopers; Vader redeemed (user art)

@@ -4225,7 +4225,7 @@ G.placeName = (S, where, layer) => {
 { const rc = G.recruit; G.recruit = function (S, f, id, pid, ri) {
   const r = rc.apply(this, arguments);
   if (r !== true && typeof r === 'string') return r;
-  for (const [cid, h] of Object.entries(HEROES)) if (h.withHero === id && h.fac === f && !S.units.some((u) => G.heroOf(u) === cid)) {
+  for (const [cid, h] of Object.entries(HEROES)) if (h.withHero === id && h.fac === f && !(cid === 'enoch' && !S.thrawnBack) && !S.units.some((u) => G.heroOf(u) === cid)) {
     const e = G.spawn(S, 'h_' + cid, f, { k: 'reg', p: pid, ri }); if (e) { e.ap = 0; G.log(S, `${h.name} arrives with ${HEROES[id].name}.`); }
   }
   return r;
@@ -6040,6 +6040,7 @@ const artOf0 = (k) => k==='hs_kreel'?artOf('sentinel'):(['jawacrew','sandcrawler
 const TC_DEATHWATCH_ART = ['deathwatch','deathwatch_flying','deathwatch_cape','deathwatch_sniper','deathwatch_slide'];
 const artKey = (u) => {
   if (u.t === 'hs_cassianuwing' && artOf('uwing')) return 'uwing'; if (u.t === 'hs_kallusshuttle' && artOf('gozanti')) return 'gozanti';
+  if (u.t === 'hs_chimaera' && !(typeof S !== 'undefined' && S && S.thrawnBack) && artOf('hs_chimaera_rebels')) return 'hs_chimaera_rebels';
   if (u.inq && artOf('inq_' + u.inq)) return 'inq_' + u.inq; // D192e named Inquisitors
   if (u.t === 'sc_sithspeeder') { const on = typeof S !== 'undefined' && S && S.units && S.units.some((x) => x.t === 'sc_maul' && x.hp > 0 && x.at && u.at && JSON.stringify(x.at) === JSON.stringify(u.at)); return on && artOf('sc_sithspeeder_maul') ? 'sc_sithspeeder_maul' : 'sc_sithspeeder'; }
   if(u.t==='derelict') return artOf('wreck_'+(u.wreckVariant||u.orig||'isd')) ? 'wreck_'+(u.wreckVariant||u.orig||'isd') : 'wreck_isd';
@@ -9120,7 +9121,7 @@ BUILTIN_ART.h_anakin=BUILTIN_ART.h_vader||BUILTIN_ART.vader;
 // whole war: one plain instruction at a time, a "Show me" glow on the thing to tap, first-time tips, and a short
 // briefing each time something new unlocks. State lives in S.beg = { seen: {}, min: false, l0: log index }.
 
-var SCRWD_BUILD = 'v192n · 27 Dec 2026';
+var SCRWD_BUILD = 'v192o · 27 Dec 2026';
 var COACH = { marked: null, show: false, tip: null, lastKey: '', l0: 0 };
 
 function begStart(side) { // called from the title screen
@@ -10280,6 +10281,26 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
 // D192l: Daki and Two-Boots
 { const pK = G.kill; G.kill = function (S, u) { if (u && u.t === 'jx_daki' && !S.dry && S.sc) { S.sc.dakiFell = true; G.log(S, 'Master Eeko-Dio Daki falls. Devon’s grief turns to anger, and Maul can feel it.', 'warn'); } return pK.apply(this, arguments); };
   const pD = G.loreDice; G.loreDice = function (S, bs, f, mine, theirs, first, notes) { let n = pD.apply(this, arguments); if (mine.some((u) => u && u.t === 'jx_lawson' && u.hp > 0) && mine.some((u) => u && u.t === 'jx_twoboots' && u.hp > 0)) { n++; notes && notes.push('Lawson and Two-Boots work as partners (+1 die).'); } return n; }; }
+
+// D192o: Thrawn first commands the original Chimaera, without Enoch. If he is Eliminated, "The Grand Admiral Returns"
+// joins the event deck: he comes back with Captain Enoch, Night Troopers and the Chimaera in her later colours.
+{
+  EVENTS.push({ id: 'thrawnback', name: 'The Grand Admiral Returns', text: 'Thrawn was never truly gone. He returns aboard the Chimaera with Captain Enoch and his Night Troopers.', n: 0 });
+  if (HEROES.enoch) HEROES.enoch.text = HEROES.enoch.text.replace('Arrives free with Grand Admiral Thrawn', 'Arrives only with the returning Grand Admiral Thrawn (event: The Grand Admiral Returns)');
+  if (UT.nighttrooper) UT.nighttrooper.text = UT.nighttrooper.text.replace('Needs Captain Enoch in play.', 'Needs Captain Enoch in play (he comes with the returning Thrawn).');
+  const pK = G.kill; G.kill = function (S, u) { const was = u && G.heroOf(u) === 'thrawn' && u.fac === 'E' && !S.dry && !S.thrawnBack && !S.thrawnQueued; const r = pK.apply(this, arguments);
+    if (was && u.elim && !G.unit(S, u.id)) { S.thrawnQueued = true; const ev = S.events || (S.events = []); ev.splice(ev.length - Math.floor(G.rand(S) * (Math.min(ev.length, 4) + 1)), 0, 'thrawnback'); G.log(S, 'Grand Admiral Thrawn is gone… for now. (A new event, The Grand Admiral Returns, has been shuffled near the top of the event deck.)', 'event'); }
+    return r; };
+  G.thrawnReturn = (S) => { if (S.units.some((u) => G.heroOf(u) === 'thrawn' && u.hp > 0)) { G.log(S, 'Thrawn is already in command.', 'event'); return; }
+    const sites = G.heroSites(S, 'E'); if (!sites.length) { G.log(S, 'Thrawn returns, but the Empire holds no base to receive him. He waits in the Unknown Regions.', 'warn'); S.thrawnQueued = false; return; }
+    const [p, ri] = sites[Math.floor(G.rand(S) * sites.length)]; S.thrawnBack = true; S.thrawnQueued = false;
+    for (const f of ['E']) { const i = S.heroDeck[f].indexOf('thrawn'); if (i >= 0) S.heroDeck[f].splice(i, 1); const j = S.heroRow[f].indexOf('thrawn'); if (j >= 0) { S.heroRow[f].splice(j, 1); G.refillHeroes(S, f); } }
+    const t = G.spawn(S, 'h_thrawn', 'E', { k: 'reg', p, ri }); t.ap = 0; const e = G.spawn(S, 'h_enoch', 'E', { k: 'reg', p, ri }); if (e) e.ap = 0;
+    for (const k of ['nighttrooper', 'nighttrooper', 'nighttrooper', 'nighttrooper', 'nightdeath', 'nightdeath']) { const n = UT[k] && G.spawn(S, k, 'E', { k: 'reg', p, ri }); if (n) n.ap = 0; }
+    const old = S.units.find((u) => u.t === 'hs_chimaera' && u.fac === 'E'); if (old) { if (old.at.k === 'hex' && G.orbit(S, p).includes(old.at.h) && G.fits(S, old, t)) t.at = { k: 'cargo', c: old.id }; } else G.giveHeroShip(S, 'E', 'thrawn', p, ri);
+    G.log(S, `Grand Admiral Thrawn returns at ${S.planets[p].regions[ri].name} (${S.planets[p].name}), with Captain Enoch and his Night Troopers${old ? '' : ', aboard the Chimaera'}.`, 'vp'); if (G.virusFx) G.virusFx(S, p, 'Thrawn returns'); };
+  const pGE = G.galaxyEvent; G.galaxyEvent = async function (S, ...a) { const r = await pGE.call(this, S, ...a); if (S.event === 'thrawnback' && !S.dry) G.thrawnReturn(S); return r; };
+}
 boot();
 }
 // D117 art fixes: clean cut-outs for the Hailfire, Homing Spider, HMP, Mandalorian commando and infected troopers; Vader redeemed (user art)

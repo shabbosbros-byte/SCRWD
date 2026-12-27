@@ -9123,7 +9123,7 @@ BUILTIN_ART.h_anakin=BUILTIN_ART.h_vader||BUILTIN_ART.vader;
 // whole war: one plain instruction at a time, a "Show me" glow on the thing to tap, first-time tips, and a short
 // briefing each time something new unlocks. State lives in S.beg = { seen: {}, min: false, l0: log index }.
 
-var SCRWD_BUILD = 'v193i · 27 Dec 2026';
+var SCRWD_BUILD = 'v193j · 27 Dec 2026';
 var COACH = { marked: null, show: false, tip: null, lastKey: '', l0: 0 };
 
 function begStart(side) { // called from the title screen
@@ -10222,13 +10222,17 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
     const home = [C.p, ...G.scHeld(S)].find((p) => S.planets[p] && S.planets[p].regions.some((rg, i) => G.unitsAtReg(S, p, i).some(isSC) && safe(p, i)));
     const pools = [];
     if (home) { const ri = S.planets[home].regions.findIndex((rg, i) => G.unitsAtReg(S, home, i).some(isSC) && safe(home, i)); pools.push({ kind: 'base', p: home, ri, pp: G.basePP('R'), nm: `Maul’s hideout on ${S.planets[home].name}` }); }
+    for (const hp of G.scHeld(S)) { if (hp === home) continue; const HP = S.planets[hp]; const ri = HP.regions.findIndex((rg, i) => !rg.dead && safe(hp, i)); if (ri >= 0) pools.push({ kind: 'base', p: hp, ri, pp: G.basePP('R'), nm: `the Collective hideout on ${HP.name}` }); }
+    // 3) syndicates that joined keep paying in troops
+    const sp = [['pykes', 'kessel', 'pykeguard', 2, 'Pyke Syndicate'], ['dw', 'concordia', 'deathwatch', 3, 'Death Watch']]; for (const [k, p, t, pp, nm] of sp) { if (!C.joined[k] || !S.planets[p] || S.planets[p].dead || !UT[t]) continue; const ri = S.planets[p].regions.findIndex((rg, i) => !rg.dead && safe(p, i) && (rg.owner === 'M' || G.unitsAtReg(S, p, i).some((u) => u.fac === 'G'))); if (ri >= 0) pools.push({ kind: 'syn', only: t, p, ri, pp, nm: `the ${nm} on ${S.planets[p].name}` }); }
+    if (C.cd && UT.cdguard && home && pools[0]) pools.push({ kind: 'syn', only: 'cdguard', p: home, ri: pools[0].ri, pp: 2, nm: 'Crimson Dawn' });
     for (const P of Object.values(S.planets)) P.regions.forEach((rg, i) => { if (rg.owner !== 'M' || rg.dead || !safe(P.id, i)) return; if (rg.base && !(P.id === home && pools[0] && pools[0].ri === i)) pools.push({ kind: 'base', p: P.id, ri: i, pp: G.basePP('R'), nm: `the Base at ${rg.name}` }); if (rg.slot === 'vf') pools.push({ kind: 'vf', p: P.id, ri: i, pp: 5, nm: `the vehicle factory at ${rg.name}` }); if (rg.slot === 'df') pools.push({ kind: 'df', p: P.id, ri: i, pp: 5, nm: `the droid factory at ${rg.name}` }); });
     C.syBank = C.syBank || {}; for (const [hk, y] of Object.entries(S.yards || {})) { if (y.fac !== 'M' || !S.units.some((u) => u.id === y.uid && u.hp > 0)) continue; C.syBank[hk] = Math.min(20, (C.syBank[hk] || 0) + 5); if (!G.unitsAtHex(S, hk, 'E').length && !G.unitsAtHex(S, hk, 'R').length) pools.push({ kind: 'sy', hk, p: y.pid, get pp() { return C.syBank[hk]; }, set pp(v) { C.syBank[hk] = v; }, nm: `the captured shipyard over ${S.planets[y.pid] ? S.planets[y.pid].name : '?'}` }); }
     const extra = []; if (C.joined.pykes && UT.pykeguard) extra.push(['pykeguard', 2]); if (C.joined.dw && UT.deathwatch) extra.push(['deathwatch', 3]); if (C.cd && UT.cdguard) extra.push(['cdguard', 2]);
-    const fits = (kind, t) => { const ut = UT[t]; if (!ut) return false; if (kind === 'sy') return ut.layer === 's'; if (ut.layer === 's') return false; if (kind === 'vf') return G.isVeh({ t }); if (kind === 'df') return !!ut.droid && !G.isVeh({ t }); return !G.isVeh({ t }); };
+    const fits = (kind, t, pl) => { const ut = UT[t]; if (!ut) return false; if (kind === 'syn') return pl && t === pl.only; if (kind === 'sy') return ut.layer === 's'; if (ut.layer === 's') return false; if (kind === 'vf') return G.isVeh({ t }); if (kind === 'df') return !!ut.droid && !G.isVeh({ t }); return !G.isVeh({ t }); };
     const cap = (t) => (t === 'sc_probe' && S.units.filter((u) => u.t === t && u.hp > 0).length >= 3) || (t === 'sc_banktruck' && S.units.filter((u) => u.t === t && u.hp > 0).length >= 2) || (t === 'sc_gauntlet' && S.units.filter((u) => u.t === t && u.hp > 0).length >= 6) || (t === 'sc_starhopper' && S.units.filter((u) => u.t === t && u.hp > 0).length >= 6);
     const made = {}; let i0 = (S.round * 3) % BUILD.length;
-    for (const pl of pools) { const menu = [...BUILD, ...extra].filter(([t]) => fits(pl.kind, t)); if (!menu.length) continue; let guard = 0, i = i0;
+    for (const pl of pools) { const menu = (pl.kind === 'syn' ? [[pl.only, UT[pl.only].pp || 2]] : [...BUILD, ...extra]).filter(([t]) => fits(pl.kind, t, pl)); if (!menu.length) continue; let guard = 0, i = i0;
       while (pl.pp > 0 && guard++ < 20 && all + n < 34) { const [t, c] = menu[i++ % menu.length]; if (pl.pp < c || cap(t)) { if (menu.every(([t2, c2]) => pl.pp < c2 || cap(t2))) break; continue; }
         let u; if (pl.kind === 'sy') { u = G.spawn(S, t, 'G', { k: 'hex', h: pl.hk }); u.localPlanet = pl.p; } else u = G.spawn(S, t, 'G', { k: 'reg', p: pl.p, ri: pl.ri });
         join(u); pl.pp -= c; n++; made[pl.nm] = (made[pl.nm] || 0) + 1; } }
@@ -10553,6 +10557,13 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
 
 // D193i: a battle never starts with pieces that are already gone
 { const pB = G.battle; G.battle = async function (S, bs, ...a) { if (bs && Array.isArray(bs.atk)) bs.atk = bs.atk.filter((id) => G.unit(S, id)); if (bs && Array.isArray(bs.def)) bs.def = bs.def.filter((id) => G.unit(S, id)); if (bs && (!bs.atk.length || !bs.def.length)) return; return pB.call(this, S, bs, ...a); }; }
+
+// D193j: when a syndicate joins, it brings a lump of fighters with it
+{ const pT = G.shadowTurn; G.shadowTurn = async function (S, ...a) { const C = S.sc; const before = C ? { ...(C.joined || {}) } : {}; const r = await pT.call(this, S, ...a);
+    if (!S.dry && C && C.on) for (const [k, p, t, n, nm] of [['pykes', 'kessel', 'pykeguard', 3, 'The Pyke Syndicate'], ['dw', 'concordia', 'deathwatch', 3, 'Death Watch']]) { if (!C.joined[k] || before[k] || !UT[t] || !S.planets[p]) continue;
+      const P = S.planets[p]; const ri = Math.max(0, P.regions.findIndex((rg, i) => G.unitsAtReg(S, p, i).some((u) => u.fac === 'G'))); for (let i = 0; i < n; i++) { const u = G.spawn(S, t, 'G', { k: 'reg', p, ri }); u.sc = true; u.ap = 0; }
+      G.log(S, `${nm} sends ${n} fighters to serve Maul on ${P.name}, and will keep sending more.`, 'warn'); }
+    return r; }; }
 boot();
 }
 // D117 art fixes: clean cut-outs for the Hailfire, Homing Spider, HMP, Mandalorian commando and infected troopers; Vader redeemed (user art)

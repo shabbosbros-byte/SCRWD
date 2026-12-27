@@ -9123,7 +9123,7 @@ BUILTIN_ART.h_anakin=BUILTIN_ART.h_vader||BUILTIN_ART.vader;
 // whole war: one plain instruction at a time, a "Show me" glow on the thing to tap, first-time tips, and a short
 // briefing each time something new unlocks. State lives in S.beg = { seen: {}, min: false, l0: log index }.
 
-var SCRWD_BUILD = 'v193d · 27 Dec 2026';
+var SCRWD_BUILD = 'v193e · 27 Dec 2026';
 var COACH = { marked: null, show: false, tip: null, lastKey: '', l0: 0 };
 
 function begStart(side) { // called from the title screen
@@ -10206,8 +10206,8 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
       const d = G.d6(S); if (d >= 4) { C.cd = true; for (const u of S.units.filter((x) => x.fac === f && ['drydenvos', 'cdguard', 'cdenforcer', 'firstlight'].includes(x.t))) { u.fac = 'G'; join(u, 'crimson'); if (UT[u.t].layer === 's') u.localPlanet = u.at.k === 'hex' ? (Object.values(S.planets).find((P) => G.orbit(S, P.id).includes(u.at.h)) || {}).id : null; } cs.hired = null; G.log(S, `Dryden Vos answers to Maul. Crimson Dawn betrays the ${FACN[f]}: Vos, his guards and the First Light go over to the Shadow Collective (rolled ${d}).`, 'warn'); return; }
       G.log(S, `Maul summons Dryden Vos; Vos stalls, for now (rolled ${d}).`, 'event'); }
     const left = Object.entries(SYN).filter(([k, s]) => !C.joined[k] && S.planets[s.p] && !S.planets[s.p].dead); if (!left.length) return;
-    const lp = pick ? left.filter(([k]) => k === pick) : left; if (!lp.length) return; const [k, s] = lp[(S.round + C.age) % lp.length];
-    if (!onPlanet(S, s.p, (u) => isSC(u) && UT[u.t].layer === 'g' && u.t !== 'sc_probe').length) { C.courtTarget = s.p; G.log(S, `Maul wants ${s.name} on his side, but he must bring his people to ${S.planets[s.p].name} first.`, 'event'); return; }
+    const lp0 = pick ? left.filter(([k]) => k === pick) : left; const lp = !pick && C.courtTarget && lp0.some(([, x]) => x.p === C.courtTarget) ? lp0.filter(([, x]) => x.p === C.courtTarget) : lp0; if (!lp.length) return; const [k, s] = lp[(S.round + C.age) % lp.length];
+    if (!onPlanet(S, s.p, (u) => u.t === 'sc_maul').length) { C.courtTarget = s.p; G.log(S, `Maul wants ${s.name} on his side. He will have to go to ${S.planets[s.p].name} and face them himself.`, 'event'); return; }
     C.courtTarget = null; const P = S.planets[s.p]; const foes = P.regions.filter((rg, i) => G.unitsAtReg(S, s.p, i).some((u) => u.fac === 'E' || u.fac === 'R')).length;
     const spied = (C.spy || {})[s.p] ? 1 : 0; const need = s.need - (k === 'pykes' && C.cd ? 1 : 0) - spied + foes; const d = G.d6(S);
     if (d >= need) { C.joined[k] = true; const got = locals(S, s.p).filter(s.is); for (const u of got) join(u, k); claim(S, s.p); G.log(S, `${s.name[0].toUpperCase() + s.name.slice(1)} on ${P.name} join the Shadow Collective${s.why ? ': ' + s.why : ''} (rolled ${d}, needed ${need}${spied ? '; a probe droid dug up their secrets' : ''}).`, 'warn'); fx(S, s.p, `${s.name} join the Shadow Collective`); }
@@ -10251,19 +10251,21 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
           T.regions.forEach((rg, ri) => { if (rg.dead || rg.owner === 'M' || G.unitsAtReg(S, T.id, ri).some((u) => u.fac === 'G')) return; const foes = ['E', 'R'].flatMap((f) => G.unitsAtReg(S, T.id, ri, f)); const sc = (foes.length ? 1 : 3) - foes.length * 0.5 - G.hexDist(T.hex, HP.hex) * 0.4 + (G.scHeld(S).includes(T.id) ? 0 : 1); if (!best || sc > best.sc) best = { T, sc }; }); }
         if (best && best.sc > 0) { target = best.T.id; kind = 'conquer'; } }
       if (!target || target === home) return;
+      if ((kind === 'hunt' || kind === 'court') && m && m.at.k === 'reg' && m.at.p !== home && S.planets[m.at.p]) { M = C.mission = { target: m.at.p, kind: 'ferry', ships: fleet.map((u) => u.id) }; G.log(S, `The Gauntlets turn back for ${S.planets[m.at.p].name} to pick up Maul.`, 'event'); }
+      else {
       // board: spare infantry from the home world (Maul himself when he goes for a Jedi)
       const seats = fleet.reduce((a, sh) => a + UT[sh.t].carry - G.cargoOf(S, sh.id).length, 0); if (seats < 1) return;
       const pool = []; HP.regions.forEach((rg, i) => { const g = G.unitsAtReg(S, home, i).filter(isSC).filter((u) => UT[u.t].layer === 'g' && UT[u.t].cls === 'inf' && u.t !== 'sc_probe' && u.t !== 'sc_spybot' && u.t !== 'sc_maul'); pool.push(...g.slice(0, Math.max(0, g.length - (kind === 'hunt' ? 1 : 2)))); });
-      const team = []; if (kind === 'hunt' && m && m.at.k === 'reg' && m.at.p === home) team.push(m); team.push(...pool.slice(0, seats - team.length)); if (team.length < (kind === 'hunt' ? 1 : 2)) return;
+      const withMaul = (kind === 'hunt' || kind === 'court') && m && m.at.k === 'reg' && m.at.p === home; const team = []; if (withMaul) { team.push(m); const bf = S.units.find((u) => u.t === 'sc_sithspeeder' && u.hp > 0 && u.at.k === 'reg' && u.at.p === home); if (bf && seats > 2) team.push(bf); } team.push(...pool.slice(0, seats - team.length)); if ((kind === 'hunt' || kind === 'court') && !withMaul) return; if (team.length < 2) return;
       let k = 0; for (const sh of fleet) { let room = UT[sh.t].carry - G.cargoOf(S, sh.id).length; while (room-- > 0 && k < team.length) { team[k].at = { k: 'cargo', c: sh.id }; team[k].ap = 0; k++; } }
       M = C.mission = { target, kind, ships: fleet.map((u) => u.id) };
       fx(S, home, `The Shadow Collective boards its Gauntlets for ${S.planets[target].name}`); await pause(800);
-      G.log(S, `${G.pl(team.length, 'Collective fighter')}${team.includes(m) ? ', Maul among them,' : ''} board${team.length === 1 ? 's' : ''} the Gauntlets over ${HP.name}, bound for ${S.planets[target].name}${kind === 'court' ? ' to win over the syndicate there' : kind === 'hunt' ? ' to find the Jedi' : ''}.`, 'battle'); }
+      G.log(S, `${G.pl(team.length, 'Collective fighter')}${team.includes(m) ? ', Maul among them,' : ''} board${team.length === 1 ? 's' : ''} the Gauntlets over ${HP.name}, bound for ${S.planets[target].name}${kind === 'court' ? ' to win over the syndicate there' : kind === 'hunt' ? ' to find the Jedi' : ''}.`, 'battle'); } }
     // fly up to 2 spaces
     const T = S.planets[M.target]; const ships = M.ships.map((id) => G.unit(S, id)); const lead = ships[0]; const orbit = G.orbit(S, T.id).filter((h) => !S.hexes[h].haz); if (!orbit.length) { C.mission = null; return; } const goal = orbit.sort((a, b) => G.hexDist(lead.at.h, a) - G.hexDist(lead.at.h, b))[0];
     if (lead.at.h !== goal) { const path = pathTo(S, lead.at.h, goal); if (!path) { G.log(S, `The Gauntlets can find no route to ${T.name}.`, 'event'); C.mission = null; return; }
-      for (const h of path.slice(0, 2)) { for (const sh of ships) { if (G.unit(S, sh.id)) { sh.at = { k: 'hex', h }; sh.ap = 0; } } if (typeof render === 'function') { try { render(); } catch (e) {} } await pause(500);
-        const guards = ['E', 'R'].flatMap((f) => G.unitsAtHex(S, h, f).filter((u) => u.hp > 0 && UT[u.t].atk)); if (guards.length) { const f = guards[0].fac; G.log(S, `The Gauntlets run into ${FACN[f]} ships on the way to ${T.name}.`, 'battle'); await G.battle(S, { layer: 's', fac: 'G', defFac: f, neutral: true, gname: 'the Shadow Collective', atk: ships.filter((u) => G.unit(S, u.id)).map((u) => u.id), def: G.unitsAtHex(S, h, f).map((u) => u.id), where: h }); break; } }
+      let prevH = lead.at.h; for (const h of path.slice(0, 2)) { const fromH = prevH; prevH = h; for (const sh of ships) { if (G.unit(S, sh.id)) { sh.at = { k: 'hex', h }; sh.ap = 0; } } if (typeof render === 'function') { try { render(); } catch (e) {} } await pause(500);
+        const guards = ['E', 'R'].flatMap((f) => G.unitsAtHex(S, h, f).filter((u) => u.hp > 0 && UT[u.t].atk)); if (guards.length) { const f = guards[0].fac; G.log(S, `The Gauntlets run into ${FACN[f]} ships on the way to ${T.name}.`, 'battle'); await G.battle(S, { layer: 's', fac: 'G', defFac: f, neutral: true, gname: 'the Shadow Collective', atk: ships.filter((u) => G.unit(S, u.id)).map((u) => u.id), def: G.unitsAtHex(S, h, f).map((u) => u.id), where: h, origin: { k: 'hex', h: fromH } }); break; } }
       const alive = ships.filter((u) => G.unit(S, u.id) && u.hp > 0); if (!alive.length) { G.log(S, `The Collective’s Gauntlets are destroyed before they reach ${T.name}.`, 'battle'); C.mission = null; return; }
       if (alive[0].at.k !== 'hex' || alive[0].at.h !== goal) { G.log(S, `The Gauntlets are on their way to ${T.name}.`, 'event'); return; } }
     // arrived: land
@@ -10460,8 +10462,8 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
   const pathTo = (S, from, goal) => { const prev = { [from]: null }; const q = [from]; while (q.length) { const h = q.shift(); if (h === goal) break; for (const n of G.neighbors(S, h)) { if (n in prev) continue; if (S.hexes[n].haz && n !== goal) continue; prev[n] = h; q.push(n); } } if (!(goal in prev)) return null; const out = []; for (let h = goal; h && h !== from; h = prev[h]) out.unshift(h); return out; };
   G.cdVoyage = async (S) => { const C = S.sc, T = C.cdTrip; if (!T) return; const ship = G.unit(S, T.ship); if (!ship || ship.hp <= 0 || ship.at.k !== 'hex') { C.cdTrip = null; G.log(S, 'The First Light never reaches Janix: Crimson Dawn is lost to Maul.', 'warn'); return; }
     const J = S.planets[C.p]; const goal = G.orbit(S, C.p).filter((h) => !S.hexes[h].haz).sort((a, b) => G.hexDist(ship.at.h, a) - G.hexDist(ship.at.h, b))[0];
-    if (ship.at.h !== goal) { const path = pathTo(S, ship.at.h, goal) || []; for (const h of path.slice(0, 2)) { ship.at = { k: 'hex', h }; try { render(); } catch (e) {} if (typeof sleep === 'function') await sleep(450);
-        const g = ['E', 'R'].flatMap((f) => G.unitsAtHex(S, h, f).filter((u) => u.hp > 0 && UT[u.t].atk)); if (g.length) { const f = g[0].fac; G.log(S, `${FACN[f]} ships intercept the First Light.`, 'battle'); await G.battle(S, { layer: 's', fac: 'G', defFac: f, neutral: true, gname: 'Crimson Dawn', atk: [ship.id], def: G.unitsAtHex(S, h, f).map((u) => u.id), where: h }); break; } }
+    if (ship.at.h !== goal) { const path = pathTo(S, ship.at.h, goal) || []; let prevH = ship.at.h; for (const h of path.slice(0, 2)) { const fromH = prevH; prevH = h; ship.at = { k: 'hex', h }; try { render(); } catch (e) {} if (typeof sleep === 'function') await sleep(450);
+        const g = ['E', 'R'].flatMap((f) => G.unitsAtHex(S, h, f).filter((u) => u.hp > 0 && UT[u.t].atk)); if (g.length) { const f = g[0].fac; G.log(S, `${FACN[f]} ships intercept the First Light.`, 'battle'); await G.battle(S, { layer: 's', fac: 'G', defFac: f, neutral: true, gname: 'Crimson Dawn', atk: [ship.id], def: G.unitsAtHex(S, h, f).map((u) => u.id), where: h, origin: { k: 'hex', h: fromH } }); break; } }
       if (!G.unit(S, ship.id)) { C.cdTrip = null; G.log(S, 'The First Light is destroyed: Dryden Vos never reaches Maul.', 'warn'); return; }
       if (ship.at.h !== goal) { G.log(S, 'The First Light is on its way to Janix.', 'event'); return; } }
     const ri = J.regions.findIndex((rg, i) => G.unitsAtReg(S, C.p, i).some((u) => u.t === 'sc_maul')) >= 0 ? J.regions.findIndex((rg, i) => G.unitsAtReg(S, C.p, i).some((u) => u.t === 'sc_maul')) : Math.max(0, J.regions.findIndex((rg, i) => G.unitsAtReg(S, C.p, i).some((u) => u.sc)));

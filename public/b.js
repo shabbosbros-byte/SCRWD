@@ -854,7 +854,7 @@ G.exchange = function (S, bs) {
   const heroRoll = (mine, foes) => { const out = []; const rolls = []; if (L !== 'g') return { out, rolls };
     const foeJedi = foes.some((u) => { const h = G.heroOf(u); return h && HEROES[h].jedi; });
     const foeWook = foes.some((u) => UT[u.t].elite === 'wookiee' || G.heroOf(u) === 'chewie');
-    for (const u of mine) { if (u._disarmed) { u._disarmed = false; rolls.push({ name: (G.heroOf(u) ? HEROES[G.heroOf(u)].name : G.dname(u)) + ' (disarmed)', vs: [], col: 'x' }); continue; } if (UT[u.t].melee && !u.ionSkip) { const vosB = UT[u.t].vos ? (u.hp < UT[u.t].hp ? 1 : 0) + (foes.some((x) => G.forceUser && G.forceUser(x)) ? 1 : 0) : 0; const vs = []; for (let i = 0; i < UT[u.t].melee + vosB; i++) { const v = G.d6(S); vs.push(v); if (v >= 4) out.push({ col: 'x', dmg: 1, by: G.dname(u), melee: true }); } rolls.push({ name: G.dname(u) + (vosB ? ` (+${vosB})` : ''), vs, col: 'x' }); continue; }
+    for (const u of mine) { if (u._disarmed) { u._disarmed = false; rolls.push({ name: (G.heroOf(u) ? HEROES[G.heroOf(u)].name : G.dname(u)) + ' (disarmed)', vs: [], col: 'x' }); continue; } if (UT[u.t].melee && !u.ionSkip) { const vosB = UT[u.t].vos ? (u.hp < UT[u.t].hp ? 1 : 0) + (foes.some((x) => G.forceUser && G.forceUser(x)) ? 1 : 0) : 0; const vs = []; const iq = u.inq && G.inqMod ? G.inqMod(S, u, mine, foes, first) : { n: 0, th: 4 }; for (let i = 0; i < UT[u.t].melee + vosB + iq.n; i++) { const v = G.d6(S); vs.push(v); if (v >= iq.th) out.push({ col: 'x', dmg: 1, by: G.dname(u), melee: true }); } rolls.push({ name: G.dname(u) + (vosB ? ` (+${vosB})` : '') + (iq.n > 0 ? ` (+${iq.n})` : ''), vs, col: 'x' }); continue; }
       const id = G.heroOf(u); if (!id) continue; const H = HEROES[id];
       const n = H.dice + (H.wrage && u.wrage ? 2 : 0) + (id === 'inquisitor' && foeJedi ? 1 : 0) + (H.first && first ? 1 : 0) + (H.pair && mine.some((x) => G.heroOf(x) === H.pair) ? 1 : 0) + (id === 'bossk' && foeWook ? 1 : 0); u.wrage = false;
       const vs = []; for (let i = 0; i < n; i++) { const v = G.d6(S); vs.push(v); if (v >= 4) { const hit = { col: H.col, dmg: H.dmg || 1, by: H.name, melee: true, heroHit: true }; if (H.hunter) hit.huid = u.id; if (H.assassin && !bs['ig' + u.id]) { bs['ig' + u.id] = true; hit.pierce = true; hit.nd = true; } out.push(hit); } } rolls.push({ name: H.name, vs, col: H.col }); }
@@ -6039,6 +6039,8 @@ const artOf0 = (k) => k==='hs_kreel'?artOf('sentinel'):(['jawacrew','sandcrawler
 // Cosmetic pose variants are stable per unit ID; they never consume game RNG.
 const TC_DEATHWATCH_ART = ['deathwatch','deathwatch_flying','deathwatch_cape','deathwatch_sniper','deathwatch_slide'];
 const artKey = (u) => {
+  if (u.inq && artOf('inq_' + u.inq)) return 'inq_' + u.inq; // D192e named Inquisitors
+  if (u.t === 'sc_sithspeeder') { const on = typeof S !== 'undefined' && S && S.units && S.units.some((x) => x.t === 'sc_maul' && x.hp > 0 && x.at && u.at && JSON.stringify(x.at) === JSON.stringify(u.at)); return on && artOf('sc_sithspeeder_maul') ? 'sc_sithspeeder_maul' : 'sc_sithspeeder'; }
   if(u.t==='derelict') return artOf('wreck_'+(u.wreckVariant||u.orig||'isd')) ? 'wreck_'+(u.wreckVariant||u.orig||'isd') : 'wreck_isd';
   // Each Death Watch class now has its own art.
   if (UT[u.t] && UT[u.t].infOf) { const ik = 'infected_' + UT[u.t].infOf; if (artOf(ik)) return ik; return artOf('infected') ? 'infected' : u.t; } // D188
@@ -9117,7 +9119,7 @@ BUILTIN_ART.h_anakin=BUILTIN_ART.h_vader||BUILTIN_ART.vader;
 // whole war: one plain instruction at a time, a "Show me" glow on the thing to tap, first-time tips, and a short
 // briefing each time something new unlocks. State lives in S.beg = { seen: {}, min: false, l0: log index }.
 
-var SCRWD_BUILD = 'v192d · 26 Dec 2026';
+var SCRWD_BUILD = 'v192e · 26 Dec 2026';
 var COACH = { marked: null, show: false, tip: null, lastKey: '', l0: 0 };
 
 function begStart(side) { // called from the title screen
@@ -10193,8 +10195,8 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
     return r; };
   const pHC = G.hireCrimson; G.hireCrimson = function (S, f) { if (S.sc && S.sc.on && S.sc.cd) return 'Crimson Dawn answers to Maul now'; return pHC.apply(this, arguments); };
   // ---------------- Mygeeto left the map for Janix: its Banking Clan research has no world to be done on
-  for (const pj of Object.keys(PROJECTS)) if (PROJECTS[pj].planet === 'mygeeto') { PROJECTS[pj].planet = null; PROJECTS[pj].where = 'Banking Clan (no world on this map)'; }
-  for (const t of Object.keys(UT)) if (UT[t] && UT[t].planet === 'mygeeto') delete UT[t].planet;
+  for (const pj of Object.keys(PROJECTS)) if (PROJECTS[pj].planet === 'mygeeto') { PROJECTS[pj].planet = 'skako'; delete PROJECTS[pj].where; }
+  for (const t of Object.keys(UT)) if (UT[t] && UT[t].planet === 'mygeeto') UT[t].planet = 'skako';
   // ---------------- test setup
   G.shadowTestSetup = function (S) { S.round = 7; S.beg = null; for (const f of ['E', 'R']) { const F = S.fac[f]; F.cr = Math.max(F.cr, 20); for (const k of RES) F.res[k] = (F.res[k] || 0) + 5; }
     G.shadowStart(S); const C = S.sc; if (!C) return; C.cr = 10; C.heat = 2; copLevel(S, 2); for (const u of locals(S, C.p).filter((u) => UT[u.t].synd === 'deemis')) G.kill(S, u, 'G');
@@ -10202,6 +10204,30 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
   const pSet = G.setup; G.setup = function (S, ...a) { const r = pSet.apply(this, [S, ...a]); if (typeof window !== 'undefined' && window.__SCRWD_STEST && !S.dry) { window.__SCRWD_STEST = false; try { G.shadowTestSetup(S); } catch (e) { console.warn('shadow test', e); } } return r; };
 }
 
+
+// ===================== D192e: named Inquisitors =====================
+// Each Inquisitor the Empire trains is a random member of the Inquisitorius not already in play.
+{
+  G.INQ = {
+    second: { name: 'Second Sister', hp: 0, t: 'Trilla Suduri, once Cere Junda’s Padawan: +1 die against a side with a Jedi.', f: (c) => (c.foeJedi ? 1 : 0) },
+    third: { name: 'Third Sister', hp: 0, t: 'Reva, driven by revenge: +1 die while wounded.', f: (c) => (c.u.hp < G.maxHp(c.u) ? 1 : 0) },
+    fourth: { name: 'Fourth Sister', hp: 0, t: 'Hunts with the pack: +1 die with another Inquisitor beside her.', f: (c) => (c.pack ? 1 : 0) },
+    fifth: { name: 'Fifth Brother', hp: 1, t: 'Brute strength: +1 HP. +1 die fighting beside the Seventh Sister.', f: (c) => (c.mine.some((x) => x !== c.u && x.inq === 'seventh' && x.hp > 0) ? 1 : 0) },
+    sixth: { name: 'Sixth Brother', hp: 1, th: 5, t: 'Bil Valen, built by Vader as a juggernaut with no finesse: +1 HP and +1 die, but hits only on 5–6.', f: () => 1 },
+    seventh: { name: 'Seventh Sister', hp: 0, t: 'Her ID10 seeker droids find the enemy first: +1 die in the first exchange.', f: (c) => (c.first ? 1 : 0) },
+    eighth: { name: 'Eighth Brother', hp: 0, t: 'Acrobat with a spinning saber: +1 die against 3 or more enemy infantry.', f: (c) => (c.foes.filter((x) => x.hp > 0 && UT[x.t] && UT[x.t].cls === 'inf').length >= 3 ? 1 : 0) },
+    ninth: { name: 'Ninth Sister', hp: 2, t: 'Masana Tide, a hulking Dowutin: +2 HP.', f: () => 0 },
+    tenth: { name: 'Tenth Brother', hp: 0, t: 'Prosset Dibs, a fallen Jedi Master fighting with two lightsabers: +1 die.', f: () => 1 },
+  };
+  G.inqMod = (S, u, mine, foes, first) => { const I = G.INQ[u.inq]; if (!I) return { n: 0, th: 4 }; const foeJedi = foes.some((x) => { const h = G.heroOf(x); return h && HEROES[h] && HEROES[h].jedi; }); const pack = mine.some((x) => x !== u && x.hp > 0 && (x.t === 'inquisitorU' || G.heroOf(x) === 'inquisitor')); return { n: I.f({ u, mine, foes, first, foeJedi, pack }) || 0, th: I.th || 4 }; };
+  const pMax = G.maxHp; G.maxHp = (u) => pMax(u) + (u && u.inq && G.INQ[u.inq] ? G.INQ[u.inq].hp : 0);
+  const pDn = G.dname; G.dname = (u) => (u && u.inq && G.INQ[u.inq] ? G.INQ[u.inq].name : pDn(u));
+  G.pickInq = (S, u) => { const used = new Set(S.units.filter((x) => x !== u && x.inq && x.hp > 0).map((x) => x.inq).concat((S.inqDead || []))); const free = Object.keys(G.INQ).filter((k) => !used.has(k)); if (!free.length) return null; return free[Math.floor(G.rand(S) * free.length)]; };
+  const pSp = G.spawn; G.spawn = function (S, t, fac, at) { const u = pSp.apply(this, arguments); if (u && t === 'inquisitorU' && !S.dry && !u.inq) { const k = G.pickInq(S, u); if (k) { u.inq = k; u.hp = G.maxHp(u); if (S.round > 0) G.log(S, `${G.INQ[k].name} joins the hunt. ${G.INQ[k].t}`, 'vp'); } } return u; };
+  const pK = G.kill; G.kill = function (S, u) { if (u && u.inq && !S.dry) { (S.inqDead = S.inqDead || []).includes(u.inq) || S.inqDead.push(u.inq); } return pK.apply(this, arguments); };
+  if (UT.inquisitorU) UT.inquisitorU.text = (UT.inquisitorU.text || '') + ' Each one is a random member of the Inquisitorius not already in play (Second to Tenth), with a perk of their own. Dead Inquisitors stay dead.';
+  if (UT.sc_sithspeeder) { UT.sc_sithspeeder.name = 'Bloodfin'; UT.sc_sithspeeder.text = 'Maul’s personal FC-20 speeder bike, Bloodfin.'; }
+}
 boot();
 }
 // D117 art fixes: clean cut-outs for the Hailfire, Homing Spider, HMP, Mandalorian commando and infected troopers; Vader redeemed (user art)

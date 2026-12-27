@@ -3382,8 +3382,7 @@ if (typeof module !== 'undefined') module.exports = { G, mulberry };
   const loc = (k, o) => { UT[k] = N(Object.assign({ fac: 'G', layer: 'g', garrison: true, pp: 2, at: 'df', size: 1, limit: 4 }, o)); };
   // Pyke Syndicate (Oba Diah / Kessel spice mines)
   Object.assign(UT.pykeguard, { name: 'Pyke Enforcer', text: 'Pyke Syndicate enforcer with a long blaster rifle, guarding the spice operations. Hard-hitting, poorly armoured.' });
-  loc('pykeboss', { name: 'Pyke Syndicate Boss', cls: 'inf', hp: 2, atk: 2, def: 2, col: 'w', limit: 1,
-    text: 'Pyke Syndicate leader (like Lom and Marg Krim). Commands the enforcers: Pyke Enforcers in his battle roll 1 extra die. If he is lost, the remaining Pykes lose that die.' });
+  loc('pykeboss', { name: 'Pyke Capo', cls: 'inf', hp: 2, atk: 2, def: 2, col: 'w', limit: 1, text: 'The Pyke Syndicate capo running Kessel’s spice operation for the family. Commands the enforcers: Pyke Enforcers in his battle roll 1 extra die. If he is lost, the remaining Pykes lose that die. If the Pykes join the Shadow Collective, he brings them over, and the Collective earns +1 Credit each round from spice.' });
   // Gungan Grand Army (Naboo)
   Object.assign(UT.gungan, { name: 'Gungan Phalanx', gunganArmy: true, text: 'Gungan Grand Army infantry with an energy shield and electropole. Fambaa shield: with a Fambaa in the battle, defending Gungans make the attackers roll 1 die fewer against blasters.' });
   loc('gunganbomb', { name: 'Gungan Bombardier', cls: 'inf', hp: 1, atk: 2, def: 1, col: 'w', gunganArmy: true,
@@ -9121,7 +9120,7 @@ BUILTIN_ART.h_anakin=BUILTIN_ART.h_vader||BUILTIN_ART.vader;
 // whole war: one plain instruction at a time, a "Show me" glow on the thing to tap, first-time tips, and a short
 // briefing each time something new unlocks. State lives in S.beg = { seen: {}, min: false, l0: log index }.
 
-var SCRWD_BUILD = 'v192t · 27 Dec 2026';
+var SCRWD_BUILD = 'v192u · 27 Dec 2026';
 var COACH = { marked: null, show: false, tip: null, lastKey: '', l0: 0 };
 
 function begStart(side) { // called from the title screen
@@ -10315,6 +10314,23 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
     if (!S.dry && t === 'jx_variomech' && at && !G.unit(S, u.id) && !S.units.some((x) => x.t === 'jx_variopilot' && x.hp > 0)) { const v = G.spawn(S, 'jx_variopilot', 'G', at); if (v) { v.ap = 0; G.log(S, 'Looti Vario’s mech suit is wrecked, but Vario ejects from the back and scurries away.', 'event'); } }
     return r; };
   const pD = G.loreDice; G.loreDice = function (S, bs, f, mine, theirs, first, notes) { let n = pD.apply(this, arguments); if (first && mine.some((u) => u && u.t === 'jx_variomech' && u.hp > 0)) { n++; notes && notes.push('Vario’s mech suit opens up with its flamethrower (+1 die).'); } return n; }; }
+
+// D192u: the Shadow Collective hires bounty hunters. Cad Bane and Bossk take Maul's credits; each comes out of Jabba's pool while he serves.
+{
+  G.SC_HUNTERS = ['cadbane', 'bossk'];
+  for (const id of G.SC_HUNTERS) { const h = UT['h_' + id]; if (!h) continue; const c = { ...h, fac: 'G', sc: true, at: 'none', limit: 1, name: HUNTERS[id].name + ' (Shadow Collective)', text: HUNTERS[id].text + ' Hired by Maul with Collective credits.' }; delete c.hero; delete c.hship; delete c.hunter; UT['sc_hunt_' + id] = c; if (typeof BUILTIN_ART !== 'undefined' && BUILTIN_ART['h_' + id]) BUILTIN_ART['sc_hunt_' + id] = BUILTIN_ART['h_' + id]; }
+  G.scHireHunter = (S) => { const C = S.sc; if (!C || !C.on || !S.hunt) return; const m = G.unit(S, C.maul); if (!m || m.at.k !== 'reg') return; if (S.units.filter((u) => /^sc_hunt_/.test(u.t) && u.hp > 0).length >= 2) return;
+    const H = S.hunt; for (const id of G.SC_HUNTERS) { if (!UT['sc_hunt_' + id] || S.units.some((u) => u.t === 'sc_hunt_' + id || u.t === 'h_' + id)) continue; const inRow = H.row.indexOf(id), inPool = (H.pool || []).indexOf(id); if (inRow < 0 && inPool < 0) continue;
+      const cost = HUNTERS[id].cr + 2; if ((C.cr || 0) < cost + 2) continue; C.cr -= cost; if (inRow >= 0) { H.row.splice(inRow, 1); G.refillHunt(S); } else H.pool.splice(inPool, 1);
+      const u = G.spawn(S, 'sc_hunt_' + id, 'G', { ...m.at }); u.sc = true; u.ap = 0; G.log(S, `Maul hires ${HUNTERS[id].name} for the Shadow Collective (${cost} Credits). The hunter leaves Jabba's pool while in his pay.`, 'warn'); if (G.virusFx) G.virusFx(S, m.at.p, `${HUNTERS[id].name} joins Maul`); return; } };
+  const pT = G.shadowTurn; G.shadowTurn = async function (S, ...a) { const r = await pT.call(this, S, ...a); if (!S.dry && S.sc && S.sc.on) G.scHireHunter(S); return r; };
+  const pK = G.kill; G.kill = function (S, u) { const t = u && u.t; const r = pK.apply(this, arguments); if (!S.dry && t && /^sc_hunt_/.test(t) && !G.unit(S, u.id) && S.hunt) { const id = t.slice(8); (S.hunt.pool = S.hunt.pool || []).unshift(id); G.refillHunt(S); G.log(S, `${HUNTERS[id].name} is taken out and goes back to Jabba's pool.`, 'battle'); } return r; };
+  const pD = G.loreDice; G.loreDice = function (S, bs, f, mine, theirs, first, notes) { let n = pD.apply(this, arguments); if (first && mine.some((u) => u && u.t === 'sc_hunt_cadbane' && u.hp > 0)) { n++; notes && notes.push('Cad Bane’s quick draw (+1 die).'); } return n; };
+  const pE = G.endPhase; G.endPhase = function (S) { const r = pE.apply(this, arguments); if (!S.dry) for (const u of S.units) if (u.t === 'sc_hunt_bossk' && u.hp > 0 && u.hp < G.maxHp(u)) u.hp++; return r; };
+}
+
+// D192v: the Pyke Capo pays Maul a spice cut
+{ const pE = G.endPhase; G.endPhase = function (S) { const r = pE.apply(this, arguments); if (!S.dry && S.sc && S.sc.on && S.units.some((u) => u.t === 'pykeboss' && u.hp > 0 && u.fac === 'G' && u.sc)) { S.sc.cr = (S.sc.cr || 0) + 1; G.log(S, 'The Pyke Capo pays the Shadow Collective its spice cut (+1 Credit).'); } return r; }; }
 boot();
 }
 // D117 art fixes: clean cut-outs for the Hailfire, Homing Spider, HMP, Mandalorian commando and infected troopers; Vader redeemed (user art)

@@ -3746,13 +3746,13 @@ if (typeof module !== 'undefined') module.exports = { G, mulberry };
   };
   // ---- breaking a Jedi survivor: they become an Inquisitor (named heroes always resist) ----
   G.inqTurn = function (S, f, idx) {
-    const I = G.inq(S); const c = I.captives[idx]; if (f !== 'E' || !c || !c.survivor) return 'Only captured Jedi survivors can be turned';
+    const I = G.inq(S); const c = I.captives[idx]; if (f !== 'E' || !c || !(c.survivor || c.hero === 'cal')) return 'Only captured Jedi survivors, or Cal Kestis, can be turned';
     if (G.countType(S, 'E', 'inquisitorU') >= UT.inquisitorU.limit) return 'The Inquisitorius is at full strength'; // D130 respect the unit limit
     if (I.log.turn === S.round) return 'One attempt a round'; I.log.turn = S.round;
     const d = G.d6(S) - (done(S, 'fulcrum', 'R') ? 1 : 0);
-    if (d >= 5) { const at = (() => { for (const P of Object.values(S.planets)) for (let ri = 0; ri < 3; ri++) { const rg = P.regions[ri]; if (rg.owner === 'E' && rg.base && !G.unitsAtReg(S, P.id, ri, 'R').length) return { k: 'reg', p: P.id, ri }; } return null; })();
-      if (at) { I.captives.splice(idx, 1); G.spawn(S, 'inquisitorU', 'E', at); G.log(S, `The Fortress breaks a captured Jedi: a new Inquisitor arrives at ${S.planets[at.p].regions[at.ri].name}.`, 'vp'); return true; } }
-    if (d <= 1) { I.captives.splice(idx, 1); G.log(S, 'The captured Jedi resists the dark side to the very end, and is lost.', 'event'); G.gain(S, 'R', 1, 'a Jedi who would not fall'); return true; }
+    if (d >= (c.hero === 'cal' ? 6 : 5)) { const at = (() => { for (const P of Object.values(S.planets)) for (let ri = 0; ri < 3; ri++) { const rg = P.regions[ri]; if (rg.owner === 'E' && rg.base && !G.unitsAtReg(S, P.id, ri, 'R').length) return { k: 'reg', p: P.id, ri }; } return null; })();
+      if (at) { I.captives.splice(idx, 1); if (c.hero === 'cal') S._forceInq = 'cal'; G.spawn(S, 'inquisitorU', 'E', at); G.log(S, c.hero === 'cal' ? `Cal Kestis breaks at the Fortress Inquisitorius and becomes an Inquisitor. He arrives at ${S.planets[at.p].regions[at.ri].name}.` : `The Fortress breaks a captured Jedi: a new Inquisitor arrives at ${S.planets[at.p].regions[at.ri].name}.`, 'vp'); return true; } }
+    if (d <= 1 && c.hero !== 'cal') { I.captives.splice(idx, 1); G.log(S, 'The captured Jedi resists the dark side to the very end, and is lost.', 'event'); G.gain(S, 'R', 1, 'a Jedi who would not fall'); return true; }
     G.log(S, `The captured Jedi resists the Inquisitors (rolled ${d}).`, 'event'); return true;
   };
 
@@ -4594,7 +4594,7 @@ AI.construction = async function (S, f) {
   // research and the units it unlocks
   if (!G.NORES && !AI.needYard(S, f)) for (const pj of G.projOpen(S, f).sort((a, b) => ['kaminoan', 'umbaran'].includes(b) - ['kaminoan', 'umbaran'].includes(a))) if (F.res.te >= 2) G.research(S, f, pj, 2);
   if (f === 'E' && G.vaderToCastle && !S.dry) { const v = S.units.find((u) => u.t === 'h_vader' && u.fac === 'E'); if (v && v.hp < UT.h_vader.hp && v.at.k === 'reg' && v.ap > 0) G.vaderToCastle(S, f, v.id); } // D123 heal at Mustafar
-  if (f === 'E' && G.inqInterrogate && !S.dry) { const I = G.inq(S); const ti = I.captives.findIndex((c) => c.survivor); if (ti >= 0) G.inqTurn(S, f, ti); const ii = I.captives.findIndex((c) => c.hero !== 'leia'); if (ii >= 0) G.inqInterrogate(S, f, ii); } // D128
+  if (f === 'E' && G.inqInterrogate && !S.dry) { const I = G.inq(S); const ti = I.captives.findIndex((c) => c.survivor || c.hero === 'cal'); if (ti >= 0) G.inqTurn(S, f, ti); const ii = I.captives.findIndex((c) => c.hero !== 'leia'); if (ii >= 0) G.inqInterrogate(S, f, ii); } // D128
   if (G.hireCrimson && !S.dry && S.round >= 3 && F.cr >= G.CRIMSON_COST + 4 && !G.crimsonState(S).hired) G.hireCrimson(S, f); // D129 if (G.aiExtras) G.aiExtras(S, f); // D190
   if (G.spice && !S.dry) { if (F.cr >= 5 && G.spiceBuyCheck(S, f) === true) G.spiceBuy(S, f); if (G.spice(S)[f] > 0 && !AI.th(S, f, 'noDiplo')) { const bp = Object.keys(S.planets).find((p) => { const r = G.relation(S, f, p); return r !== null && r !== undefined && r < 1 && G.spiceBribeCheck(S, f, p) === true && S.planets[p].regions.some((x) => !x.owner && !x.dead); }); if (bp) G.spiceBribe(S, f, bp); } if (G.spice(S)[f] > 0) G.spiceSell(S, f); } // D136
   for (const sk of [...Object.keys(F.pp), ...Object.keys(F.syBank)]) {
@@ -7700,7 +7700,7 @@ function buildUI() {
     if (I.captives.length || fort || ful) {
       const cn = (c) => (c.survivor ? 'Jedi survivor' : HEROES[c.hero].name), where = (c) => (c.at === 'fortress' ? 'Fortress Inquisitorius' : S.planets[c.p].regions[c.ri].name);
       h += `<h3 id="bm-inq">${ME === 'E' ? 'Fortress Inquisitorius' : 'Captured heroes'}</h3>${ME === 'E' && artOf('fortress') ? `<img src="${artOf('fortress')}" alt="" style="float:right;height:90px;margin:0 0 4px 8px">` : ''}<p class="sub">${ME === 'E' ? 'Rebel heroes beaten on the ground may be taken alive (4+): Jedi only with the Fortress built and an Inquisitor or Vader present; others go to your nearest Base. One interrogation and one attempt to break a Jedi survivor each round. Named heroes never turn; Leia never talks.' : 'Retake the region a hero is held in to free them. With the Fulcrum network, agents may smuggle a prisoner out (6 each round) and interrogations get harder.'}</p>`;
-      h += I.captives.length ? `<ul class="buy">${I.captives.map((c, i) => `<li><span><b>${esc(cn(c))}</b><span class="sub"> held at ${esc(where(c))}</span></span><span class="btns">${ME === 'E' ? `<button data-inq="int|${i}" ${I.log.int === S.round ? 'disabled' : ''}>Interrogate</button>${c.survivor ? `<button data-inq="turn|${i}" ${I.log.turn === S.round ? 'disabled' : ''}>Break</button>` : ''}` : ''}</span></li>`).join('')}</ul>` : '<p class="sub">No prisoners.</p>';
+      h += I.captives.length ? `<ul class="buy">${I.captives.map((c, i) => `<li><span><b>${esc(cn(c))}</b><span class="sub"> held at ${esc(where(c))}</span></span><span class="btns">${ME === 'E' ? `<button data-inq="int|${i}" ${I.log.int === S.round ? 'disabled' : ''}>Interrogate</button>${c.survivor || c.hero === 'cal' ? `<button data-inq="turn|${i}" ${I.log.turn === S.round ? 'disabled' : ''}>Break</button>` : ''}` : ''}</span></li>`).join('')}</ul>` : '<p class="sub">No prisoners.</p>';
     }
   }
   h += '<!--T:research-->';
@@ -9119,7 +9119,7 @@ BUILTIN_ART.h_anakin=BUILTIN_ART.h_vader||BUILTIN_ART.vader;
 // whole war: one plain instruction at a time, a "Show me" glow on the thing to tap, first-time tips, and a short
 // briefing each time something new unlocks. State lives in S.beg = { seen: {}, min: false, l0: log index }.
 
-var SCRWD_BUILD = 'v192g · 26 Dec 2026';
+var SCRWD_BUILD = 'v192h · 26 Dec 2026';
 var COACH = { marked: null, show: false, tip: null, lastKey: '', l0: 0 };
 
 function begStart(side) { // called from the title screen
@@ -10226,22 +10226,25 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
 {
   G.INQ = {
     second: { name: 'Second Sister', hp: 0, t: 'Trilla Suduri, once Cere Junda’s Padawan: +1 die against a side with a Jedi.', f: (c) => (c.foeJedi ? 1 : 0) },
-    third: { name: 'Third Sister', hp: 0, t: 'Reva, driven by revenge: +1 die while wounded.', f: (c) => (c.u.hp < G.maxHp(c.u) ? 1 : 0) },
+    third: { name: 'Third Sister', hp: 0, t: 'Reva, the youngling who survived Order 66 and kept going even after Vader ran her through: +1 die while wounded, and +1 die against Obi-Wan Kenobi, her obsession.', f: (c) => (c.u.hp < G.maxHp(c.u) ? 1 : 0) + (c.foes.some((x) => G.heroOf(x) === 'obiwan' && x.hp > 0) ? 1 : 0) },
     fourth: { name: 'Fourth Sister', hp: 0, t: 'Hunts with the pack: +1 die with another Inquisitor beside her.', f: (c) => (c.pack ? 1 : 0) },
     fifth: { name: 'Fifth Brother', hp: 1, t: 'Brute strength: +1 HP. +1 die fighting beside the Seventh Sister.', f: (c) => (c.mine.some((x) => x !== c.u && x.inq === 'seventh' && x.hp > 0) ? 1 : 0) },
     sixth: { name: 'Sixth Brother', hp: 1, th: 5, t: 'Bil Valen, built by Vader as a juggernaut with no finesse: +1 HP and +1 die, but hits only on 5–6.', f: () => 1 },
     seventh: { name: 'Seventh Sister', hp: 0, t: 'Her ID10 seeker droids find the enemy first: +1 die in the first exchange.', f: (c) => (c.first ? 1 : 0) },
     eighth: { name: 'Eighth Brother', hp: 0, t: 'Acrobat with a spinning saber: +1 die against 3 or more enemy infantry.', f: (c) => (c.foes.filter((x) => x.hp > 0 && UT[x.t] && UT[x.t].cls === 'inf').length >= 3 ? 1 : 0) },
     ninth: { name: 'Ninth Sister', hp: 2, t: 'Masana Tide, a hulking Dowutin: +2 HP.', f: () => 0 },
+    marrok: { name: 'Marrok', hp: 0, t: 'The First Brother, sent to Janix to hunt Maul, kept alive by Nightsister magick: +1 die against the Shadow Collective.', f: (c) => (c.foes.some((x) => x.hp > 0 && (x.sc || (UT[x.t] && UT[x.t].sc))) ? 1 : 0) },
+    crow: { name: 'The Crow', hp: 0, t: 'The crow-masked Eleventh Brother, who hunts Maul out of the smoke: +1 die in the first exchange, and +1 die against the Shadow Collective.', f: (c) => (c.first ? 1 : 0) + (c.foes.some((x) => x.hp > 0 && (x.sc || (UT[x.t] && UT[x.t].sc))) ? 1 : 0) },
     tenth: { name: 'Tenth Brother', hp: 0, t: 'Prosset Dibs, a fallen Jedi Master fighting with two lightsabers: +1 die.', f: () => 1 },
   };
+  G.INQ.cal = { name: 'Cal Kestis (Inquisitor)', hp: 1, special: true, t: 'Broken at the Fortress, Cal lives out the dark future he saw in his vision on Dathomir: +1 HP and +1 die.', f: () => 1 };
   G.inqMod = (S, u, mine, foes, first) => { const I = G.INQ[u.inq]; if (!I) return { n: 0, th: 4 }; const foeJedi = foes.some((x) => { const h = G.heroOf(x); return h && HEROES[h] && HEROES[h].jedi; }); const pack = mine.some((x) => x !== u && x.hp > 0 && (x.t === 'inquisitorU' || G.heroOf(x) === 'inquisitor')); return { n: I.f({ u, mine, foes, first, foeJedi, pack }) || 0, th: I.th || 4 }; };
   const pMax = G.maxHp; G.maxHp = (u) => pMax(u) + (u && u.inq && G.INQ[u.inq] ? G.INQ[u.inq].hp : 0);
   const pDn = G.dname; G.dname = (u) => (u && u.inq && G.INQ[u.inq] ? G.INQ[u.inq].name : pDn(u));
-  G.pickInq = (S, u) => { const used = new Set(S.units.filter((x) => x !== u && x.inq && x.hp > 0).map((x) => x.inq).concat((S.inqDead || []))); const free = Object.keys(G.INQ).filter((k) => !used.has(k)); if (!free.length) return null; return free[Math.floor(G.rand(S) * free.length)]; };
-  const pSp = G.spawn; G.spawn = function (S, t, fac, at) { const u = pSp.apply(this, arguments); if (u && t === 'inquisitorU' && !S.dry && !u.inq) { const k = G.pickInq(S, u); if (k) { u.inq = k; u.hp = G.maxHp(u); if (S.round > 0) G.log(S, `${G.INQ[k].name} joins the hunt. ${G.INQ[k].t}`, 'vp'); } } return u; };
-  const pK = G.kill; G.kill = function (S, u) { if (u && u.inq && !S.dry) { (S.inqDead = S.inqDead || []).includes(u.inq) || S.inqDead.push(u.inq); } return pK.apply(this, arguments); };
-  if (UT.inquisitorU) UT.inquisitorU.text = (UT.inquisitorU.text || '') + ' Each one is a random member of the Inquisitorius not already in play (Second to Tenth), with a perk of their own. Dead Inquisitors stay dead.';
+  G.pickInq = (S, u) => { const used = new Set(S.units.filter((x) => x !== u && x.inq && x.hp > 0).map((x) => x.inq).concat((S.inqDead || []))); const free = Object.keys(G.INQ).filter((k) => !used.has(k) && !G.INQ[k].special); if (!free.length) return null; return free[Math.floor(G.rand(S) * free.length)]; };
+  const pSp = G.spawn; G.spawn = function (S, t, fac, at) { const u = pSp.apply(this, arguments); if (u && t === 'inquisitorU' && !S.dry && !u.inq) { const k = S._forceInq || G.pickInq(S, u); S._forceInq = null; if (k) { u.inq = k; u.hp = G.maxHp(u); if (S.round > 0) G.log(S, `${G.INQ[k].name} joins the hunt. ${G.INQ[k].t}`, 'vp'); } } return u; };
+  const pK = G.kill; G.kill = function (S, u) { if (u && u.inq && !S.dry) { (S.inqDead = S.inqDead || []).includes(u.inq) || S.inqDead.push(u.inq); if (u.inq === 'marrok' && u.hp <= 0) G.log(S, 'Marrok falls, and dissolves into a wisp of green Nightsister smoke.', 'event'); } return pK.apply(this, arguments); };
+  if (UT.inquisitorU) UT.inquisitorU.text = (UT.inquisitorU.text || '') + ' Each one is a random member of the Inquisitorius not already in play (Second Sister to Tenth Brother, Marrok and the Crow), with a perk of their own. Dead Inquisitors stay dead.';
   if (UT.sc_sithspeeder) { UT.sc_sithspeeder.name = 'Bloodfin'; UT.sc_sithspeeder.text = 'Maul’s personal FC-20 speeder bike, Bloodfin.'; }
 }
 

@@ -6038,6 +6038,7 @@ const artOf0 = (k) => k==='hs_kreel'?artOf('sentinel'):(['jawacrew','sandcrawler
 const TC_DEATHWATCH_ART = ['deathwatch','deathwatch_flying','deathwatch_cape','deathwatch_sniper','deathwatch_slide'];
 const artKey = (u) => {
   if (typeof S !== 'undefined' && S && S.era === 'cw' && u.cmdr && artOf('cmd_' + u.cmdr)) return 'cmd_' + u.cmdr;
+  if (typeof S !== 'undefined' && S && S.era === 'cw' && G.cwDroidArt && G.cwDroidArt(u)) return G.cwDroidArt(u);
   if (typeof S !== 'undefined' && S && S.era === 'cw' && (u.t === 'storm' || u.t === 'cw_cmdr')) { const b = u.bat || 'std', c = u.jp ? 'jet' : (u.cc || 'standard'); for (const k of ['cl_' + b + '_' + c, 'cl_' + b + '_standard', 'cl_std_' + c, 'cl_std_standard']) if (artOf(k)) return k; }
   if (u.t === 'hs_cassianuwing' && artOf('uwing')) return 'uwing'; if (u.t === 'hs_kallusshuttle' && artOf('gozanti')) return 'gozanti';
   if (u.t === 'hs_chimaera' && !(typeof S !== 'undefined' && S && S.thrawnBack) && artOf('hs_chimaera_rebels')) return 'hs_chimaera_rebels';
@@ -6196,7 +6197,7 @@ function picOf(t, u) { const k = u ? artKey(u) : t; return artOf(k) ? `<img src=
 function cuVis(us) { if (!S.fog) return us; const sight = fogSight(); return us.filter((u) => u.fac !== FOE || seenUnit(u, sight)); }
 function cuGroups(us) { const m = new Map(); for (const u of us) { const k = u.t + '|' + (G.heroOf(u) || '') + '|' + (u.cc || '') + '|' + artKey(u); if (!m.has(k)) m.set(k, []); m.get(k).push(u); } return [...m.values()].sort((a, b) => (RANK[UT[b[0].t].cls] || 0) - (RANK[UT[a[0].t].cls] || 0)); }
 function cuCard(a, big) { const u = a[0], ut = UT[u.t]; const h = G.heroOf(u); const nm = h ? HEROES[h].name : ut.name; const hp = a.reduce((s2, x) => s2 + x.hp, 0), mx = a.reduce((s2, x) => s2 + G.maxHp(x), 0); const rk = a.some((x) => x.rank === 2) ? '★★' : a.some((x) => x.rank) ? '★' : '';
-  return `<div class="cuc k${u.fac}${big ? ' big' : ''}" data-info="${u.t}"><div class="cupic">${picOf(u.t, u)}</div><div class="cun">${a.length > 1 ? `<b class="cux">×${a.length}</b> ` : ''}${esc(nm)}${rk ? ` <span class="cur">${rk}</span>` : ''}${u.cc && CLASS[u.cc] ? `<small>${esc(CLASS[u.cc].name)}</small>` : ''}</div>${big ? `<div class="cus">${ut.atk}/${ut.def} dice · HP ${hp}/${mx}</div>` : ''}</div>`; }
+  return `<div class="cuc k${u.fac}${big ? ' big' : ''}" data-info="${u.t}"><div class="cupic">${picOf(u.t, u)}</div><div class="cun">${a.length > 1 ? `<b class="cux">×${a.length}</b> ` : ''}${esc(nm)}${rk ? ` <span class="cur">${rk}</span>` : ''}${u.cc && CLASS[u.cc] ? `<small>${esc(CLASS[u.cc].name)}</small>` : ''}</div>${big ? `<div class="cus">${G.statA?G.statA(u):ut.atk}/${G.statD?G.statD(u):ut.def} dice · HP ${hp}/${mx}</div>` : ''}</div>`; }
 function cuSide(f, us, tap) { if (!us.length) return ''; return `<div class="cuside k${f}"${tap ? ` data-tap="${tap}"` : ''}><div class="cuh"><b>${esc(FACN[f] || 'Local forces')}</b> · ${us.length} unit${us.length > 1 ? 's' : ''}${tap ? ' <span class="cugo">Open ›</span>' : ''}</div><div class="cugrid">${cuGroups(us).map((a) => cuCard(a, false)).join('')}</div></div>`; }
 function cuOpen(html, back) {
   let o = $('#cu'); if (!o) { document.body.insertAdjacentHTML('beforeend', '<div id="cu" class="cu"></div>'); o = $('#cu'); }
@@ -6300,7 +6301,7 @@ function regionCU(P, ri, hk) {
 function fleetCU(hk, f) {
   const ships = cuVis(G.unitsAtHex(S, hk, f)); let h = `<h2>${esc(FACN[f] || 'Fleet')} fleet</h2>`;
   h += ships.map((u) => { const ut = UT[u.t]; const hn = G.heroOf(u); const cargo = cuVis(G.cargoOf(S, u.id)); const rk = u.rank === 2 ? ' ★★' : u.rank ? ' ★' : '';
-    return `<div class="cuship k${u.fac}"><div class="cuc big" data-info="${u.t}"><div class="cupic">${picOf(u.t, u)}</div><div class="cun">${esc(hn ? HEROES[hn].name : ut.name)}${rk}</div><div class="cus">${ut.atk}/${ut.def} dice · HP ${u.hp}/${G.maxHp(u)}</div></div>${cargo.length ? `<div class="cucargo"><span class="sub">Aboard:</span><div class="cugrid">${cuGroups(cargo).map((a) => cuCard(a, false)).join('')}</div></div>` : ''}</div>`; }).join('') || '<p class="sub">No ships you can see.</p>';
+    return `<div class="cuship k${u.fac}"><div class="cuc big" data-info="${u.t}"><div class="cupic">${picOf(u.t, u)}</div><div class="cun">${esc(hn ? HEROES[hn].name : ut.name)}${rk}</div><div class="cus">${G.statA?G.statA(u):ut.atk}/${G.statD?G.statD(u):ut.def} dice · HP ${u.hp}/${G.maxHp(u)}</div></div>${cargo.length ? `<div class="cucargo"><span class="sub">Aboard:</span><div class="cugrid">${cuGroups(cargo).map((a) => cuCard(a, false)).join('')}</div></div>` : ''}</div>`; }).join('') || '<p class="sub">No ships you can see.</p>';
   cuOpen(h, () => closeupUI(hk));
 }
 let MOVED = {};
@@ -9126,7 +9127,7 @@ BUILTIN_ART.h_anakin=BUILTIN_ART.h_vader||BUILTIN_ART.vader;
 // whole war: one plain instruction at a time, a "Show me" glow on the thing to tap, first-time tips, and a short
 // briefing each time something new unlocks. State lives in S.beg = { seen: {}, min: false, l0: log index }.
 
-var SCRWD_BUILD = 'v194f · 27 Dec 2026';
+var SCRWD_BUILD = 'v194g · 27 Dec 2026';
 var COACH = { marked: null, show: false, tip: null, lastKey: '', l0: 0 };
 
 function begStart(side) { // called from the title screen
@@ -10662,14 +10663,12 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
     t47: { name: 'STAP', ico: 'STAP', art: 'stap', text: 'Single Trooper Aerial Platform: a fast droid scout.' },
     atrt: { name: 'Dwarf Spider Droid', ico: 'DSD', art: 'dwarfspider', text: 'Commerce Guild walker with a heavy blaster.' },
     aa5: { name: 'AAT', ico: 'AAT', art: 'aat', text: 'Armored Assault Tank of the Trade Federation.' },
-    z95: { name: 'Vulture Droid', ico: 'VUL', art: 'vulture', text: 'Variable-geometry droid starfighter, launched in swarms.' },
     xwing: { name: 'Nantex-class Starfighter', ico: 'NTX', art: 'geoftr', text: 'Geonosian fighter, nimble and precise.' },
     awing: { name: 'Droid Tri-fighter', ico: 'TRI', art: 'trifighter', text: 'Fast, deadly droid fighter built to hunt clone pilots.' },
     ywing: { name: 'Hyena Bomber', ico: 'HYE', art: 'hyena', text: 'Droid bomber.' },
     bwing: { name: 'Belbullab-22 Heavy Starfighter', ico: 'B22', text: 'Heavy fighter of the kind General Grievous flew.' },
     uwing: { name: 'Sheathipede Shuttle', ico: 'SHE', text: 'Separatist troop shuttle.' },
     gr75: { name: 'C-9979 Landing Craft', ico: 'C99', text: 'Trade Federation lander: brings droid armies down to the surface.' },
-    cr90: { name: 'Hardcell Transport', ico: 'HC', text: 'Techno Union transport.' },
     hammer: { name: 'Munificent-class Frigate', ico: 'MUN', text: 'Banking Clan frigate with a heavy prow cannon.' },
     neb: { name: 'Recusant-class Light Destroyer', ico: 'REC', text: 'Commerce Guild destroyer.' },
     mc80: { name: 'Providence-class Destroyer', ico: 'PRV', text: 'Separatist carrier-destroyer, the class of Grievous’s Invisible Hand.' },
@@ -10930,6 +10929,39 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
       h += section('Hunt for the Sith Lord', `<p class="sub">Evidence <b>${G.palProof(S)}/${G.PAL_PROOF}</b>. Jedi on Coruscant can investigate (1 AP). Mace, Yoda and Quinlan find twice as much.</p>${js.map((u) => button('Investigate: ' + G.dname(u), () => G.palInvestigate(S, f, u.id), op && u.ap > 0 && u.invRound !== S.round)).join(' ')} ${button('Confront the Chancellor', () => G.palConfront(S, f), op && G.palProof(S) >= G.PAL_PROOF && js.length > 0)}`); }
     else if (f === 'R') { h += section('Darth Sidious', `${img('h_cw_sidious')}<p class="sub">Only you see this. Suspicion <b>${p.susp}</b> · Jedi evidence ${G.palProof(S)}/${G.PAL_PROOF} · Palpatine’s Authority ${p.auth}/${G.PAL_REVEAL} needed for Order 66. One order a round.</p>${button('Leak battle plans (+1)', () => G.palOrder(S, f, 'leak'), op && p.order !== S.round)} ${button('Divert the fleet (+2)', () => G.palOrder(S, f, 'divert'), op && p.order !== S.round)} ${button('False lead for a Jedi (+2)', () => G.palOrder(S, f, 'lure'), op && p.order !== S.round)} ${button('Execute Order 66', () => G.palReveal(S, f), op && p.auth >= G.PAL_REVEAL)}`); }
     return h; };
+}
+// D194g: Clone Wars fixes. Starting worlds (Republic: Coruscant, Naboo, Kamino, Kuat; Separatists: Geonosis, Umbara, Skako Minor,
+// Colla), droid pictures for Separatist units and their classes, no Civil War pictures on Republic units, a shield-trooper class,
+// Geonosian warriors at Geonosis, and unit cards that show a clone's real dice.
+{
+  const cw = (S) => S && S.era === 'cw';
+  const START = { E: ['coruscant', 'naboo', 'kamino', 'kuat'], R: ['geonosis', 'umbara', 'skako', 'colla'] };
+  const inf = { E: 'storm', R: 'trooper' }, veh = { E: 'atst', R: 'aa5' };
+  const su = G.setup; G.setup = function (S) { const r = su.apply(this, arguments); if (!cw(S)) return r;
+    for (const f of ['E', 'R']) for (const pid of START[f]) { const P = S.planets[pid]; if (!P || P.dead) continue; const fresh = !P.regions.some((rg) => rg.owner === f);
+      S.units = S.units.filter((u) => !(u.fac === 'G' && ((u.at.k === 'reg' && u.at.p === pid) || u.localPlanet === pid)));
+      P.regions.forEach((rg, i) => { rg.owner = f; if (fresh) { G.spawn(S, inf[f], f, { k: 'reg', p: pid, ri: i }); G.spawn(S, inf[f], f, { k: 'reg', p: pid, ri: i }); } }); if (fresh) { P.regions[0].base = true; G.spawn(S, veh[f], f, { k: 'reg', p: pid, ri: 0 }); } }
+    for (const [pid, ri, k] of [['geonosis', 1, 'df'], ['geonosis', 2, 'vf'], ['skako', 1, 'df'], ['skako', 2, 'vf'], ['colla', 1, 'df'], ['umbara', 2, 'vf'], ['kuat', 1, 'vf'], ['kamino', 1, 'df']]) { const rg = S.planets[pid] && S.planets[pid].regions[ri]; if (rg && !rg.slot) rg.slot = k; }
+    for (const pj of ['foundry', 'technounion', 'umbaran', 'nest', 'coreships', 'collections', 'defoliator']) { try { S.fac.R.research[pj] = G.projCost('R', pj); } catch (e) {} }
+    S.fac.R.startPlanets = START.R.slice(); S.log = S.log.filter((x) => !/^Clone Wars, late in the war/.test(x.m));
+    G.log(S, 'Clone Wars, late in the war: the Republic holds Coruscant, Naboo, Kamino and Kuat; the Separatists hold Geonosis, Umbara, Skako Minor and Colla.');
+    return r; };
+  // the shield trooper joins the class cards in the Clone Wars
+  CLASS.shield = { name: 'Shield Trooper', n: 0, squads: 1, text: 'Carries a portable blast shield: +1 defence die.' };
+  const ic = G.initClass; G.initClass = function (S) { CLASS.shield.n = cw(S) ? 3 : 0; return ic.apply(this, arguments); };
+  const cb = G.cwBonus; G.cwBonus = (S, u, mode, units) => (cb ? cb(S, u, mode, units) : 0) + (cw(S) && u.cc === 'shield' && mode === 'def' ? 1 : 0);
+  if (G.CC_UNIT) G.CC_UNIT.shield = 'Shield Trooper';
+  // what a clone really rolls, for the unit cards
+  G.statA = (u) => { const ut = UT[u.t]; return ut.atk + (u.cc === 'heavy' ? 1 : 0); };
+  G.statD = (u) => { const ut = UT[u.t]; return ut.def + (u.cc === 'eweb' ? 1 : 0) + (u.cc === 'shield' ? 1 : 0) + (u.bat === 'doom' ? 1 : 0); };
+  // pictures
+  const DROID_CC = { rocket: 'b1rocket', heavy: 'b1heavy', cmdr: 'b1commander', sniper: 'bxsniper', tech: 'b1security', eweb: 'b1heavy', jet: 'b2rp', flame: 'b1heavy', medic: 'b1security', ion: 'b1rocket', mortar: 'b1rocket', shield: 'bxshield' };
+  G.cwDroidArt = (u) => u.t === 'trooper' ? (DROID_CC[u.jp ? 'jet' : u.cc] || 'b1') : null;
+  if (G.CW_SKIN) { Object.assign(G.CW_SKIN.gr75, { art: 'c9979' }); Object.assign(G.CW_SKIN.hammer, { art: 'munificent' }); Object.assign(G.CW_SKIN.neb, { art: 'recusant' }); Object.assign(G.CW_SKIN.mc80, { art: 'providence' });
+    for (const k of ['tie', 'tiei', 'tieb', 'gozanti', 'zeta', 'raider', 'arq', 'isd', 'envoy', 'diplomat', 'bwing', 'uwing']) if (G.CW_SKIN[k] && !G.CW_SKIN[k].art) G.CW_SKIN[k].art = '__none'; }
+  // Geonosian warriors muster at Geonosis for whoever holds it
+  if (UT.geonosian) UT.geonosian.cwN = { fac: 'N', planet: 'geonosis', at: 'base', pp: 2, res: { ra: 1 } };
+  const ae = G.applyEra; G.applyEra = (era) => { ae(era); const g = UT.geonosian; if (!g) return; if (!g._orig) g._orig = { fac: g.fac, planet: g.planet, at: g.at, pp: g.pp, res: g.res }; Object.assign(g, era === 'cw' ? g.cwN : g._orig); };
 }
 boot();
 }

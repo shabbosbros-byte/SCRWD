@@ -9126,7 +9126,7 @@ BUILTIN_ART.h_anakin=BUILTIN_ART.h_vader||BUILTIN_ART.vader;
 // whole war: one plain instruction at a time, a "Show me" glow on the thing to tap, first-time tips, and a short
 // briefing each time something new unlocks. State lives in S.beg = { seen: {}, min: false, l0: log index }.
 
-var SCRWD_BUILD = 'v194e · 27 Dec 2026';
+var SCRWD_BUILD = 'v194f · 27 Dec 2026';
 var COACH = { marked: null, show: false, tip: null, lastKey: '', l0: 0 };
 
 function begStart(side) { // called from the title screen
@@ -10735,6 +10735,15 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
   const J = (fac, name, hp, dice, cost, text, o) => ({ fac: 'X', cwfac: fac, name, hp, dice, cost, col: 'x', jedi: true, era: 'cw', text, ...o });
   const more = {
     cw_rex: { fac: 'X', cwfac: 'E', name: 'Captain Rex', hp: 3, dice: 3, cost: 3, col: 'r', era: 'cw', text: 'Captain of the 501st Legion, with twin DC-17 pistols. Leads the 501st like a commander: shinies who fight beside him and survive join it.' },
+    cw_savage: J('R', 'Savage Opress', 4, 4, 5, 'Dathomirian Nightbrother, briefly Dooku’s apprentice, with a double-bladed saber.'),
+    cw_kalani: { fac: 'X', cwfac: 'R', name: 'General Kalani', hp: 3, dice: 2, cost: 4, col: 'r', era: 'cw', text: 'Super tactical droid who commanded the droid army on Onderon.' },
+    cw_kraken: { fac: 'X', cwfac: 'R', name: 'Kraken', hp: 3, dice: 2, cost: 4, col: 'r', era: 'cw', text: 'Super tactical droid who led the Separatist assault on Anaxes.' },
+    cw_tx20: { fac: 'X', cwfac: 'R', name: 'TX-20', hp: 2, dice: 2, cost: 3, col: 'r', era: 'cw', text: 'Tactical droid who held the Twi’lek world of Ryloth for Wat Tambor.' },
+    cw_tuuk: { fac: 'X', cwfac: 'R', name: 'Mar Tuuk', hp: 2, dice: 2, cost: 3, col: 'r', era: 'cw', text: 'Neimoidian captain of the Ryloth blockade.' },
+    cw_tamson: { fac: 'X', cwfac: 'R', name: 'Riff Tamson', hp: 3, dice: 3, cost: 4, col: 'r', era: 'cw', text: 'Karkarodon warlord who led the Separatist invasion of Mon Cala.' },
+    cw_durd: { fac: 'X', cwfac: 'R', name: 'Lok Durd', hp: 2, dice: 1, cost: 3, col: 'w', era: 'cw', text: 'Neimoidian general and weapons maker behind the defoliator.' },
+    cw_sobeck: { fac: 'X', cwfac: 'R', name: 'Osi Sobeck', hp: 2, dice: 1, cost: 3, col: 'w', era: 'cw', text: 'Phindian warden of the Citadel prison on Lola Sayu.' },
+    cw_sanhill: { fac: 'X', cwfac: 'R', name: 'San Hill', hp: 2, dice: 1, cost: 3, col: 'w', era: 'cw', text: 'Chairman of the InterGalactic Banking Clan.' },
     cw_imagundi: J('E', 'Ima-Gun Di', 2, 3, 3, 'Jedi Master who held Ryloth with Captain Keeli’s Outer Rim garrison.'),
     cw_tapal: J('E', 'Jaro Tapal', 2, 3, 3, 'Jedi Master and General of the 13th “Iron” Battalion, Cal Kestis’s master.'),
     cw_tiplar: J('E', 'Tiplar & Tiplee', 3, 3, 4, 'Twin Mikkian Jedi Masters who led Commander Doom’s unit at Ringo Vinda.'),

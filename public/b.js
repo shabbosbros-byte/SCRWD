@@ -6037,6 +6037,7 @@ const artOf0 = (k) => k==='hs_kreel'?artOf('sentinel'):(['jawacrew','sandcrawler
 // Cosmetic pose variants are stable per unit ID; they never consume game RNG.
 const TC_DEATHWATCH_ART = ['deathwatch','deathwatch_flying','deathwatch_cape','deathwatch_sniper','deathwatch_slide'];
 const artKey = (u) => {
+  if (typeof S !== 'undefined' && S && S.era === 'cw' && u.cmdr && artOf('cmd_' + u.cmdr)) return 'cmd_' + u.cmdr;
   if (typeof S !== 'undefined' && S && S.era === 'cw' && (u.t === 'storm' || u.t === 'cw_cmdr')) { const b = u.bat || 'std', c = u.jp ? 'jet' : (u.cc || 'standard'); for (const k of ['cl_' + b + '_' + c, 'cl_' + b + '_standard', 'cl_std_' + c, 'cl_std_standard']) if (artOf(k)) return k; }
   if (u.t === 'hs_cassianuwing' && artOf('uwing')) return 'uwing'; if (u.t === 'hs_kallusshuttle' && artOf('gozanti')) return 'gozanti';
   if (u.t === 'hs_chimaera' && !(typeof S !== 'undefined' && S && S.thrawnBack) && artOf('hs_chimaera_rebels')) return 'hs_chimaera_rebels';
@@ -9124,7 +9125,7 @@ BUILTIN_ART.h_anakin=BUILTIN_ART.h_vader||BUILTIN_ART.vader;
 // whole war: one plain instruction at a time, a "Show me" glow on the thing to tap, first-time tips, and a short
 // briefing each time something new unlocks. State lives in S.beg = { seen: {}, min: false, l0: log index }.
 
-var SCRWD_BUILD = 'v194b · 27 Dec 2026';
+var SCRWD_BUILD = 'v194c · 27 Dec 2026';
 var COACH = { marked: null, show: false, tip: null, lastKey: '', l0: 0 };
 
 function begStart(side) { // called from the title screen
@@ -10732,6 +10733,7 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
 {
   const J = (fac, name, hp, dice, cost, text, o) => ({ fac: 'X', cwfac: fac, name, hp, dice, cost, col: 'x', jedi: true, era: 'cw', text, ...o });
   const more = {
+    cw_rex: { fac: 'X', cwfac: 'E', name: 'Captain Rex', hp: 3, dice: 3, cost: 3, col: 'r', era: 'cw', text: 'Captain of the 501st Legion, with twin DC-17 pistols. Leads the 501st like a commander: shinies who fight beside him and survive join it.' },
     cw_imagundi: J('E', 'Ima-Gun Di', 2, 3, 3, 'Jedi Master who held Ryloth with Captain Keeli’s Outer Rim garrison.'),
     cw_tapal: J('E', 'Jaro Tapal', 2, 3, 3, 'Jedi Master and General of the 13th “Iron” Battalion, Cal Kestis’s master.'),
     cw_tiplar: J('E', 'Tiplar & Tiplee', 3, 3, 4, 'Twin Mikkian Jedi Masters who led Commander Doom’s unit at Ringo Vinda.'),
@@ -10744,7 +10746,7 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
   // Padawans lead battalions as commanders rather than coming out of the hero deck
   for (const id of ['cw_ahsoka', 'cw_barriss', 'cw_caleb']) if (HEROES[id]) HEROES[id].cmdOnly = true;
   const BAT = {
-    '501': { name: '501st Legion', jedi: 'cw_anakin', cmd: [['rex', 'Captain Rex'], ['ahsoka', 'Ahsoka Tano', 1]], perk: '+1 attack die when attacking.' },
+    '501': { name: '501st Legion', jedi: 'cw_anakin', cmd: [['ahsoka', 'Ahsoka Tano', 1]], perk: '+1 attack die when attacking.' },
     '212': { name: '212th Attack Battalion', jedi: 'cw_obiwan', cmd: [['cody', 'Commander Cody']], perk: '+1 attack die against a region with an enemy Base or defence (siege breakers of Utapau).' },
     '104': { name: '104th “Wolfpack” Battalion', jedi: 'cw_plo', cmd: [['wolffe', 'Commander Wolffe']], perk: '+1 attack die when your side outnumbers the enemy (they hunt as a pack).' },
     '21': { name: '21st Nova Corps (Galactic Marines)', jedi: 'cw_kimundi', cmd: [['bacara', 'Commander Bacara']], perk: '+1 attack die when the enemy fields walkers or vehicles.' },
@@ -10756,16 +10758,16 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
     '13': { name: '13th “Iron” Battalion', jedi: 'cw_tapal', cmd: [['iron', 'Clone Commander (13th)'], ['cal', 'Cal Kestis', 1]], perk: '+1 defence die when outnumbered (Iron).' },
     scuba: { name: 'Monnk’s SCUBA company', jedi: 'cw_kit', cmd: [['monnk', 'Commander Monnk']], perk: '+1 attack and +1 defence die on ocean worlds (Mon Cala, Kamino).' },
     grey: { name: 'Grey’s battalion', jedi: 'cw_depa', cmd: [['grey', 'Commander Grey'], ['caleb', 'Caleb Dume', 1]], perk: '+1 defence die while a Jedi fights beside them.' },
-    kamino: { name: 'Kamino garrison', jedi: 'cw_shaak', cmd: [['colt', 'ARC Trooper Colt']], perk: '+1 defence die on Kamino and on worlds you fully hold.' },
+    kamino: { name: 'Rancor Battalion', jedi: 'cw_shaak', cmd: [['colt', 'ARC Commander Colt'], ['blitz', 'ARC Commander Blitz'], ['havoc', 'ARC Commander Havoc'], ['hammer', 'ARC Commander Hammer'], ['cresh', 'ARC Trooper Cresh']], perk: '+1 defence die on Kamino and on worlds you fully hold.' },
     keeli: { name: 'Outer Rim garrison', jedi: 'cw_imagundi', cmd: [['keeli', 'Captain Keeli']], perk: '+1 defence die when defending (the last stand on Ryloth).' },
   };
-  G.CW_BAT = BAT; const SHORT = { '501': '501st', '212': '212th', '104': '104th', '21': '21st', '327': '327th', '41': '41st', '91': '91st', '187': '187th', doom: 'Doom’s', '13': '13th', scuba: 'SCUBA', grey: 'Grey’s', kamino: 'Kamino', keeli: 'Outer Rim' };
+  G.CW_BAT = BAT; const SHORT = { '501': '501st', '212': '212th', '104': '104th', '21': '21st', '327': '327th', '41': '41st', '91': '91st', '187': '187th', doom: 'Doom’s', '13': '13th', scuba: 'SCUBA', grey: 'Grey’s', kamino: 'Rancor', keeli: 'Outer Rim' };
   const JUNGLE = ['felucia', 'umbara', 'naboo', 'janix'], OCEAN = ['moncala', 'kamino'];
   UT.cw_cmdr = { name: 'Clone Commander', fac: 'X', cwfac: 'E', layer: 'g', cls: 'inf', hp: 2, atk: 2, def: 2, col: 'w', pp: 4, res: { ra: 1, te: 1 }, at: 'base', size: 1, limit: 16, ico: 'CC', era: 'cw', text: 'You get one commander at random from the battalions of the Jedi generals you have in play, and unlock that battalion. A shiny who fights beside him and survives joins it.' };
   UT.cw_padawan = { name: 'Padawan Commander', fac: 'X', cwfac: 'E', layer: 'g', cls: 'inf', jedi: true, saber: true, hp: 2, atk: 2, def: 2, col: 'r', pp: 4, res: {}, at: 'none', size: 1, limit: 4, ico: 'PDW', era: 'cw', text: 'A Jedi Padawan who commands a battalion beside her or his master.' };
   const cw = (S) => S && S.era === 'cw';
   const isShiny = (u) => u.t === 'storm' && !u.bat && !u.cmdr && u.hp > 0;
-  const isCmd = (u) => (u.t === 'cw_cmdr' || u.t === 'cw_padawan') && u.bat && u.hp > 0;
+  const isCmd = (u) => { if (u && u.hp > 0 && G.heroOf(u) === 'cw_rex') { u.bat = '501'; return true; } return (u.t === 'cw_cmdr' || u.t === 'cw_padawan') && u.bat && u.hp > 0; };
   G.cmdCandidates = (S, f) => { const have = new Set([...S.units.filter((u) => u.fac === f && u.cmdr).map((u) => u.cmdr), ...((S.cwUsed || {})[f] || [])]); const out = [];
     for (const [b, B] of Object.entries(BAT)) { if (!S.units.some((u) => u.fac === f && u.hp > 0 && G.heroOf(u) === B.jedi)) continue; for (const [k, n, pad] of B.cmd) if (!have.has(k)) out.push({ b, k, n, pad: !!pad }); } return out; };
   const bu = G.buildUnit; G.buildUnit = function (S, fac, t) { if (t === 'cw_cmdr' && cw(S) && !G.cmdCandidates(S, fac).length) return 'Recruit a Jedi general first: every commander you could get is already in play'; const u = bu.apply(this, arguments);

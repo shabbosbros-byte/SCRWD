@@ -9125,7 +9125,7 @@ BUILTIN_ART.h_anakin=BUILTIN_ART.h_vader||BUILTIN_ART.vader;
 // whole war: one plain instruction at a time, a "Show me" glow on the thing to tap, first-time tips, and a short
 // briefing each time something new unlocks. State lives in S.beg = { seen: {}, min: false, l0: log index }.
 
-var SCRWD_BUILD = 'v194c · 27 Dec 2026';
+var SCRWD_BUILD = 'v194d · 27 Dec 2026';
 var COACH = { marked: null, show: false, tip: null, lastKey: '', l0: 0 };
 
 function begStart(side) { // called from the title screen
@@ -10758,7 +10758,7 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
     '13': { name: '13th “Iron” Battalion', jedi: 'cw_tapal', cmd: [['iron', 'Clone Commander (13th)'], ['cal', 'Cal Kestis', 1]], perk: '+1 defence die when outnumbered (Iron).' },
     scuba: { name: 'Monnk’s SCUBA company', jedi: 'cw_kit', cmd: [['monnk', 'Commander Monnk']], perk: '+1 attack and +1 defence die on ocean worlds (Mon Cala, Kamino).' },
     grey: { name: 'Grey’s battalion', jedi: 'cw_depa', cmd: [['grey', 'Commander Grey'], ['caleb', 'Caleb Dume', 1]], perk: '+1 defence die while a Jedi fights beside them.' },
-    kamino: { name: 'Rancor Battalion', jedi: 'cw_shaak', cmd: [['colt', 'ARC Commander Colt'], ['blitz', 'ARC Commander Blitz'], ['havoc', 'ARC Commander Havoc'], ['hammer', 'ARC Commander Hammer'], ['cresh', 'ARC Trooper Cresh']], perk: '+1 defence die on Kamino and on worlds you fully hold.' },
+    kamino: { name: 'Rancor Battalion', jedi: 'cw_shaak', cmd: [['colt', 'ARC Commander Colt'], ['blitz', 'ARC Commander Blitz'], ['havoc', 'ARC Commander Havoc'], ['hammer', 'ARC Commander Hammer'], ['cresh', 'Commander Cresh']], perk: '+1 defence die on Kamino and on worlds you fully hold.' },
     keeli: { name: 'Outer Rim garrison', jedi: 'cw_imagundi', cmd: [['keeli', 'Captain Keeli']], perk: '+1 defence die when defending (the last stand on Ryloth).' },
   };
   G.CW_BAT = BAT; const SHORT = { '501': '501st', '212': '212th', '104': '104th', '21': '21st', '327': '327th', '41': '41st', '91': '91st', '187': '187th', doom: 'Doom’s', '13': '13th', scuba: 'SCUBA', grey: 'Grey’s', kamino: 'Rancor', keeli: 'Outer Rim' };

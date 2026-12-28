@@ -9127,7 +9127,7 @@ BUILTIN_ART.h_anakin=BUILTIN_ART.h_vader||BUILTIN_ART.vader;
 // whole war: one plain instruction at a time, a "Show me" glow on the thing to tap, first-time tips, and a short
 // briefing each time something new unlocks. State lives in S.beg = { seen: {}, min: false, l0: log index }.
 
-var SCRWD_BUILD = 'v194g · 27 Dec 2026';
+var SCRWD_BUILD = 'v194h · 27 Dec 2026';
 var COACH = { marked: null, show: false, tip: null, lastKey: '', l0: 0 };
 
 function begStart(side) { // called from the title screen
@@ -10651,7 +10651,7 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
     tiei: { name: 'ARC-170 Starfighter', ico: 'ARC', text: 'Heavy clone starfighter with a three-man crew.' },
     tieb: { name: 'BTL-B Y-wing', ico: 'Y', text: 'Clone bomber, built for runs on capital ships.' },
     gozanti: { name: 'LAAT/c Carrier', ico: 'LAAT/c', text: 'Carries walkers and tanks down to the surface.' },
-    lambda: { name: 'LAAT/i Gunship', ico: 'LAAT', art: 'cw_laat', text: 'The clone army’s gunship: drops troops straight into battle.' },
+    lambda: { name: 'LAAT/i Gunship', ico: 'LAAT', art: 'cw_laat', gunship: true, hp: 4, atk: 3, def: 2, text: 'The clone army’s gunship and transport in one: carries clones, sets down in a region with them, and fights on the ground with its laser turrets and missiles. It can lift off again.' },
     zeta: { name: 'Acclamator Assault Ship', ico: 'ACC', text: 'Carries a whole clone force from Kamino to the front.' },
     raider: { name: 'Pelta-class Frigate', ico: 'PEL', text: 'Republic escort and medical frigate.' },
     arq: { name: 'Arquitens Light Cruiser', ico: 'ARQ', text: 'Republic light cruiser.' },
@@ -10702,7 +10702,7 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
   window.CW_ARTMAP = {}; const ART_ON = {};
   G.CW_SKIN = CW_SKIN; G.ERA = 'gcw'; const orig = {}; const facN0 = { ...FACN };
   G.applyEra = (era) => { era = era === 'cw' ? 'cw' : 'gcw'; if (G.ERA === era) return; G.ERA = era;
-    for (const k of Object.keys(UT)) { const u = UT[k]; if (!orig[k]) orig[k] = { fac: u.fac, name: u.name, ico: u.ico, text: u.text }; Object.assign(u, orig[k]); }
+    for (const k of Object.keys(UT)) { const u = UT[k]; if (!orig[k]) orig[k] = { ...u }; for (const q of Object.keys(u)) if (!(q in orig[k])) delete u[q]; Object.assign(u, orig[k]); }
     for (const k of Object.keys(HEROES)) { if (!orig['H:' + k]) orig['H:' + k] = { fac: HEROES[k].fac }; HEROES[k].fac = orig['H:' + k].fac; }
     for (const k of Object.keys(window.CW_ARTMAP)) delete window.CW_ARTMAP[k]; Object.assign(FACN, facN0);
     if (era === 'cw') { FACN.E = 'Republic'; FACN.R = 'Separatists';

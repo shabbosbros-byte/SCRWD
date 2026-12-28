@@ -9127,7 +9127,7 @@ BUILTIN_ART.h_anakin=BUILTIN_ART.h_vader||BUILTIN_ART.vader;
 // whole war: one plain instruction at a time, a "Show me" glow on the thing to tap, first-time tips, and a short
 // briefing each time something new unlocks. State lives in S.beg = { seen: {}, min: false, l0: log index }.
 
-var SCRWD_BUILD = 'v194k · 27 Dec 2026';
+var SCRWD_BUILD = 'v194l · 27 Dec 2026';
 var COACH = { marked: null, show: false, tip: null, lastKey: '', l0: 0 };
 
 function begStart(side) { // called from the title screen
@@ -10943,7 +10943,10 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
       P.regions.forEach((rg, i) => { rg.owner = f; if (fresh) { G.spawn(S, inf[f], f, { k: 'reg', p: pid, ri: i }); G.spawn(S, inf[f], f, { k: 'reg', p: pid, ri: i }); } }); if (fresh) { P.regions[0].base = true; G.spawn(S, veh[f], f, { k: 'reg', p: pid, ri: 0 }); } }
     for (const [pid, ri, k] of [['geonosis', 1, 'df'], ['geonosis', 2, 'vf'], ['skako', 1, 'df'], ['skako', 2, 'vf'], ['colla', 1, 'df'], ['umbara', 2, 'vf'], ['kuat', 1, 'vf'], ['kamino', 1, 'df']]) { const rg = S.planets[pid] && S.planets[pid].regions[ri]; if (rg && !rg.slot) rg.slot = k; }
     for (const pj of ['foundry', 'technounion', 'umbaran', 'nest', 'coreships', 'collections', 'defoliator']) { try { S.fac.R.research[pj] = G.projCost('R', pj); } catch (e) {} }
-    for (const [f, pids] of [['R', ['geonosis', 'colla', 'umbara', 'skako']], ['E', ['kuat', 'kamino', 'coruscant']]]) for (const pid of pids) { if (!S.planets[pid] || Object.values(S.yards || {}).some((y) => y.pid === pid)) continue; const hk = G.orbit(S, pid).find((h) => !S.yards[h] && S.hexes[h] && !S.hexes[h].haz && !S.units.some((u) => u.at.k === 'hex' && u.at.h === h && u.fac !== f)); if (hk) G.spawnYard(S, f, pid, hk, 0); }
+    { const YARDS = { E: ['kuat', 'kamino'], R: ['geonosis', 'skako'] };
+      for (const [hk, y] of Object.entries(S.yards || {})) if (!(YARDS[y.fac] || []).includes(y.pid)) { S.units = S.units.filter((u) => u.id !== y.uid); delete S.yards[hk]; }
+      for (const [f, pids] of Object.entries(YARDS)) for (const pid of pids) { if (!S.planets[pid] || Object.values(S.yards).some((y) => y.pid === pid)) continue; const orb = G.orbit(S, pid).filter((h) => !S.yards[h] && S.hexes[h]);
+        const hk = orb.find((h) => !S.hexes[h].haz && !S.units.some((u) => u.at.k === 'hex' && u.at.h === h && u.fac !== f)) || orb.find((h) => !S.units.some((u) => u.at.k === 'hex' && u.at.h === h && u.fac !== f)) || orb[0]; if (hk) G.spawnYard(S, f, pid, hk, 0); } }
     S.fac.R.startPlanets = START.R.slice(); S.log = S.log.filter((x) => !/^Clone Wars, late in the war/.test(x.m));
     G.log(S, 'Clone Wars, late in the war: the Republic holds Coruscant, Naboo, Kamino and Kuat; the Separatists hold Geonosis, Umbara, Skako Minor and Colla.');
     return r; };

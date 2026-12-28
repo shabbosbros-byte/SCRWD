@@ -655,7 +655,7 @@ G.strength = function (S, ids, mode) {
 };
 G.pickDice = function (S, units, mode, cap, foeArmored, tagged=false) {
   const src = []; const push=(c,u)=>src.push(tagged?{c,droid:G.advisorSep(u)}:c); const color=x=>tagged?x.c:x;
-  for (const u of units) { const ut = UT[u.t]; if (ut.pilotOnly && !G.cargoOf(S, u.id).some((x) => G.heroOf(x) === ut.hship)) continue; if (ut.hero || u.boarded || u.ionSkip || u.jawaCaptured!=null || (u.grounded && (!ut.gunship || u.ion === S.round))) continue; if (mode === 'atk' && u.rep) { for (let i = 0; i < 5; i++) push('w',u); continue; } if(u.t==='bxsniper'&&u.sniperRolling){if(mode==='def')push('w',u);continue;} const col0 = u.grounded && ut.walkMode ? 'r' : ut.col; const n = (mode === 'atk' ? ut.atk + (u.domination&&u.dominationRound===S.round?1:0) + (u.cc === 'heavy' ? 1 : 0) : ut.def + (u.cc === 'eweb' ? 1 : 0)) + (mode === 'atk' && u.up === 'advtarget' ? 1 : 0) + (G.on(S, 'ranks') && (u.rank || 0) >= (mode === 'atk' ? 2 : 1) && (mode === 'atk' ? ut.atk : ut.def) > 0 ? 1 : 0); for (let i = 0; i < n; i++) push(col0,u);  if (mode === 'atk' && ut.rage && u.hp <= 2) { (push('r',u),push('r',u)); } }
+  for (const u of units) { const ut = UT[u.t]; if (ut.pilotOnly && !G.cargoOf(S, u.id).some((x) => G.heroOf(x) === ut.hship)) continue; if (ut.hero || u.boarded || u.ionSkip || u.jawaCaptured!=null || (u.grounded && (!ut.gunship || u.ion === S.round))) continue; if (mode === 'atk' && u.rep) { for (let i = 0; i < 5; i++) push('w',u); continue; } if(u.t==='bxsniper'&&u.sniperRolling){if(mode==='def')push('w',u);continue;} const col0 = u.grounded && ut.walkMode ? 'r' : ut.col; const n = (mode === 'atk' ? ut.atk + (u.domination&&u.dominationRound===S.round?1:0) + (u.cc === 'heavy' ? 1 : 0) : ut.def + (u.cc === 'eweb' ? 1 : 0)) + (mode === 'atk' && u.up === 'advtarget' ? 1 : 0) + (G.cwBonus ? G.cwBonus(S, u, mode, units) : 0) + (G.on(S, 'ranks') && (u.rank || 0) >= (mode === 'atk' ? 2 : 1) && (mode === 'atk' ? ut.atk : ut.def) > 0 ? 1 : 0); for (let i = 0; i < n; i++) push(col0,u);  if (mode === 'atk' && ut.rage && u.hp <= 2) { (push('r',u),push('r',u)); } }
   for (const u of units) if (u.t === 'hs_ghost' && u.hp > 0 && !u.boarded && !u.ionSkip && !u.grounded && !u.rep && G.cargoOf(S,u.id).some(x => x.t === 'phantom' && x.hp > 0 && !x.ionSkip && !x.boarded)) push('w',u);
   src.sort((a,b)=> (color(a)===color(b)?0:(color(a)==='r')===!!foeArmored||color(a)==='r'?-1:1));
   return src.slice(0, cap);
@@ -6037,6 +6037,7 @@ const artOf0 = (k) => k==='hs_kreel'?artOf('sentinel'):(['jawacrew','sandcrawler
 // Cosmetic pose variants are stable per unit ID; they never consume game RNG.
 const TC_DEATHWATCH_ART = ['deathwatch','deathwatch_flying','deathwatch_cape','deathwatch_sniper','deathwatch_slide'];
 const artKey = (u) => {
+  if (typeof S !== 'undefined' && S && S.era === 'cw' && (u.t === 'storm' || u.t === 'cw_cmdr')) { const b = u.bat || 'std', c = u.jp ? 'jet' : (u.cc || 'standard'); for (const k of ['cl_' + b + '_' + c, 'cl_' + b + '_standard', 'cl_std_' + c, 'cl_std_standard']) if (artOf(k)) return k; }
   if (u.t === 'hs_cassianuwing' && artOf('uwing')) return 'uwing'; if (u.t === 'hs_kallusshuttle' && artOf('gozanti')) return 'gozanti';
   if (u.t === 'hs_chimaera' && !(typeof S !== 'undefined' && S && S.thrawnBack) && artOf('hs_chimaera_rebels')) return 'hs_chimaera_rebels';
   if (u.inq && artOf('inq_' + u.inq)) return 'inq_' + u.inq; // D192e named Inquisitors
@@ -9123,7 +9124,7 @@ BUILTIN_ART.h_anakin=BUILTIN_ART.h_vader||BUILTIN_ART.vader;
 // whole war: one plain instruction at a time, a "Show me" glow on the thing to tap, first-time tips, and a short
 // briefing each time something new unlocks. State lives in S.beg = { seen: {}, min: false, l0: log index }.
 
-var SCRWD_BUILD = 'v194a · 27 Dec 2026';
+var SCRWD_BUILD = 'v194b · 27 Dec 2026';
 var COACH = { marked: null, show: false, tip: null, lastKey: '', l0: 0 };
 
 function begStart(side) { // called from the title screen
@@ -10640,14 +10641,14 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
   const CW_SKIN = {
     // Republic (E)
     storm: { name: 'Clone Trooper', ico: 'CT', text: 'A shiny. Fight beside a clone commander and survive, and he joins that commander’s battalion.' },
-    atst: { name: 'AT-RT', ico: 'ATRT', text: 'All Terrain Recon Transport: a one-clone walker for scouting and skirmishes.' },
-    atat: { name: 'AT-TE', ico: 'ATTE', art: 'atte', text: 'All Terrain Tactical Enforcer: six legs, a mass-driver cannon, and room to carry clones into the fight.' },
-    tx225: { name: 'TX-130 Saber Tank', ico: 'TX130', text: 'Republic fighter tank with twin laser cannons.' },
+    atst: { name: 'AT-RT', ico: 'ATRT', art: 'cw_atrt', text: 'All Terrain Recon Transport: a one-clone walker for scouting and skirmishes.' },
+    atat: { name: 'AT-TE', ico: 'ATTE', art: 'cw_atte', text: 'All Terrain Tactical Enforcer: six legs, a mass-driver cannon, and room to carry clones into the fight.' },
+    tx225: { name: 'AT-AP', ico: 'ATAP', art: 'cw_atap', text: 'All Terrain Attack Pod: a three-legged walker with a heavy artillery cannon.' },
     tie: { name: 'V-wing Starfighter', ico: 'V', text: 'Alpha-3 Nimbus: the Republic’s fast late-war space-superiority fighter.' },
     tiei: { name: 'ARC-170 Starfighter', ico: 'ARC', text: 'Heavy clone starfighter with a three-man crew.' },
     tieb: { name: 'BTL-B Y-wing', ico: 'Y', text: 'Clone bomber, built for runs on capital ships.' },
     gozanti: { name: 'LAAT/c Carrier', ico: 'LAAT/c', text: 'Carries walkers and tanks down to the surface.' },
-    lambda: { name: 'LAAT/i Gunship', ico: 'LAAT', art: 'laat', text: 'The clone army’s gunship: drops troops straight into battle.' },
+    lambda: { name: 'LAAT/i Gunship', ico: 'LAAT', art: 'cw_laat', text: 'The clone army’s gunship: drops troops straight into battle.' },
     zeta: { name: 'Acclamator Assault Ship', ico: 'ACC', text: 'Carries a whole clone force from Kamino to the front.' },
     raider: { name: 'Pelta-class Frigate', ico: 'PEL', text: 'Republic escort and medical frigate.' },
     arq: { name: 'Arquitens Light Cruiser', ico: 'ARQ', text: 'Republic light cruiser.' },
@@ -10697,7 +10698,7 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
     cw_gunray: { fac: 'R', name: 'Nute Gunray', hp: 2, dice: 1, cost: 3, col: 'w', era: 'cw', text: 'Viceroy of the Trade Federation.' },
   };
   for (const [id, h] of Object.entries(CW_HEROES)) { HEROES[id] = { ...h, fac: 'X', cwfac: h.fac }; UT['h_' + id] = { name: h.name, fac: 'X', cwfac: h.fac, layer: 'g', cls: 'hero', hero: id, hp: h.hp, atk: h.dice, def: h.dice, col: h.col === 'x' ? 'r' : h.col, pp: Math.max(5, h.cost * 2), res: {}, at: 'none', size: 1, limit: 1, ico: '★', era: 'cw' }; }
-  window.CW_ARTMAP = {}; const ART_ON = { h_cw_anakin: 'h_anakin' };
+  window.CW_ARTMAP = {}; const ART_ON = {};
   G.CW_SKIN = CW_SKIN; G.ERA = 'gcw'; const orig = {}; const facN0 = { ...FACN };
   G.applyEra = (era) => { era = era === 'cw' ? 'cw' : 'gcw'; if (G.ERA === era) return; G.ERA = era;
     for (const k of Object.keys(UT)) { const u = UT[k]; if (!orig[k]) orig[k] = { fac: u.fac, name: u.name, ico: u.ico, text: u.text }; Object.assign(u, orig[k]); }
@@ -10713,7 +10714,7 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
   const rsc = G.rebelStartChoices; G.rebelStartChoices = function (S) { if (S && S.era === 'cw') return ['geonosis', 'skako', 'colla', 'umbara'].filter((p) => S.planets[p]); return rsc.apply(this, arguments); };
   const ih = G.initHeroes; G.initHeroes = function (S, spawn) { if (!S || S.era !== 'cw') return ih.apply(this, arguments); syncEra(S);
     S.heroDeck = { E: [], R: [] }; S.heroRow = { E: [], R: [] };
-    for (const f of ['E', 'R']) { S.heroDeck[f] = G.shuffle(S, Object.keys(HEROES).filter((id) => HEROES[id].era === 'cw' && HEROES[id].fac === f && !HEROES[id].start)); G.refillHeroes(S, f); }
+    for (const f of ['E', 'R']) { S.heroDeck[f] = G.shuffle(S, Object.keys(HEROES).filter((id) => HEROES[id].era === 'cw' && HEROES[id].fac === f && !HEROES[id].start && !HEROES[id].cmdOnly)); G.refillHeroes(S, f); }
     if (spawn) { G.spawn(S, 'h_cw_anakin', 'E', { k: 'reg', p: 'coruscant', ri: 0 }); G.spawn(S, 'h_cw_dooku', 'R', { k: 'reg', p: S.fac.R.startPlanets[0], ri: 0 }); } };
   const su = G.setup; G.setup = function (S, pick) { syncEra(S); const r = su.apply(this, arguments); if (S.era === 'cw') { const [p1, p2] = S.fac.R.startPlanets; S.log = S.log.filter((x) => !/^Setup: the Empire holds/.test(x.m)); try { if (G.scSetupMode) G.scSetupMode(S, 'off'); } catch (e) {} G.log(S, `Clone Wars, late in the war: the Republic holds Coruscant and Kuat; the Separatists hold ${S.planets[p1].name} and ${S.planets[p2].name}.`); } return r; };
   if (G.scSetupMode) { const sm = G.scSetupMode; G.scSetupMode = function (S, mode) { return sm.call(this, S, S && S.era === 'cw' ? 'off' : mode); }; }
@@ -10724,6 +10725,85 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
   const lg = G.log; G.log = function (S, m, ...a) { if (S && S.era === 'cw') m = G.cwWords(m); return lg.call(this, S, m, ...a); };
   if (typeof modal === 'function') { const m0 = modal; modal = function (h, ...a) { try { if (typeof S !== 'undefined' && S && S.era === 'cw' && typeof h === 'string') h = G.cwWords(h); } catch (e) {} return m0.call(this, h, ...a); }; }
   if (typeof render === 'function') { const r0 = render; render = function () { try { if (typeof S !== 'undefined' && S) syncEra(S); } catch (e) {} return r0.apply(this, arguments); }; }
+}
+// D194b: Clone Wars Jedi generals, clone commanders and battalions. Buy a Clone Commander and you get one at random from the
+// battalions of the Jedi you have in play. A shiny who fights beside a commander and survives joins that battalion: its armour,
+// +1 HP, +1 attack die beside its own commander, and the legion's own perk.
+{
+  const J = (fac, name, hp, dice, cost, text, o) => ({ fac: 'X', cwfac: fac, name, hp, dice, cost, col: 'x', jedi: true, era: 'cw', text, ...o });
+  const more = {
+    cw_imagundi: J('E', 'Ima-Gun Di', 2, 3, 3, 'Jedi Master who held Ryloth with Captain Keeli’s Outer Rim garrison.'),
+    cw_tapal: J('E', 'Jaro Tapal', 2, 3, 3, 'Jedi Master and General of the 13th “Iron” Battalion, Cal Kestis’s master.'),
+    cw_tiplar: J('E', 'Tiplar & Tiplee', 3, 3, 4, 'Twin Mikkian Jedi Masters who led Commander Doom’s unit at Ringo Vinda.'),
+    cw_quinlan: J('E', 'Quinlan Vos', 2, 3, 4, 'Jedi Master and spy who could read the memories in what he touched.'),
+    cw_saesee: J('E', 'Saesee Tiin', 2, 3, 4, 'Iktotchi Jedi Master of the Council and a gifted starfighter pilot.'),
+    cw_kkruhk: J('E', 'K’Kruhk', 3, 3, 3, 'Whiphid Jedi Master.'),
+    cw_vebb: J('E', 'Nahdar Vebb', 2, 3, 2, 'Mon Calamari Jedi Knight, Kit Fisto’s former Padawan.'),
+  };
+  for (const [id, h] of Object.entries(more)) { HEROES[id] = h; UT['h_' + id] = { name: h.name, fac: 'X', cwfac: h.cwfac, layer: 'g', cls: 'hero', hero: id, hp: h.hp, atk: h.dice, def: h.dice, col: 'r', pp: Math.max(5, h.cost * 2), res: {}, at: 'none', size: 1, limit: 1, ico: '★', era: 'cw' }; }
+  // Padawans lead battalions as commanders rather than coming out of the hero deck
+  for (const id of ['cw_ahsoka', 'cw_barriss', 'cw_caleb']) if (HEROES[id]) HEROES[id].cmdOnly = true;
+  const BAT = {
+    '501': { name: '501st Legion', jedi: 'cw_anakin', cmd: [['rex', 'Captain Rex'], ['ahsoka', 'Ahsoka Tano', 1]], perk: '+1 attack die when attacking.' },
+    '212': { name: '212th Attack Battalion', jedi: 'cw_obiwan', cmd: [['cody', 'Commander Cody']], perk: '+1 attack die against a region with an enemy Base or defence (siege breakers of Utapau).' },
+    '104': { name: '104th “Wolfpack” Battalion', jedi: 'cw_plo', cmd: [['wolffe', 'Commander Wolffe']], perk: '+1 attack die when your side outnumbers the enemy (they hunt as a pack).' },
+    '21': { name: '21st Nova Corps (Galactic Marines)', jedi: 'cw_kimundi', cmd: [['bacara', 'Commander Bacara']], perk: '+1 attack die when the enemy fields walkers or vehicles.' },
+    '327': { name: '327th Star Corps', jedi: 'cw_aayla', cmd: [['bly', 'Commander Bly']], perk: '+1 attack die on jungle and forest worlds (Felucia).' },
+    '41': { name: '41st Elite Corps', jedi: 'cw_luminara', cmd: [['gree', 'Commander Gree'], ['barriss', 'Barriss Offee', 1]], perk: '+1 defence die on jungle and forest worlds (Kashyyyk).' },
+    '91': { name: '91st Mobile Reconnaissance Corps', jedi: 'cw_stass', cmd: [['neyo', 'Commander Neyo']], perk: '+1 attack die on worlds you don’t fully hold (scouts ahead of the line).' },
+    '187': { name: '187th Legion', jedi: 'cw_mace', cmd: [['ponds', 'Commander Ponds']], perk: '+1 defence die on worlds where you have a Shipyard (Anaxes).' },
+    doom: { name: 'Doom’s unit', jedi: 'cw_tiplar', cmd: [['doom', 'Commander Doom']], perk: '+1 defence die (M3 Bulwark blast shields).' },
+    '13': { name: '13th “Iron” Battalion', jedi: 'cw_tapal', cmd: [['iron', 'Clone Commander (13th)'], ['cal', 'Cal Kestis', 1]], perk: '+1 defence die when outnumbered (Iron).' },
+    scuba: { name: 'Monnk’s SCUBA company', jedi: 'cw_kit', cmd: [['monnk', 'Commander Monnk']], perk: '+1 attack and +1 defence die on ocean worlds (Mon Cala, Kamino).' },
+    grey: { name: 'Grey’s battalion', jedi: 'cw_depa', cmd: [['grey', 'Commander Grey'], ['caleb', 'Caleb Dume', 1]], perk: '+1 defence die while a Jedi fights beside them.' },
+    kamino: { name: 'Kamino garrison', jedi: 'cw_shaak', cmd: [['colt', 'ARC Trooper Colt']], perk: '+1 defence die on Kamino and on worlds you fully hold.' },
+    keeli: { name: 'Outer Rim garrison', jedi: 'cw_imagundi', cmd: [['keeli', 'Captain Keeli']], perk: '+1 defence die when defending (the last stand on Ryloth).' },
+  };
+  G.CW_BAT = BAT; const SHORT = { '501': '501st', '212': '212th', '104': '104th', '21': '21st', '327': '327th', '41': '41st', '91': '91st', '187': '187th', doom: 'Doom’s', '13': '13th', scuba: 'SCUBA', grey: 'Grey’s', kamino: 'Kamino', keeli: 'Outer Rim' };
+  const JUNGLE = ['felucia', 'umbara', 'naboo', 'janix'], OCEAN = ['moncala', 'kamino'];
+  UT.cw_cmdr = { name: 'Clone Commander', fac: 'X', cwfac: 'E', layer: 'g', cls: 'inf', hp: 2, atk: 2, def: 2, col: 'w', pp: 4, res: { ra: 1, te: 1 }, at: 'base', size: 1, limit: 16, ico: 'CC', era: 'cw', text: 'You get one commander at random from the battalions of the Jedi generals you have in play, and unlock that battalion. A shiny who fights beside him and survives joins it.' };
+  UT.cw_padawan = { name: 'Padawan Commander', fac: 'X', cwfac: 'E', layer: 'g', cls: 'inf', jedi: true, saber: true, hp: 2, atk: 2, def: 2, col: 'r', pp: 4, res: {}, at: 'none', size: 1, limit: 4, ico: 'PDW', era: 'cw', text: 'A Jedi Padawan who commands a battalion beside her or his master.' };
+  const cw = (S) => S && S.era === 'cw';
+  const isShiny = (u) => u.t === 'storm' && !u.bat && !u.cmdr && u.hp > 0;
+  const isCmd = (u) => (u.t === 'cw_cmdr' || u.t === 'cw_padawan') && u.bat && u.hp > 0;
+  G.cmdCandidates = (S, f) => { const have = new Set([...S.units.filter((u) => u.fac === f && u.cmdr).map((u) => u.cmdr), ...((S.cwUsed || {})[f] || [])]); const out = [];
+    for (const [b, B] of Object.entries(BAT)) { if (!S.units.some((u) => u.fac === f && u.hp > 0 && G.heroOf(u) === B.jedi)) continue; for (const [k, n, pad] of B.cmd) if (!have.has(k)) out.push({ b, k, n, pad: !!pad }); } return out; };
+  const bu = G.buildUnit; G.buildUnit = function (S, fac, t) { if (t === 'cw_cmdr' && cw(S) && !G.cmdCandidates(S, fac).length) return 'Recruit a Jedi general first: every commander you could get is already in play'; const u = bu.apply(this, arguments);
+    if (t === 'cw_cmdr' && u && typeof u === 'object') { const c = G.cmdCandidates(S, fac); const pick = c[Math.floor(G.rand(S) * c.length)]; u.cmdr = pick.k; u.bat = pick.b; u.cmdName = pick.n; S.cwUsed = S.cwUsed || {}; (S.cwUsed[fac] = S.cwUsed[fac] || []).push(pick.k); if (pick.pad) { u.t = 'cw_padawan'; u.hp = UT.cw_padawan.hp; } const B = BAT[pick.b];
+      G.log(S, `${pick.n} reports for duty: the ${B.name} is unlocked. Perk: ${B.perk}`, 'vp'); } return u; };
+  const dn = G.dname; G.dname = (u) => { if (u && u.cmdName) return u.cmdName; const n = dn(u); if (u && u.bat && BAT[u.bat] && u.t === 'storm') return `${SHORT[u.bat] || u.bat} ${n}`; return n; };
+  const mh = G.maxHp; G.maxHp = (u) => mh(u) + (u && u.bat && u.t === 'storm' ? 1 : 0);
+  // battle context for the perks, and shinies joining battalions afterwards
+  const bt = G.battle; G.battle = async function (S, bs) { if (!cw(S) || !bs) return bt.apply(this, arguments); const prev = S._cwB; S._cwB = bs; const ids = [...(bs.atk || []), ...(bs.def || [])];
+    try { return await bt.apply(this, arguments); } finally { S._cwB = prev; try { G.cwJoin(S, ids); } catch (e) { console.error(e); } } };
+  G.cwJoin = (S, ids) => { const us = ids.map((id) => G.unit(S, id)).filter((u) => u && u.hp > 0); const joined = {};
+    for (const f of ['E']) { const mine = us.filter((u) => u.fac === f); const cmds = mine.filter(isCmd); if (!cmds.length) continue; const size = (b) => mine.filter((u) => u.bat === b).length;
+      for (const u of mine.filter(isShiny)) { let best = [], bn = -1; for (const c of cmds) { const n = size(c.bat); if (n > bn) { bn = n; best = [c.bat]; } else if (n === bn && !best.includes(c.bat)) best.push(c.bat); }
+        const b = best[Math.floor(G.rand(S) * best.length)]; u.bat = b; u.hp = Math.min(G.maxHp(u), u.hp + 1); joined[b] = (joined[b] || 0) + 1; } }
+    for (const [b, n] of Object.entries(joined)) G.log(S, `${G.pl(n, 'shiny', 'shinies')} who fought and survived join the ${BAT[b].name}.`, 'vp'); };
+  G.cwBonus = (S, u, mode, units) => { if (!cw(S) || !u.bat || !BAT[u.bat] || u.t !== 'storm') return 0; const bs = S._cwB; if (!bs) return 0; const side = (bs.atk || []).includes(u.id) ? 'atk' : (bs.def || []).includes(u.id) ? 'def' : null; if (!side) return 0;
+    const mineIds = side === 'atk' ? bs.atk : bs.def, foeIds = side === 'atk' ? bs.def : bs.atk; const mine = mineIds.map((id) => G.unit(S, id)).filter((x) => x && x.hp > 0), foes = foeIds.map((id) => G.unit(S, id)).filter((x) => x && x.hp > 0);
+    const w = bs.where && typeof bs.where === 'object' ? bs.where : null; const p = w ? w.p : null; const rg = w && S.planets[p] ? S.planets[p].regions[w.ri] : null; let n = 0;
+    if (mode === 'atk' && mine.some((c) => isCmd(c) && c.bat === u.bat)) n++;
+    const A = mode === 'atk', D = mode === 'def';
+    switch (u.bat) {
+      case '501': if (A && side === 'atk') n++; break;
+      case '212': if (A && side === 'atk' && rg && (rg.base || rg.def)) n++; break;
+      case '104': if (A && mine.length > foes.length) n++; break;
+      case '21': if (A && foes.some((x) => ['veh', 'walker'].includes(UT[x.t].cls))) n++; break;
+      case '327': if (A && JUNGLE.includes(p)) n++; break;
+      case '41': if (D && JUNGLE.includes(p)) n++; break;
+      case '91': if (A && p && G.fullOwner(S, p) !== u.fac) n++; break;
+      case '187': if (D && p && Object.values(S.yards || {}).some((y) => y.pid === p && y.fac === u.fac)) n++; break;
+      case 'doom': if (D) n++; break;
+      case '13': if (D && mine.length < foes.length) n++; break;
+      case 'scuba': if (OCEAN.includes(p)) n++; break;
+      case 'grey': if (D && mine.some((x) => UT[x.t].jedi || (HEROES[G.heroOf(x)] || {}).jedi)) n++; break;
+      case 'kamino': if (D && p && (p === 'kamino' || G.fullOwner(S, p) === u.fac)) n++; break;
+      case 'keeli': if (D && side === 'def') n++; break;
+    } return n; };
+  // the AI buys commanders whenever one is there to get
+  if (typeof AI !== 'undefined' && AI.controller) { const ac = AI.controller; AI.controller = function (f) { const c = ac.apply(this, arguments); if (c && c.operate && !c._cwWrap) { const op = c.operate; c.operate = async function (S) { try { if (cw(S) && f === 'E' && S.phase !== 'over' && G.cmdCandidates(S, f).length && S.units.filter((u) => u.fac === f && isCmd(u)).length < 8) { const sk = G.buildSites(S, f, 'cw_cmdr').find((k) => G.ppAt(S, f, k) >= G.unitPP(S, f, 'cw_cmdr', k)); if (sk) G.buildUnit(S, f, 'cw_cmdr', sk, 'pp'); } } catch (e) {} return op.apply(this, arguments); }; c._cwWrap = true; } return c; }; }
 }
 boot();
 }

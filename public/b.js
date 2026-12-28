@@ -5837,7 +5837,7 @@ function shipGlyph(cls, x, y) {
 // your own pictures for unit types (kept only on this device)
 let ART = {}; try { ART = JSON.parse(localStorage.getItem('towercheese.art') || '{}') || {}; } catch (e) { ART = {}; }
 if (ART.spectres && ART.spectres === BUILTIN_ART.phantom) { ART.phantom ||= ART.spectres; delete ART.spectres; try {localStorage.setItem('towercheese.art',JSON.stringify(ART));} catch(e){} }
-const artOf = (k) => (typeof k === 'string' && /^(local_[a-z]+_|cage_)/.test(k)) ? artOf(k.replace(/^(local_[a-z]+_|cage_)/, '')) : artOf0(k);
+const artOf = (k) => (typeof window !== 'undefined' && window.CW_ARTMAP && window.CW_ARTMAP[k] && window.CW_ARTMAP[k] !== k) ? artOf(window.CW_ARTMAP[k]) : (typeof k === 'string' && /^(local_[a-z]+_|cage_)/.test(k)) ? artOf(k.replace(/^(local_[a-z]+_|cage_)/, '')) : artOf0(k);
 // D131 commander cards: portrait, name, style
 
 // D143: announcements. A hero or bounty hunter joining, falling, being captured or returning gets a pop-up card,
@@ -8455,7 +8455,7 @@ function titleUI(saved, fix) {
     <button id="tvir">Virus test<small>Round 10 with Blackwing and the Scourge already loose</small></button>
     <div class="trow"><button class="ghost" id="tr">Rules</button><button class="ghost" id="tp">Pictures</button></div>
     <p class="sub tver" style="text-align:center;margin:6px 0 0;opacity:.75">Build ${typeof SCRWD_BUILD !== "undefined" ? SCRWD_BUILD : ""}</p>
-    <div class="tset"><label>Shadow Collective <select id="sscmode">${[['event','Arrives by event (Shadow Lord)'],['start','Third player from round 1 (AI)'],['off','Off']].map(([v,n])=>`<option value="${v}" ${(PREF.scMode||'event')===v?'selected':''}>${n}</option>`).join('')}</select></label><label>Victory mode <select id="svictory">${[[15,'Skirmish · 15 VP'],[20,'Galactic Conflict · 20 VP'],[30,'Galactic War · 30 VP'],[40,'Total War · 40 VP'],[50,'Galactic Domination · 50 VP'],[0,'Endless · no VP victory']].map(([v,n])=>`<option value="${v}" ${Number(PREF.winVP??20)===v?'selected':''}>${n}</option>`).join('')}</select></label><label>Difficulty <select id="sdiff">${['easy', 'normal', 'hard'].map((d) => `<option value="${d}" ${PREF.diff === d ? 'selected' : ''}>${{ easy: 'Easy (AI −2 Credits a round)', normal: 'Normal', hard: 'Hard (AI +3 Credits a round)' }[d]}</option>`).join('')}</select></label>
+    <div class="tset"><label>Era <select id="sera">${[['gcw','Galactic Civil War'],['cw','Clone Wars (beta)']].map(([v,n])=>`<option value="${v}" ${(PREF.era||'gcw')===v?'selected':''}>${n}</option>`).join('')}</select></label><label>Shadow Collective <select id="sscmode">${[['event','Arrives by event (Shadow Lord)'],['start','Third player from round 1 (AI)'],['off','Off']].map(([v,n])=>`<option value="${v}" ${(PREF.scMode||'event')===v?'selected':''}>${n}</option>`).join('')}</select></label><label>Victory mode <select id="svictory">${[[15,'Skirmish · 15 VP'],[20,'Galactic Conflict · 20 VP'],[30,'Galactic War · 30 VP'],[40,'Total War · 40 VP'],[50,'Galactic Domination · 50 VP'],[0,'Endless · no VP victory']].map(([v,n])=>`<option value="${v}" ${Number(PREF.winVP??20)===v?'selected':''}>${n}</option>`).join('')}</select></label><label>Difficulty <select id="sdiff">${['easy', 'normal', 'hard'].map((d) => `<option value="${d}" ${PREF.diff === d ? 'selected' : ''}>${{ easy: 'Easy (AI −2 Credits a round)', normal: 'Normal', hard: 'Hard (AI +3 Credits a round)' }[d]}</option>`).join('')}</select></label>
     <div class="cmdpick">${[['E','Imperial commander (when the AI plays the Empire)','persE'],['R','Rebel commander (when the AI plays the Rebels)','persR']].map(([fc,lab,key])=>{const cur=PREF[key]||'balanced';const opts=[['balanced','Balanced (no commander)'],...Object.entries(AI.CMD).filter(([,c])=>c.fac===fc).map(([k,c])=>[k,c.name+' — '+c.style])];return `<label>${lab} <select id="s${key}">${opts.map(([k,n])=>`<option value="${k}" ${cur===k?'selected':''}>${esc(n)}</option>`).join('')}</select></label><div class="cmdcard" id="c${key}">${cmdCard(cur)}</div>`;}).join('')}</div>
     <div class="trow"><button class="ghost" id="tset">Settings · on/off switches</button></div>
     <span class="sub">Difficulty and commander apply to new games against the AI.</span></div></div></div>`;
@@ -8467,7 +8467,7 @@ function titleUI(saved, fix) {
   $('#tbeg').onclick = () => sidePickUI((side) => { if (!live) return begStart(side); modal(`<h2>Start a new game?</h2><p class="sub">Your saved game will be lost.</p><div class="acts end"><button class="ghost" id="bgn">Cancel</button><button class="main" id="bgy">Start</button></div>`); $('#bgn').onclick = closeModal; $('#bgy').onclick = () => { closeModal(); begStart(side); }; }, true);
   $('#tr').onclick = () => helpUI(); $('#tp').onclick = () => artUI();
   $('#to').onclick = () => onlineUI(); $('#tgrid').onclick = () => trainUI(); $('#tlog').onclick = () => continueFromLogUI(); $('#tshadow').onclick = () => sidePickUI((side) => { window.__SCRWD_STEST = true; fresh(false, side); }); $('#tvir').onclick = () => sidePickUI((side) => { window.__SCRWD_VTEST = true; fresh(false, side); }); $('#tset').onclick = () => settingsUI();
-  for (const [id, k, chk] of [['sdiff', 'diff'], ['svictory','winVP'], ['sscmode','scMode']]) $('#' + id).onchange = (e) => { PREF[k] = chk ? e.target.checked : e.target.value; savePref(); };
+  for (const [id, k, chk] of [['sdiff', 'diff'], ['svictory','winVP'], ['sscmode','scMode'], ['sera','era']]) $('#' + id).onchange = (e) => { PREF[k] = chk ? e.target.checked : e.target.value; savePref(); };
   for (const key of ['persE', 'persR']) $('#s' + key).onchange = (e) => { PREF[key] = e.target.value; savePref(); $('#c' + key).innerHTML = cmdCard(e.target.value); };
   if (saved && saved.phase === 'over') { fix(saved); }
   try { if (localStorage.getItem('towercheese.gotrain') === '1') { localStorage.removeItem('towercheese.gotrain'); setTimeout(trainUI, 50); } } catch (e) { /* */ }
@@ -9123,7 +9123,7 @@ BUILTIN_ART.h_anakin=BUILTIN_ART.h_vader||BUILTIN_ART.vader;
 // whole war: one plain instruction at a time, a "Show me" glow on the thing to tap, first-time tips, and a short
 // briefing each time something new unlocks. State lives in S.beg = { seen: {}, min: false, l0: log index }.
 
-var SCRWD_BUILD = 'v193n · 27 Dec 2026';
+var SCRWD_BUILD = 'v194a · 27 Dec 2026';
 var COACH = { marked: null, show: false, tip: null, lastKey: '', l0: 0 };
 
 function begStart(side) { // called from the title screen
@@ -10632,6 +10632,98 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
     let u = t; if (t) { u.at = { k: 'reg', p: m.at.p, ri: m.at.ri }; u.sc = true; u.ap = 0; } else u = G.spawn(S, wild, 'G', { k: 'reg', p: m.at.p, ri: m.at.ri }); u.sc = true; u.master = m.id; u.domination = true; u.dominationRound = S.round; u.ap = 0;
     G.log(S, `Maul bends the ${nm} to his will with the dark side (rolled ${d}). It fights for the Shadow Collective now.`, 'event'); };
   const st = G.shadowTurn; if (st) G.shadowTurn = async function (S) { try { G.maulBeasts(S); } catch (e) {} const r = await st.apply(this, arguments); try { G.heroStowSweep(S); } catch (e) {} return r; };
+}
+// D194: Clone Wars era (Phase II, late war). The Republic plays the 'E' seat from Coruscant and Kuat, the Separatists the 'R' seat
+// from the Outer Rim. Units keep their engine ids and take Clone Wars names, stats and pictures; everything else from the
+// Galactic Civil War is set aside. Order 66 (later) turns the 'E' seat into the Empire.
+{
+  const CW_SKIN = {
+    // Republic (E)
+    storm: { name: 'Clone Trooper', ico: 'CT', text: 'A shiny. Fight beside a clone commander and survive, and he joins that commander’s battalion.' },
+    atst: { name: 'AT-RT', ico: 'ATRT', text: 'All Terrain Recon Transport: a one-clone walker for scouting and skirmishes.' },
+    atat: { name: 'AT-TE', ico: 'ATTE', art: 'atte', text: 'All Terrain Tactical Enforcer: six legs, a mass-driver cannon, and room to carry clones into the fight.' },
+    tx225: { name: 'TX-130 Saber Tank', ico: 'TX130', text: 'Republic fighter tank with twin laser cannons.' },
+    tie: { name: 'V-wing Starfighter', ico: 'V', text: 'Alpha-3 Nimbus: the Republic’s fast late-war space-superiority fighter.' },
+    tiei: { name: 'ARC-170 Starfighter', ico: 'ARC', text: 'Heavy clone starfighter with a three-man crew.' },
+    tieb: { name: 'BTL-B Y-wing', ico: 'Y', text: 'Clone bomber, built for runs on capital ships.' },
+    gozanti: { name: 'LAAT/c Carrier', ico: 'LAAT/c', text: 'Carries walkers and tanks down to the surface.' },
+    lambda: { name: 'LAAT/i Gunship', ico: 'LAAT', art: 'laat', text: 'The clone army’s gunship: drops troops straight into battle.' },
+    zeta: { name: 'Acclamator Assault Ship', ico: 'ACC', text: 'Carries a whole clone force from Kamino to the front.' },
+    raider: { name: 'Pelta-class Frigate', ico: 'PEL', text: 'Republic escort and medical frigate.' },
+    arq: { name: 'Arquitens Light Cruiser', ico: 'ARQ', text: 'Republic light cruiser.' },
+    isd: { name: 'Venator Star Destroyer', ico: 'VEN', text: 'The Republic’s Star Destroyer and carrier, built at Kuat.' },
+    envoy: { name: 'Republic Envoy', text: 'A Senate envoy who negotiates with local worlds.' },
+    // Separatists (R)
+    diplomat: { name: 'Separatist Diplomat', text: 'A Separatist delegate who courts local worlds.' },
+    trooper: { name: 'B1 Battle Droid', ico: 'B1', art: 'b1', text: 'Roger, roger. Cheap and endless.' },
+    t47: { name: 'STAP', ico: 'STAP', art: 'stap', text: 'Single Trooper Aerial Platform: a fast droid scout.' },
+    atrt: { name: 'Dwarf Spider Droid', ico: 'DSD', art: 'dwarfspider', text: 'Commerce Guild walker with a heavy blaster.' },
+    aa5: { name: 'AAT', ico: 'AAT', art: 'aat', text: 'Armored Assault Tank of the Trade Federation.' },
+    z95: { name: 'Vulture Droid', ico: 'VUL', art: 'vulture', text: 'Variable-geometry droid starfighter, launched in swarms.' },
+    xwing: { name: 'Nantex-class Starfighter', ico: 'NTX', art: 'geoftr', text: 'Geonosian fighter, nimble and precise.' },
+    awing: { name: 'Droid Tri-fighter', ico: 'TRI', art: 'trifighter', text: 'Fast, deadly droid fighter built to hunt clone pilots.' },
+    ywing: { name: 'Hyena Bomber', ico: 'HYE', art: 'hyena', text: 'Droid bomber.' },
+    bwing: { name: 'Belbullab-22 Heavy Starfighter', ico: 'B22', text: 'Heavy fighter of the kind General Grievous flew.' },
+    uwing: { name: 'Sheathipede Shuttle', ico: 'SHE', text: 'Separatist troop shuttle.' },
+    gr75: { name: 'C-9979 Landing Craft', ico: 'C99', text: 'Trade Federation lander: brings droid armies down to the surface.' },
+    cr90: { name: 'Hardcell Transport', ico: 'HC', text: 'Techno Union transport.' },
+    hammer: { name: 'Munificent-class Frigate', ico: 'MUN', text: 'Banking Clan frigate with a heavy prow cannon.' },
+    neb: { name: 'Recusant-class Light Destroyer', ico: 'REC', text: 'Commerce Guild destroyer.' },
+    mc80: { name: 'Providence-class Destroyer', ico: 'PRV', text: 'Separatist carrier-destroyer, the class of Grievous’s Invisible Hand.' },
+  };
+  const J = (fac, name, hp, dice, cost, text, o) => ({ fac, name, hp, dice, cost, col: 'x', jedi: true, era: 'cw', text, ...o });
+  const CW_HEROES = {
+    cw_anakin: J('E', 'Anakin Skywalker', 3, 3, 0, 'Jedi General of the 501st. Lightsaber: 3 dice that ignore armour.', { start: true }),
+    cw_obiwan: J('E', 'Obi-Wan Kenobi', 3, 3, 4, 'Jedi General of the 212th Attack Battalion.'),
+    cw_yoda: J('E', 'Yoda', 3, 3, 6, 'Grand Master of the Jedi Order.'),
+    cw_mace: J('E', 'Mace Windu', 3, 3, 5, 'Jedi Master of the Council, General of the 187th Legion.'),
+    cw_plo: J('E', 'Plo Koon', 3, 3, 4, 'Jedi General of the 104th “Wolfpack” Battalion.'),
+    cw_aayla: J('E', 'Aayla Secura', 2, 3, 4, 'Jedi General of the 327th Star Corps.'),
+    cw_luminara: J('E', 'Luminara Unduli', 2, 3, 4, 'Jedi General of the 41st Elite Corps.'),
+    cw_kimundi: J('E', 'Ki-Adi-Mundi', 3, 3, 4, 'Jedi General of the 21st Nova Corps.'),
+    cw_stass: J('E', 'Stass Allie', 2, 3, 3, 'Jedi General of the 91st Mobile Reconnaissance Corps.'),
+    cw_depa: J('E', 'Depa Billaba', 2, 3, 3, 'Jedi Master and General of Grey’s battalion.'),
+    cw_kit: J('E', 'Kit Fisto', 2, 3, 4, 'Jedi Master of the Council.'),
+    cw_shaak: J('E', 'Shaak Ti', 2, 3, 4, 'Jedi Master who oversaw clone training on Kamino.'),
+    cw_ahsoka: J('E', 'Ahsoka Tano', 2, 3, 3, 'Anakin’s Padawan, a Padawan commander of the 501st.', { padawan: true }),
+    cw_barriss: J('E', 'Barriss Offee', 2, 2, 2, 'Luminara’s Padawan, a healer.', { padawan: true }),
+    cw_caleb: J('E', 'Caleb Dume', 2, 2, 2, 'Depa Billaba’s Padawan.', { padawan: true }),
+    cw_dooku: J('R', 'Count Dooku', 3, 3, 0, 'Head of the Separatists, and Darth Tyranus in secret. Lightsaber: 3 dice that ignore armour.', { start: true }),
+    cw_grievous: J('R', 'General Grievous', 4, 4, 5, 'Supreme Commander of the Droid Army, with four lightsabers taken from fallen Jedi.'),
+    cw_ventress: J('R', 'Asajj Ventress', 2, 3, 4, 'Dooku’s assassin, with twin curved lightsabers.'),
+    cw_trench: { fac: 'R', name: 'Admiral Trench', hp: 2, dice: 2, cost: 4, col: 'r', era: 'cw', text: 'Harch admiral of the Separatist fleet.' },
+    cw_tambor: { fac: 'R', name: 'Wat Tambor', hp: 2, dice: 1, cost: 3, col: 'w', era: 'cw', text: 'Foreman of the Techno Union, of Skako.' },
+    cw_poggle: { fac: 'R', name: 'Poggle the Lesser', hp: 2, dice: 1, cost: 3, col: 'w', era: 'cw', text: 'Archduke of Geonosis, master of its droid foundries.' },
+    cw_gunray: { fac: 'R', name: 'Nute Gunray', hp: 2, dice: 1, cost: 3, col: 'w', era: 'cw', text: 'Viceroy of the Trade Federation.' },
+  };
+  for (const [id, h] of Object.entries(CW_HEROES)) { HEROES[id] = { ...h, fac: 'X', cwfac: h.fac }; UT['h_' + id] = { name: h.name, fac: 'X', cwfac: h.fac, layer: 'g', cls: 'hero', hero: id, hp: h.hp, atk: h.dice, def: h.dice, col: h.col === 'x' ? 'r' : h.col, pp: Math.max(5, h.cost * 2), res: {}, at: 'none', size: 1, limit: 1, ico: '★', era: 'cw' }; }
+  window.CW_ARTMAP = {}; const ART_ON = { h_cw_anakin: 'h_anakin' };
+  G.CW_SKIN = CW_SKIN; G.ERA = 'gcw'; const orig = {}; const facN0 = { ...FACN };
+  G.applyEra = (era) => { era = era === 'cw' ? 'cw' : 'gcw'; if (G.ERA === era) return; G.ERA = era;
+    for (const k of Object.keys(UT)) { const u = UT[k]; if (!orig[k]) orig[k] = { fac: u.fac, name: u.name, ico: u.ico, text: u.text }; Object.assign(u, orig[k]); }
+    for (const k of Object.keys(HEROES)) { if (!orig['H:' + k]) orig['H:' + k] = { fac: HEROES[k].fac }; HEROES[k].fac = orig['H:' + k].fac; }
+    for (const k of Object.keys(window.CW_ARTMAP)) delete window.CW_ARTMAP[k]; Object.assign(FACN, facN0);
+    if (era === 'cw') { FACN.E = 'Republic'; FACN.R = 'Separatists';
+      for (const k of Object.keys(UT)) { const u = UT[k]; if (u.cwfac) { u.fac = u.cwfac; continue; } if ((u.fac === 'E' || u.fac === 'R') && !CW_SKIN[k]) u.fac = 'X'; }
+      for (const k of Object.keys(HEROES)) { const h = HEROES[k]; if (h.cwfac) h.fac = h.cwfac; else if (h.fac === 'E' || h.fac === 'R') h.fac = 'X'; }
+      for (const [k, s] of Object.entries(CW_SKIN)) { const { art, ...rest } = s; Object.assign(UT[k], rest); if (art) window.CW_ARTMAP[k] = art; }
+      Object.assign(window.CW_ARTMAP, ART_ON); } };
+  const syncEra = (S) => { if (S) G.applyEra(S.era); };
+  const ns = G.newState; G.newState = function () { const S = ns.apply(this, arguments); const era = (typeof PREF !== 'undefined' && PREF.era) || 'gcw'; if (era === 'cw' && !(typeof window !== 'undefined' && window.__SCRWD_FORCE_GCW)) S.era = 'cw'; syncEra(S); return S; };
+  const rsc = G.rebelStartChoices; G.rebelStartChoices = function (S) { if (S && S.era === 'cw') return ['geonosis', 'skako', 'colla', 'umbara'].filter((p) => S.planets[p]); return rsc.apply(this, arguments); };
+  const ih = G.initHeroes; G.initHeroes = function (S, spawn) { if (!S || S.era !== 'cw') return ih.apply(this, arguments); syncEra(S);
+    S.heroDeck = { E: [], R: [] }; S.heroRow = { E: [], R: [] };
+    for (const f of ['E', 'R']) { S.heroDeck[f] = G.shuffle(S, Object.keys(HEROES).filter((id) => HEROES[id].era === 'cw' && HEROES[id].fac === f && !HEROES[id].start)); G.refillHeroes(S, f); }
+    if (spawn) { G.spawn(S, 'h_cw_anakin', 'E', { k: 'reg', p: 'coruscant', ri: 0 }); G.spawn(S, 'h_cw_dooku', 'R', { k: 'reg', p: S.fac.R.startPlanets[0], ri: 0 }); } };
+  const su = G.setup; G.setup = function (S, pick) { syncEra(S); const r = su.apply(this, arguments); if (S.era === 'cw') { const [p1, p2] = S.fac.R.startPlanets; S.log = S.log.filter((x) => !/^Setup: the Empire holds/.test(x.m)); try { if (G.scSetupMode) G.scSetupMode(S, 'off'); } catch (e) {} G.log(S, `Clone Wars, late in the war: the Republic holds Coruscant and Kuat; the Separatists hold ${S.planets[p1].name} and ${S.planets[p2].name}.`); } return r; };
+  if (G.scSetupMode) { const sm = G.scSetupMode; G.scSetupMode = function (S, mode) { return sm.call(this, S, S && S.era === 'cw' ? 'off' : mode); }; }
+  const rr = G.runRound; G.runRound = async function (S) { syncEra(S); return rr.apply(this, arguments); };
+  // older Civil War wording in shared rules text and logs reads as Clone Wars names
+  const CW_WORDS = [[/\bRebel Troopers\b/g, 'B1 Battle Droids'], [/\bthe Rebellion\b/g, 'the Separatist Alliance'], [/\bRebellion\b/g, 'Separatist Alliance'], [/\bRebels\b/g, 'Separatists'], [/\bRebel\b/g, 'Separatist'], [/\bthe Empire\b/g, 'the Republic'], [/\bEmpire\b/g, 'Republic'], [/\bImperials\b/g, 'clones'], [/\bImperial\b/g, 'Republic'], [/\bStormtroopers\b/g, 'Clone Troopers'], [/\bStormtrooper\b/g, 'Clone Trooper'], [/\bTIE fighters\b/g, 'V-wings'], [/\bTIE\b/g, 'V-wing'], [/\bX-wings\b/g, 'Nantex fighters'], [/\bStar Destroyers\b/g, 'Venators']];
+  G.cwWords = (m) => { if (typeof m !== 'string') return m; for (const [a, b] of CW_WORDS) m = m.replace(a, b); return m; };
+  const lg = G.log; G.log = function (S, m, ...a) { if (S && S.era === 'cw') m = G.cwWords(m); return lg.call(this, S, m, ...a); };
+  if (typeof modal === 'function') { const m0 = modal; modal = function (h, ...a) { try { if (typeof S !== 'undefined' && S && S.era === 'cw' && typeof h === 'string') h = G.cwWords(h); } catch (e) {} return m0.call(this, h, ...a); }; }
+  if (typeof render === 'function') { const r0 = render; render = function () { try { if (typeof S !== 'undefined' && S) syncEra(S); } catch (e) {} return r0.apply(this, arguments); }; }
 }
 boot();
 }

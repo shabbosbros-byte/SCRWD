@@ -5644,7 +5644,7 @@ let report = [], recent = new Set(), logBuf = [];
 let S = null, sel = null, mode = null, wait = null, view = { x: 0, y: 0, k: 1 };
 let ME = 'E', FOE = 'R'; // the side this screen plays (online games can be either)
 const FN = (f) => FACN[f], YOU = () => FACN[ME], THEM = () => FACN[FOE];
-const ADJ = (f) => (f === 'E' ? 'Imperial' : 'Rebel'), PTS = (f) => (f === 'E' ? 'fear' : 'hope'), PTN = (f) => (f === 'E' ? 'Fear' : 'Hope');
+const ADJ = (f) => { try { if (typeof S !== 'undefined' && S && S.era === 'cw') return S.purge ? (f === 'E' ? 'Imperial' : 'Jedi') : (f === 'E' ? 'Republic' : 'Separatist'); } catch (e) {} return f === 'E' ? 'Imperial' : 'Rebel'; }, PTS = (f) => (f === 'E' ? 'fear' : 'hope'), PTN = (f) => (f === 'E' ? 'Fear' : 'Hope');
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const pos = (hk) => { const [q, r] = G.parseKey(hk); return [1.5 * HS * q, SQ3 * HS * (r + q / 2)]; };
 const corner = (cx, cy, i) => [cx + HS * Math.cos(Math.PI / 3 * i), cy + HS * Math.sin(Math.PI / 3 * i)];
@@ -9127,7 +9127,7 @@ BUILTIN_ART.h_anakin=BUILTIN_ART.h_vader||BUILTIN_ART.vader;
 // whole war: one plain instruction at a time, a "Show me" glow on the thing to tap, first-time tips, and a short
 // briefing each time something new unlocks. State lives in S.beg = { seen: {}, min: false, l0: log index }.
 
-var SCRWD_BUILD = 'v194j · 27 Dec 2026';
+var SCRWD_BUILD = 'v194k · 27 Dec 2026';
 var COACH = { marked: null, show: false, tip: null, lastKey: '', l0: 0 };
 
 function begStart(side) { // called from the title screen
@@ -10943,6 +10943,7 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
       P.regions.forEach((rg, i) => { rg.owner = f; if (fresh) { G.spawn(S, inf[f], f, { k: 'reg', p: pid, ri: i }); G.spawn(S, inf[f], f, { k: 'reg', p: pid, ri: i }); } }); if (fresh) { P.regions[0].base = true; G.spawn(S, veh[f], f, { k: 'reg', p: pid, ri: 0 }); } }
     for (const [pid, ri, k] of [['geonosis', 1, 'df'], ['geonosis', 2, 'vf'], ['skako', 1, 'df'], ['skako', 2, 'vf'], ['colla', 1, 'df'], ['umbara', 2, 'vf'], ['kuat', 1, 'vf'], ['kamino', 1, 'df']]) { const rg = S.planets[pid] && S.planets[pid].regions[ri]; if (rg && !rg.slot) rg.slot = k; }
     for (const pj of ['foundry', 'technounion', 'umbaran', 'nest', 'coreships', 'collections', 'defoliator']) { try { S.fac.R.research[pj] = G.projCost('R', pj); } catch (e) {} }
+    for (const [f, pids] of [['R', ['geonosis', 'colla', 'umbara', 'skako']], ['E', ['kuat', 'kamino', 'coruscant']]]) for (const pid of pids) { if (!S.planets[pid] || Object.values(S.yards || {}).some((y) => y.pid === pid)) continue; const hk = G.orbit(S, pid).find((h) => !S.yards[h] && S.hexes[h] && !S.hexes[h].haz && !S.units.some((u) => u.at.k === 'hex' && u.at.h === h && u.fac !== f)); if (hk) G.spawnYard(S, f, pid, hk, 0); }
     S.fac.R.startPlanets = START.R.slice(); S.log = S.log.filter((x) => !/^Clone Wars, late in the war/.test(x.m));
     G.log(S, 'Clone Wars, late in the war: the Republic holds Coruscant, Naboo, Kamino and Kuat; the Separatists hold Geonosis, Umbara, Skako Minor and Colla.');
     return r; };
@@ -11089,6 +11090,28 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
       const pay = { cw_sanhill: 2, cw_tambor: 2, cw_gunray: 2, cw_poggle: 1 }; let cr = 0; const who = []; for (const u of S.units) { const k = hid(u); if (u.fac === 'R' && u.hp > 0 && pay[k]) { cr += pay[k]; who.push(HEROES[k].name); } } if (cr) { G.crAdd(S, S.fac.R, cr); G.log(S, `${who.join(', ')} fund the Separatist war effort: +${cr} Credits.`, 'event'); }
     } catch (e) { console.error(e); } } return rr.apply(this, arguments); };
   // Shaak Ti's 4th clone is already in G.cloneGrow; Quinlan's double clues are in G.palInvestigate.
+}
+// D194k: Clone Wars screens: no start-world pick (the Separatists hold their four worlds), Clone Wars side picker, and clone/droid
+// pictures for unit types (build lists, info cards, class cards).
+{
+  const cwNow = () => { try { return (typeof S !== 'undefined' && S && S.era === 'cw') || (typeof PREF !== 'undefined' && PREF.era === 'cw'); } catch (e) { return false; } };
+  if (typeof rebelStartUI === 'function') { const r0 = rebelStartUI; rebelStartUI = function (best) { if (typeof S !== 'undefined' && S && S.era === 'cw') return Promise.resolve(best); return r0.apply(this, arguments); }; }
+  if (typeof modal === 'function') { const m0 = modal; modal = function (h, ...a) { if (typeof h === 'string' && cwNow()) {
+      if (/id="spE"/.test(h)) h = h.replace(/<button id="spE">[\s\S]*?<\/button>/, '<button id="spE">Galactic Republic<small> · Coruscant, Naboo, Kamino and Kuat: Jedi generals, clone battalions and the Chancellor</small></button>').replace(/<button id="spR">[\s\S]*?<\/button>/, '<button id="spR">Separatist Alliance<small> · Geonosis, Umbara, Skako Minor and Colla: the droid army, Count Dooku and Darth Sidious in secret</small></button>');
+      h = h
+        .replace(/with Vader at the head of its armies/g, 'with Anakin Skywalker leading its clones').replace(/Use your Secret Base, Insurgency and hit-and-run raids: you can't match the Empire ship for ship at the start\./g, 'Build droids at your foundries, strike before the clones from Kamino reach the front, and use Darth Sidious’s orders from the shadows.'); }
+    return m0.call(this, h, ...a); }; }
+
+  // header names follow the era
+  if (typeof render === 'function') { const r1 = render; render = function () { const r = r1.apply(this, arguments); try { for (const f of ['E', 'R']) { const v = document.getElementById('vp' + f); if (v && v.previousSibling && v.previousSibling.nodeType === 3) { const want = FACN[f] + ' '; if (v.previousSibling.textContent !== want) v.previousSibling.textContent = want; } } } catch (e) {} return r; }; }
+  // starting ships with no Clone Wars counterpart become ones that have one
+  const su2 = G.setup; G.setup = function (S) { const r = su2.apply(this, arguments); if (S && S.era === 'cw') for (const u of S.units) { if (u.t === 'cr90' && u.fac === 'R' && UT.hardcell) { u.t = 'hardcell'; u.hp = UT.hardcell.hp; u.sh = UT.hardcell.sh || 0; } if (u.t === 'z95' && u.fac === 'R' && UT.vulture) { u.t = 'vulture'; u.hp = UT.vulture.hp; u.sh = UT.vulture.sh || 0; } } return r; };
+  // type-level pictures in the Clone Wars
+  const CCS = ['rocket', 'ion', 'flame', 'sniper', 'mortar', 'medic', 'tech', 'heavy', 'jet', 'eweb', 'cmdr', 'shield'];
+  const DROID = { rocket: 'b1rocket', heavy: 'b1heavy', cmdr: 'b1commander', sniper: 'bxsniper', tech: 'b1security', eweb: 'b1heavy', jet: 'b2rp', flame: 'b1heavy', medic: 'b1security', ion: 'b1rocket', mortar: 'b1rocket', shield: 'bxshield' };
+  const ae = G.applyEra; G.applyEra = (era) => { ae(era); if (era !== 'cw' || !window.CW_ARTMAP) return; const M = window.CW_ARTMAP;
+    M.storm = 'cl_std_standard'; M.cw_cmdr = 'cl_std_standard'; M.cw_padawan = 'cmd_ahsoka';
+    for (const c of CCS) { M['storm_' + c] = BUILTIN_ART['cl_std_' + c] ? 'cl_std_' + c : 'cl_std_standard'; M['trooper_' + c] = DROID[c] || 'b1'; } };
 }
 boot();
 }

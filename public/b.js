@@ -855,7 +855,7 @@ G.exchange = function (S, bs) {
     const foeWook = foes.some((u) => UT[u.t].elite === 'wookiee' || G.heroOf(u) === 'chewie');
     for (const u of mine) { if (u._disarmed) { u._disarmed = false; rolls.push({ name: (G.heroOf(u) ? HEROES[G.heroOf(u)].name : G.dname(u)) + ' (disarmed)', vs: [], col: 'x' }); continue; } if (UT[u.t].melee && !u.ionSkip) { const vosB = UT[u.t].vos ? (u.hp < UT[u.t].hp ? 1 : 0) + (foes.some((x) => G.forceUser && G.forceUser(x)) ? 1 : 0) : 0; const vs = []; const iq = u.inq && G.inqMod ? G.inqMod(S, u, mine, foes, first) : { n: 0, th: 4 }; for (let i = 0; i < UT[u.t].melee + vosB + iq.n; i++) { const v = G.d6(S); vs.push(v); if (v >= iq.th) out.push({ col: 'x', dmg: 1, by: G.dname(u), melee: true }); } rolls.push({ name: G.dname(u) + (vosB ? ` (+${vosB})` : '') + (iq.n > 0 ? ` (+${iq.n})` : ''), vs, col: 'x' }); continue; }
       const id = G.heroOf(u); if (!id) continue; const H = HEROES[id];
-      const n = H.dice + (H.wrage && u.wrage ? 2 : 0) + (id === 'inquisitor' && foeJedi ? 1 : 0) + (H.first && first ? 1 : 0) + (H.pair && mine.some((x) => G.heroOf(x) === H.pair) ? 1 : 0) + (id === 'bossk' && foeWook ? 1 : 0); u.wrage = false;
+      const n = H.dice + (H.wrage && u.wrage ? 2 : 0) + (id === 'inquisitor' && foeJedi ? 1 : 0) + (H.first && first ? 1 : 0) + (H.pair && mine.some((x) => G.heroOf(x) === H.pair) ? 1 : 0) + (id === 'bossk' && foeWook ? 1 : 0) + (G.cwHeroDice ? G.cwHeroDice(S, u, mine, foes, first, bs) : 0); u.wrage = false;
       const vs = []; for (let i = 0; i < n; i++) { const v = G.d6(S); vs.push(v); if (v >= 4) { const hit = { col: H.col, dmg: H.dmg || 1, by: H.name, melee: true, heroHit: true }; if (H.hunter) hit.huid = u.id; if (H.assassin && !bs['ig' + u.id]) { bs['ig' + u.id] = true; hit.pierce = true; hit.nd = true; } out.push(hit); } } rolls.push({ name: H.name, vs, col: H.col }); }
     return { out, rolls }; };
   const vosDisarm = (mine, foes) => { if (L !== 'g' || !bs || bs.vosDis) return; const v = mine.find((u) => UT[u.t].vos && u.hp > 0); if (!v) return; const hs = foes.filter((u) => G.heroOf(u) && u.hp > 0).sort((a, b) => (G.forceUser(b) ? 10 : 0) + (HEROES[G.heroOf(b)].dice || 0) - (G.forceUser(a) ? 10 : 0) - (HEROES[G.heroOf(a)].dice || 0)); if (!hs.length) return; bs.vosDis = true; hs[0]._disarmed = true; notes.push(`Teräs Käsi: Dryden Vos disarms ${HEROES[G.heroOf(hs[0])].name}, who rolls nothing this exchange.`); };
@@ -9127,7 +9127,7 @@ BUILTIN_ART.h_anakin=BUILTIN_ART.h_vader||BUILTIN_ART.vader;
 // whole war: one plain instruction at a time, a "Show me" glow on the thing to tap, first-time tips, and a short
 // briefing each time something new unlocks. State lives in S.beg = { seen: {}, min: false, l0: log index }.
 
-var SCRWD_BUILD = 'v194i · 27 Dec 2026';
+var SCRWD_BUILD = 'v194j · 27 Dec 2026';
 var COACH = { marked: null, show: false, tip: null, lastKey: '', l0: 0 };
 
 function begStart(side) { // called from the title screen
@@ -10721,7 +10721,7 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
   if (G.scSetupMode) { const sm = G.scSetupMode; G.scSetupMode = function (S, mode) { return sm.call(this, S, S && S.era === 'cw' ? 'off' : mode); }; }
   const rr = G.runRound; G.runRound = async function (S) { syncEra(S); return rr.apply(this, arguments); };
   // older Civil War wording in shared rules text and logs reads as Clone Wars names
-  const CW_WORDS = [[/\bRebel Troopers\b/g, 'B1 Battle Droids'], [/\bthe Rebellion\b/g, 'the Separatist Alliance'], [/\bRebellion\b/g, 'Separatist Alliance'], [/\bRebels\b/g, 'Separatists'], [/\bRebel\b/g, 'Separatist'], [/\bthe Empire\b/g, 'the Republic'], [/\bEmpire\b/g, 'Republic'], [/\bImperials\b/g, 'clones'], [/\bImperial\b/g, 'Republic'], [/\bStormtroopers\b/g, 'Clone Troopers'], [/\bStormtrooper\b/g, 'Clone Trooper'], [/\bTIE fighters\b/g, 'V-wings'], [/\bTIE\b/g, 'V-wing'], [/\bX-wings\b/g, 'Nantex fighters'], [/\bStar Destroyers\b/g, 'Venators']];
+  const CW_WORDS = [[/\ban Empire\b/g, 'a Republic'], [/\ban Imperial\b/g, 'a Republic'], [/\bAn Imperial\b/g, 'A Republic'], [/\bRebel Troopers\b/g, 'B1 Battle Droids'], [/\bthe Rebellion\b/g, 'the Separatist Alliance'], [/\bRebellion\b/g, 'Separatist Alliance'], [/\bRebels\b/g, 'Separatists'], [/\bRebel\b/g, 'Separatist'], [/\bthe Empire\b/g, 'the Republic'], [/\bEmpire\b/g, 'Republic'], [/\bImperials\b/g, 'clones'], [/\bImperial\b/g, 'Republic'], [/\bStormtroopers\b/g, 'Clone Troopers'], [/\bStormtrooper\b/g, 'Clone Trooper'], [/\bTIE fighters\b/g, 'V-wings'], [/\bTIE\b/g, 'V-wing'], [/\bX-wings\b/g, 'Nantex fighters'], [/\bStar Destroyers\b/g, 'Venators']];
   G.cwWords = (m) => { if (typeof m !== 'string') return m; for (const [a, b] of CW_WORDS) m = m.replace(a, b); return m; };
   const lg = G.log; G.log = function (S, m, ...a) { if (S && S.era === 'cw' && !S.purge) m = G.cwWords(m); return lg.call(this, S, m, ...a); };
   if (typeof modal === 'function') { const m0 = modal; modal = function (h, ...a) { try { if (typeof S !== 'undefined' && S && S.era === 'cw' && typeof h === 'string') h = G.cwWords(h); } catch (e) {} return m0.call(this, h, ...a); }; }
@@ -10994,6 +10994,101 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
   const NATIVE = ['geonosian', 'sonic', 'umbtank', 'umbcrawler', 'umbspider', 'droideka', 'bxsniper', 'colwar', 'colinfil'];
   const bs = G.buildSites; G.buildSites = function (S, fac, t) { const out = bs.apply(this, arguments); const ut = UT[t]; if (!cw(S) || !ut || !NATIVE.includes(t) || !ut.planet) return out; if (ut.proj && !G.researched(S, fac, ut.proj)) return out;
     const P = S.planets[ut.planet]; if (P) P.regions.forEach((rg, i) => { if (rg.owner === fac && rg.base) { const k = G.structKey(P.id, i, 'base'); if (!out.includes(k)) out.push(k); } }); return out; };
+}
+// D194j: Clone Wars hero and commander abilities.
+{
+  const cw = (S) => S && S.era === 'cw';
+  const hid = (u) => u && G.heroOf(u);
+  const SITH = ['cw_dooku', 'cw_grievous', 'cw_ventress', 'cw_savage', 'cw_sidious'];
+  const JUNGLE = ['felucia', 'umbara', 'naboo', 'janix', 'chandrila'], OCEAN = ['moncala', 'kamino'];
+  const planetOf = (bs) => bs && bs.where && typeof bs.where === 'object' ? bs.where.p : null;
+  const sideOf = (bs, u) => !bs ? null : (bs.atk || []).includes(u.id) ? 'atk' : (bs.def || []).includes(u.id) ? 'def' : null;
+  const has = (list, id) => list.some((x) => x && x.hp > 0 && hid(x) === id);
+  const isJedi = (x) => x && ((HEROES[hid(x)] || {}).jedi || x.t === 'cw_padawan') && !SITH.includes(hid(x));
+  const droid = (x) => x && x.fac === 'R' && !hid(x) && UT[x.t] && UT[x.t].layer === 'g';
+  const AB = {
+    cw_anakin: 'Reckless hero: +1 die when his side attacks, +1 more against a Sith, +1 with Ahsoka or Rex beside him.',
+    cw_obiwan: 'Soresu master: +1 HP. Clones fighting beside him roll +1 defence die.',
+    cw_yoda: 'Grand Master: +1 die against a Sith. Every other Jedi in the battle rolls +1 die.',
+    cw_mace: 'Vaapad: +1 die once he is wounded, +1 against a Sith.',
+    cw_plo: 'Protector of the Wolfpack: clones fighting beside him roll +1 attack die.',
+    cw_aayla: 'Jungle fighter: +1 die on jungle and forest worlds; her side rolls +1 defence die there.',
+    cw_luminara: 'Healer: after a battle, every friendly unit in her region heals 1 HP.',
+    cw_kimundi: 'Strategist: +2 dice in the first exchange.',
+    cw_stass: 'Healer: at the start of each round, friendly units on her world heal 1 HP.',
+    cw_depa: 'Master of the jungle: +1 die on jungle and forest worlds.',
+    cw_kit: 'Amphibious: +2 dice on ocean worlds.',
+    cw_shaak: 'Kamino’s guardian: clones on Kamino roll +1 defence die, and Kamino grows a 4th clone each round while she is there.',
+    cw_imagundi: 'Last stand: +2 dice when defending.',
+    cw_tapal: 'Master and Padawan: +1 die with Cal Kestis beside him.',
+    cw_tiplar: 'Twin Masters: +1 die in the first exchange.',
+    cw_quinlan: 'Psychometry: finds twice the clues when investigating; +1 die against Ventress.',
+    cw_saesee: 'Fighter ace: +1 die in the first exchange; friendly fighters in a space battle over his world roll +1 die.',
+    cw_kkruhk: 'Whiphid hide: +1 HP.',
+    cw_vebb: 'Mon Calamari: +1 die on ocean worlds.',
+    cw_rex: 'Dual DC-17s: +1 die when attacking; leads the 501st (clones beside him roll +1 attack die and shinies join the 501st).',
+    cw_dooku: 'Force lightning and Makashi: +1 die against Jedi.',
+    cw_grievous: 'Trophy hunter: every Jedi killed in a battle he fights in adds a lightsaber to his collection (+1 die each, up to +2).',
+    cw_ventress: 'Twin curved sabers: +1 die in the first exchange.',
+    cw_savage: 'Nightbrother brute: each of his hits deals 2 damage.',
+    cw_trench: 'Fleet admiral: B1 droids in his battles roll +1 attack die.',
+    cw_kalani: 'Super tactical droid: droids in his battles roll +1 defence die.',
+    cw_kraken: 'Super tactical droid: droids in his battles roll +1 attack die.',
+    cw_tx20: 'Occupation tactics: droids in his battles roll +1 attack die when defending.',
+    cw_tuuk: 'Blockade captain: droids in his battles roll +1 defence die when defending.',
+    cw_tamson: 'Karkarodon: +2 dice on ocean worlds.',
+    cw_durd: 'Defoliator: +2 dice in the first exchange.',
+    cw_sobeck: 'Prison warden: droids in his battles roll +1 defence die when defending.',
+    cw_sanhill: 'Banking Clan: +2 Credits each round.',
+    cw_tambor: 'Techno Union: +2 Credits each round.',
+    cw_poggle: 'Archduke of Geonosis: Geonosian warriors in his battles roll +1 attack die; +1 Credit each round.',
+    cw_gunray: 'Trade Federation: +2 Credits each round.',
+  };
+  for (const [k, t] of Object.entries(AB)) if (HEROES[k]) { HEROES[k].text = (HEROES[k].text || '') + ' ' + t; HEROES[k].ability = t; if (UT['h_' + k]) UT['h_' + k].text = HEROES[k].text; }
+  if (HEROES.cw_savage) HEROES.cw_savage.dmg = 2;
+  // the hero's own dice
+  G.cwHeroDice = (S, u, mine, foes, first, bs) => { if (!cw(S)) return 0; const id = hid(u); const p = planetOf(bs); const side = sideOf(bs, u); const sith = foes.some((x) => SITH.includes(hid(x))); let n = 0;
+    switch (id) {
+      case 'cw_anakin': n += (side === 'atk' ? 1 : 0) + (sith ? 1 : 0) + (has(mine, 'cw_rex') || mine.some((x) => x.cmdr === 'ahsoka') ? 1 : 0); break;
+      case 'cw_yoda': n += sith ? 1 : 0; break;
+      case 'cw_mace': n += (u.hp < G.maxHp(u) ? 1 : 0) + (sith ? 1 : 0); break;
+      case 'cw_aayla': case 'cw_depa': n += JUNGLE.includes(p) ? 1 : 0; break;
+      case 'cw_kimundi': case 'cw_durd': n += first ? 2 : 0; break;
+      case 'cw_kit': case 'cw_tamson': n += OCEAN.includes(p) ? 2 : 0; break;
+      case 'cw_vebb': n += OCEAN.includes(p) ? 1 : 0; break;
+      case 'cw_imagundi': n += side === 'def' ? 2 : 0; break;
+      case 'cw_tapal': n += mine.some((x) => x.cmdr === 'cal') ? 1 : 0; break;
+      case 'cw_tiplar': case 'cw_ventress': case 'cw_saesee': n += first ? 1 : 0; break;
+      case 'cw_quinlan': n += has(foes, 'cw_ventress') ? 1 : 0; break;
+      case 'cw_rex': n += side === 'atk' ? 1 : 0; break;
+      case 'cw_dooku': n += foes.some(isJedi) ? 1 : 0; break;
+      case 'cw_grievous': n += Math.min(2, u.sabers || 0); break; }
+    if (id !== 'cw_yoda' && isJedi(u) && has(mine, 'cw_yoda')) n++;
+    return n; };
+  // auras on ordinary units
+  const cb = G.cwBonus; G.cwBonus = (S, u, mode, units) => { let n = cb ? cb(S, u, mode, units) : 0; if (!cw(S)) return n; const bs = S._cwB; const side = sideOf(bs, u); if (!side) return n;
+    const mine = (side === 'atk' ? bs.atk : bs.def).map((id) => G.unit(S, id)).filter((x) => x && x.hp > 0); const p = planetOf(bs); const A = mode === 'atk', D = mode === 'def';
+    if (u.t === 'storm' || u.t === 'cw_cmdr') { if (D && has(mine, 'cw_obiwan')) n++; if (A && has(mine, 'cw_plo')) n++; if (D && p === 'kamino' && has(mine, 'cw_shaak')) n++; if (A && has(mine, 'cw_rex') && u.bat !== '501') n++; }
+    if (u.fac === 'E' && D && JUNGLE.includes(p) && has(mine, 'cw_aayla')) n++;
+    if (u.t === 'cw_cmdr' && A) n++;
+    if (droid(u)) { if (A && u.t === 'trooper' && has(mine, 'cw_trench')) n++; if (D && has(mine, 'cw_kalani')) n++; if (A && has(mine, 'cw_kraken')) n++; if (A && side === 'def' && has(mine, 'cw_tx20')) n++; if (D && side === 'def' && (has(mine, 'cw_tuuk') || has(mine, 'cw_sobeck'))) n++; }
+    if (u.t === 'geonosian' && A && has(mine, 'cw_poggle')) n++;
+    if (UT[u.t].layer === 's' && A && bs.layer === 's' && u.fac === 'E' && typeof bs.where === 'string' && S.units.some((x) => x.fac === 'E' && hid(x) === 'cw_saesee' && x.at.k === 'reg' && G.orbit(S, x.at.p).includes(bs.where)) && ['fighter', 'bomber'].includes(UT[u.t].cls)) n++;
+    return n; };
+  const mh = G.maxHp; G.maxHp = (u) => mh(u) + (u && ['cw_obiwan', 'cw_kkruhk'].includes(G.heroOf(u)) ? 1 : 0);
+  // after battle: healers and Grievous's trophies
+  const bt = G.battle; G.battle = async function (S, bs) { if (!cw(S) || !bs) return bt.apply(this, arguments); const ids = [...(bs.atk || []), ...(bs.def || [])]; const jediBefore = ids.map((id) => G.unit(S, id)).filter(isJedi).map((u) => u.id);
+    const r = await bt.apply(this, arguments);
+    try { const alive = (id) => { const u = G.unit(S, id); return u && u.hp > 0; }; const killed = jediBefore.filter((id) => !alive(id)).length;
+      const gv = ids.map((id) => G.unit(S, id)).find((u) => u && u.hp > 0 && hid(u) === 'cw_grievous'); if (gv && killed) { const before = gv.sabers || 0; gv.sabers = Math.min(2, before + killed); if (gv.sabers > before) G.log(S, `General Grievous adds a fallen Jedi’s lightsaber to his collection (+${gv.sabers} dice).`, 'event'); }
+      for (const healer of ids.map((id) => G.unit(S, id)).filter((u) => u && u.hp > 0 && (hid(u) === 'cw_luminara' || u.cmdr === 'barriss'))) { if (healer.at.k !== 'reg') continue; let n = 0; for (const x of G.unitsAtReg(S, healer.at.p, healer.at.ri, healer.fac)) if (x.hp > 0 && x.hp < G.maxHp(x)) { x.hp++; n++; } if (n) G.log(S, `${G.dname(healer)} heals ${G.pl(n, 'wounded unit')} after the fight.`, 'event'); }
+    } catch (e) { console.error(e); } return r; };
+  // round effects: Stass heals, Separatist financiers pay
+  const rr = G.runRound; G.runRound = async function (S) { if (cw(S) && !S.purge) { try {
+      for (const st of S.units.filter((u) => u.hp > 0 && hid(u) === 'cw_stass' && u.at.k === 'reg')) { let n = 0; for (const x of S.units) if (x.fac === st.fac && x.at.k === 'reg' && x.at.p === st.at.p && x.hp > 0 && x.hp < G.maxHp(x)) { x.hp++; n++; } if (n) G.log(S, `Stass Allie tends ${G.pl(n, 'wounded unit')} on ${S.planets[st.at.p].name}.`, 'event'); }
+      const pay = { cw_sanhill: 2, cw_tambor: 2, cw_gunray: 2, cw_poggle: 1 }; let cr = 0; const who = []; for (const u of S.units) { const k = hid(u); if (u.fac === 'R' && u.hp > 0 && pay[k]) { cr += pay[k]; who.push(HEROES[k].name); } } if (cr) { G.crAdd(S, S.fac.R, cr); G.log(S, `${who.join(', ')} fund the Separatist war effort: +${cr} Credits.`, 'event'); }
+    } catch (e) { console.error(e); } } return rr.apply(this, arguments); };
+  // Shaak Ti's 4th clone is already in G.cloneGrow; Quinlan's double clues are in G.palInvestigate.
 }
 boot();
 }

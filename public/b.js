@@ -9128,7 +9128,7 @@ BUILTIN_ART.h_anakin=BUILTIN_ART.h_vader||BUILTIN_ART.vader;
 // whole war: one plain instruction at a time, a "Show me" glow on the thing to tap, first-time tips, and a short
 // briefing each time something new unlocks. State lives in S.beg = { seen: {}, min: false, l0: log index }.
 
-var SCRWD_BUILD = 'v194p · 27 Dec 2026';
+var SCRWD_BUILD = 'v194q · 27 Dec 2026';
 var COACH = { marked: null, show: false, tip: null, lastKey: '', l0: 0 };
 
 function begStart(side) { // called from the title screen
@@ -11282,6 +11282,12 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
     return section('Malevolence · ion pulse cannon', `<p class="sub">Power ${c}/${G.MAL_CHARGE} (it gains 1 a round). Fires into a whole sector up to 2 away: every enemy ship there loses its shields and can’t act this round; fighters are destroyed, capital ships take 2 damage and other ships 1.</p>${c < G.MAL_CHARGE ? '' : ts.slice(0, 4).map((t) => button(`Fire at ${(() => { const P2 = Object.values(S.planets).find((q) => !q.dead && G.orbit(S, q.id).includes(t.h)); return P2 ? P2.name + '’s orbit' : 'the deep-space sector'; })()} (${G.pl(t.n, 'enemy ship')})`, () => G.malFire(S, f, t.h), op)).join(' ')}`); };
   if (typeof AI !== 'undefined' && AI.controller) { const ac = AI.controller; AI.controller = function (f) { const c = ac.apply(this, arguments); if (c && c.operate && !c._malWrap) { const op = c.operate; c.operate = async function (S) { try { if (cw(S)) { const m = G.malUnit(S); if (m && m.fac === f) { const t = G.malTargets(S)[0]; if (t && t.v >= 6) G.malFire(S, f, t.h); } } } catch (e) { console.error(e); } return op.apply(this, arguments); }; c._malWrap = true; } return c; }; }
   if (UT.cw_malevolence) UT.cw_malevolence.text = 'Grievous’s heavy cruiser. Its ion pulse cannon powers up over 2 rounds, then fires into a whole sector up to 2 away: every enemy ship there loses its shields and can’t act this round, fighters are destroyed, capital ships take 2 damage and other ships 1. While it is in play, the Malevolence event hits twice as hard.';
+}
+// D194r: the Malevolence can only be built while General Grievous is in play.
+{
+  const bs = G.buildSites; G.buildSites = function (S, fac, t) { const out = bs.apply(this, arguments); if (t === 'cw_malevolence' && S && S.era === 'cw' && !S.units.some((u) => u.fac === fac && u.hp > 0 && G.heroOf(u) === 'cw_grievous')) return []; return out; };
+  const bu = G.buildUnit; G.buildUnit = function (S, fac, t) { if (t === 'cw_malevolence' && S && S.era === 'cw' && !S.units.some((u) => u.fac === fac && u.hp > 0 && G.heroOf(u) === 'cw_grievous')) return 'Only General Grievous can commission the Malevolence: recruit him first'; return bu.apply(this, arguments); };
+  if (UT.cw_malevolence) UT.cw_malevolence.text = 'Grievous’s heavy cruiser: it can only be built while General Grievous is in play. ' + UT.cw_malevolence.text.replace(/^Grievous’s heavy cruiser\. /, '');
 }
 boot();
 }

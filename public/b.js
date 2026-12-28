@@ -79,9 +79,9 @@ G.kill = function (S, u, killerFac) {
   if (G.AUD(S)) G.audio.ssCasualty(S, u, killerFac);
   const cargo = S.units.filter((c) => c.at.k === 'cargo' && c.at.c === u.id);
   if (u.hold && S.fac) G.lootHold(S, u, killerFac);
-  if (killerFac && S.cnt) { if (ut.cls === 'capital') S.cnt[killerFac].cap++; if (ut.cls === 'transport' && cargo.length) S.cnt[killerFac].conv++; }
+  if (killerFac && S.cnt && S.cnt[killerFac]) { if (ut.cls === 'capital') S.cnt[killerFac].cap++; if (ut.cls === 'transport' && cargo.length) S.cnt[killerFac].conv++; }
   if (killerFac) {
-    const fl = S.flags[killerFac];
+    const fl = S.flags[killerFac] || {};
     if (ut.cls === 'capital') fl.capKill = true;
     if (ut.cls === 'transport') { fl.transKill = true; if (cargo.length) fl.convoyKill = true; }
   }
@@ -6682,6 +6682,7 @@ function p2Panel(P){const panel=$('#panel');if(!S||!panel||!sel)return;const f=M
   if(p==='tatooine'){if(D.jawaStock.length)h+=section('Captured droid market',D.jawaStock.map(w=>button('Buy '+UT[w.t].name,()=>G.buyJawaStock(S,f,w.id),build&&!!G.jawaSite(S,f))).join(' '));}
  let wildlife='';const wildRow=(t,ri,c)=>{const b=P2BEAST[t],exotic=b[0]==='exotic',methods=c?['bond','handle','dominate']:exotic?['capture']:t==='lothwolf'?['bond']:t==='krayt'?['capture']:['capture','bond','handle','dominate'];let buttons='';for(const method of methods){if(method==='bond'&&f!=='R'||method==='dominate'&&f!=='E'||method==='handle'&&!CW_SMALL.has(t)||t==='lothwolf'&&method!=='bond'||t==='krayt'&&method!=='capture')continue;const check=G.wildCheck(S,f,p,ri,t,method,c?.id),ok=typeof check!=='string',label=method==='capture'?(exotic?'Import · 5 Cr':'Capture · 1 Ra'):method==='bond'?'Force bond · 1 Ra':method==='handle'?'Animal handler · 1 Ra':'Dominate · 1 Ra';buttons+=`<div>${button(label,()=>G.captureWild(S,f,p,ri,t,method,c?.id),op&&ok)}${!ok?`<small class="sub" style="display:block">${esc(check)}</small>`:''}</div>`;}const progress=G.wildProgress(S,f,p,ri,t,c);if(c){for(let r2=0;r2<3;r2++){if(r2===ri||P.regions[r2].dead)continue;const hc=G.haulCheck(S,f,c.id,r2);buttons+=`<div>${button('Haul to '+P.regions[r2].name+' · 1 AP',()=>G.haulCage(S,f,c.id,r2),op&&typeof hc!=='string')}${typeof hc==='string'?`<small class="sub" style="display:block">${esc(hc)}</small>`:''}</div>`;}}return `<details class="svc"><summary><b>${esc(c?'Captured '+UT[t].name:UT[t].name)}</b> · ${esc(P.regions[ri].name)}${progress?' · trust '+progress+'/2':''}</summary><p class="sub">${esc(CW_NATIVE[t])} · ${b[4]} cargo slots. ${esc(UT[t].text||'')}</p><div class="acts">${buttons}</div></details>`;};for(let ri=0;ri<3;ri++){if(!G.wildReady(S,f,p,ri).length&&!mine.some(u=>u.at.ri===ri&&UT[u.t].caged))continue;for(const t of Object.keys(P2BEAST))if(G.wildHabitat(p,ri,t))wildlife+=wildRow(t,ri,null);for(const c of mine.filter(u=>u.at.ri===ri&&UT[u.t].caged))wildlife+=wildRow(G.wildType(c),ri,c);}if(wildlife)h+=section('Wildlife expeditions',`<p class="sub">One attempt per planet per round. Capture or import a cage for transport, or bond with a creature. Cages do not fight or claim territory. Geonosis starts empty.</p>${wildlife}`);
  for(const u of mine.filter(u=>u.t==='lothwolf'&&u.ap>0&&p==='lothal')){const rs=mine.filter(x=>x.at.ri===u.at.ri&&x.ap>0&&UT[x.t].cls==='inf'&&!G.mechanical(x)&&!x.wormHost&&!G.wormSeal(S,x)).slice(0,2);if(rs.length){let a=`<p class="sub">Escort ${rs.map(x=>esc(G.uname(S,x))).join(', ')}. The wolf spends 1 AP; companions spend none.</p>`;for(let i=0;i<3;i++)if(i!==u.at.ri&&G.wildSafe(S,f,p,i))a+=button('Escort to '+P.regions[i].name,()=>G.wolfEscort(S,f,u.id,i,rs.map(x=>x.id)),op&&u.wolfRound!==S.round);h+=section('Loth-wolf escort',a);}}
+ for(const u of mine.filter(u=>G.stowedShipOf&&G.stowedShipOf(S,u))){const sh=G.stowedShipOf(S,u);h+=section('Hero ship · '+UT[sh.t].name,`<p class="sub">Landed with ${esc(G.dname(u))}. It comes back to orbit when they take off (1 AP).</p>${button('Take off',()=>G.heroLaunch(S,f,u.id),op&&u.ap>0)}`);}
  for(const u of mine.filter(u=>u.domination))h+=section('Controlled creature · '+G.dname(u),`<p class="sub">${u.wildLoose?'Control lost: will escape when landed.':'Master: '+esc(G.unit(S,u.master)?G.uname(S,G.unit(S,u.master)):'absent')+'. Keep them together to retain control.'}</p>`);
  {const sv=G.inq(S).survivors.find(x=>x.p===p&&x.state==='hidden');if(sv)h+=section('Jedi survivor rumoured here',`<p class="sub">${G.survivorKnown(S,f,sv)?'Hiding at '+esc(P.regions[sv.ri].name)+'.':'Somewhere on '+esc(P.name)+(f==='E'?' — a Scythe in orbit will pinpoint the region.':' — the Fulcrum network would pinpoint the region.')} At the end of a round, ${f==='R'?'Rebel ground troops':'an Inquisitor or Vader'} alone in that region ${f==='R'?'find them and they join you':'hunt them down'}.</p>`);}
  {const bk=G.spiceBribeCheck(S,f,p);if(G.relation(S,f,p)!==null&&G.relation(S,f,p)!==undefined&&G.spice(S)[f]>0)h+=section('Spice bribe',`<p class="sub">Spend 1 crate of spice (you have ${G.spice(S)[f]}): ${esc(P.name)} moves one step friendlier. ${bk===true?'':esc(bk)}</p>${button('Bribe with spice',()=>G.spiceBribe(S,f,p),op&&bk===true)}`);}
@@ -9122,7 +9123,7 @@ BUILTIN_ART.h_anakin=BUILTIN_ART.h_vader||BUILTIN_ART.vader;
 // whole war: one plain instruction at a time, a "Show me" glow on the thing to tap, first-time tips, and a short
 // briefing each time something new unlocks. State lives in S.beg = { seen: {}, min: false, l0: log index }.
 
-var SCRWD_BUILD = 'v193m · 27 Dec 2026';
+var SCRWD_BUILD = 'v193n · 27 Dec 2026';
 var COACH = { marked: null, show: false, tip: null, lastKey: '', l0: 0 };
 
 function begStart(side) { // called from the title screen
@@ -10257,6 +10258,7 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
   const mission = async (S, slot) => { const C = S.sc; C.ms = C.ms || {}; const O = C.orders; if (O && !O.exp && !C.ms[slot] && slot === 'g') return; let M = C.ms[slot];
     if (M) { M.ships = M.ships.filter((id) => { const u = G.unit(S, id); return u && u.hp > 0 && u.at.k === 'hex'; }); if (!M.ships.length || !S.planets[M.target] || S.planets[M.target].dead) { C.ms[slot] = M = null; } }
     if (!M) { if (!C.janixFell && S.planets[C.p] && locals(S, C.p).length && !(O && O.exp)) return;
+      if (slot === 'n' && G.stowedShipOf) { const mm = G.unit(S, C.maul); const nb = mm && G.stowedShipOf(S, mm); if (nb && mm.at.k === 'reg') { const hk = G.touchHexes(S, mm.at.p, mm.at.ri).find((x) => S.hexes[x] && !S.hexes[x].haz && !['E', 'R'].some((o) => G.unitsAtHex(S, x, o).length)); if (hk) { nb.at = { k: 'hex', h: hk }; nb.localPlanet = mm.at.p; } } }
       const hasNB = G.scUnits(S).some((u) => u.t === 'sc_nightbrother' && u.at.k === 'hex'); const busyG = C.ms && C.ms.g; const fleet0 = G.scUnits(S).filter((u) => UT[u.t].carry && u.at.k === 'hex' && (slot === 'n' ? (u.t === 'sc_nightbrother' || (!hasNB && !busyG && u.t !== 'sc_nightbrother')) : u.t !== 'sc_nightbrother') && !(((C.ms || {})[slot === 'n' ? 'g' : 'n'] || {}).ships || []).includes(u.id)); if (!fleet0.length) return; const home = fleet0[0].localPlanet || C.p; const fleet = fleet0.filter((u) => (u.localPlanet || C.p) === home); const HP = S.planets[home]; if (!HP) return;
       const m = G.unit(S, C.maul); let kind = null, target = null;
       if (slot === 'g' && O && O.exp) { target = O.exp; kind = 'order'; }
@@ -10271,7 +10273,7 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
         if (best) { target = best.T.id; kind = 'conquer'; C.pickRi = best.ri; C.pickDef = best.def.map((u) => u.id); } }
       if (target && slot === 'n' && S.planets[target]) { const og = G.orbit(S, target).reduce((a, h) => a + ['E', 'R'].flatMap((f) => G.unitsAtHex(S, h, f)).filter((u) => u.hp > 0 && UT[u.t].atk).reduce((b, u) => b + (UT[u.t].hp || 1) + (UT[u.t].atk || 0), 0), 0); const nv = G.scUnits(S).filter((u) => u.at.k === 'hex' && UT[u.t].layer === 's' && UT[u.t].atk && (u.localPlanet || C.p) === home).reduce((b, u) => b + (UT[u.t].hp || 1) + (UT[u.t].atk || 0), 0); if (og > nv * 0.7) { if (!C.nbWait || C.nbWait < S.round) { C.nbWait = S.round; G.log(S, `Maul will not risk the Nightbrother past the warships over ${S.planets[target].name} yet.`, 'event'); } return; } }
       if (!target || target === home) return;
-      if ((kind === 'hunt' || kind === 'court') && m && m.at.k === 'reg' && m.at.p !== home && S.planets[m.at.p]) { M = C.ms[slot] = { target: m.at.p, kind: 'ferry', ships: fleet.map((u) => u.id) }; G.log(S, `The Nightbrother flies to ${S.planets[m.at.p].name} to pick up Maul.`, 'event'); }
+      if ((kind === 'hunt' || kind === 'court') && m && m.at.k === 'reg' && m.at.p !== home && S.planets[m.at.p] && !(slot === 'n' && fleet.some((u) => u.t === 'sc_nightbrother'))) { M = C.ms[slot] = { target: m.at.p, kind: 'ferry', ships: fleet.map((u) => u.id) }; G.log(S, `The Nightbrother flies to ${S.planets[m.at.p].name} to pick up Maul.`, 'event'); }
       else {
       // board: spare infantry from the home world (Maul himself when he goes for a Jedi)
       const seats = fleet.reduce((a, sh) => a + UT[sh.t].carry - G.cargoOf(S, sh.id).length, 0); if (seats < 1) return;
@@ -10590,6 +10592,46 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
     try { await G.battle(S, { layer: 's', fac: 'G', defFac: 'M', neutral: true, gname: P.name + ' defence fleet', atk: gs.map((u) => u.id), def: mine.map((u) => u.id), where: h, origin: { k: 'hex', h } }); }
     finally { for (const u of S.units) if (u.fac === 'M') u.fac = 'G'; }
     return !mine.some((u) => G.unit(S, u.id) && u.hp > 0); };
+}
+// D193n: hero ships belong to their hero. They can't fly without the hero aboard, and a hero's starfighter or landing craft
+// goes down with them when they land (off the map) and comes back to orbit when they take off. Big hero ships wait in orbit.
+{
+  const hName = (ship) => { if (ship.t === 'sc_nightbrother') return 'Maul'; const h = UT[ship.t] && UT[ship.t].hship; return h === true ? 'its bounty hunter' : (HEROES[h] ? HEROES[h].name : 'its hero'); };
+  G.isHeroShip = (u) => !!(u && UT[u.t] && UT[u.t].layer === 's' && (UT[u.t].hship || u.t === 'sc_nightbrother'));
+  G.stowable = (u) => G.isHeroShip(u) && UT[u.t].cls !== 'capital' && u.t !== 'hs_tantive';
+  G.pilotFits = (ship, u) => { if (!u || !UT[u.t]) return false; if (ship.t === 'sc_nightbrother') return u.t === 'sc_maul'; const h = UT[ship.t].hship; if (h === true) return /^h_/.test(u.t); return G.heroOf(u) === h; };
+  G.pilotAboard = (S, ship) => G.cargoOf(S, ship.id).some((x) => G.pilotFits(ship, x) && x.hp > 0);
+  const pilotOnGround = (S, ship) => S.units.find((u) => u.hp > 0 && u.fac === ship.fac && G.pilotFits(ship, u) && u.at.k === 'reg' && (ship.at.k !== 'hex' || G.orbit(S, u.at.p).includes(ship.at.h)));
+  G.stowedShipOf = (S, hero) => S.units.find((u) => u.at && u.at.k === 'stow' && u.at.hero === hero.id && u.hp > 0);
+  G.heroStowSweep = (S) => { if (!S || !S.units) return;
+    for (const ship of S.units.slice()) { if (!ship.at || ship.hp <= 0) continue;
+      if (ship.at.k === 'stow') { const h = G.unit(S, ship.at.hero); if (!h || h.hp <= 0 || h.fac !== ship.fac) { S.units = S.units.filter((u) => u !== ship); continue; }
+        if (h.at.k === 'reg') { ship.at.p = h.at.p; ship.at.ri = h.at.ri; } else { const hx = h.at.k === 'hex' ? h.at.h : (h.at.k === 'cargo' && G.unit(S, h.at.c) && G.unit(S, h.at.c).at.k === 'hex' ? G.unit(S, h.at.c).at.h : null); if (hx) { ship.at = { k: 'hex', h: hx }; ship.ap = 0; } } continue; }
+      if (ship.at.k !== 'hex' || !G.stowable(ship) || G.pilotAboard(S, ship)) continue; const h = pilotOnGround(S, ship); if (!h) continue;
+      for (const c of G.cargoOf(S, ship.id)) { if (UT[c.t].layer === 's') c.at = { k: 'hex', h: ship.at.h }; else c.at = { k: 'reg', p: h.at.p, ri: h.at.ri }; }
+      ship.at = { k: 'stow', hero: h.id, p: h.at.p, ri: h.at.ri }; ship.ap = 0; } };
+  G.heroLaunch = (S, f, hid) => { const h = G.unit(S, hid); if (!h || h.fac !== f || h.at.k !== 'reg') return 'The hero must be on the ground'; const ship = G.stowedShipOf(S, h); if (!ship) return 'No landed ship'; if (f !== 'G' && h.ap < 1) return 'The hero has no AP left';
+    const foes = f === 'G' ? ['E', 'R'] : [G.other(f)]; const hk = G.touchHexes(S, h.at.p, h.at.ri).find((x) => S.hexes[x] && !S.hexes[x].haz && !foes.some((o) => G.unitsAtHex(S, x, o).length)); if (!hk) return 'Enemy ships hold the sky above';
+    const P = S.planets[h.at.p]; ship.at = { k: 'hex', h: hk }; ship.ap = 1; ship.localPlanet = ship.localPlanet || P.id; h.at = { k: 'cargo', c: ship.id }; if (h.ap > 0) h.ap--;
+    G.log(S, `${G.dname(h)} takes off from ${P.name} in the ${UT[ship.t].name}.`, 'event'); return true; };
+  // a hero ship never flies on its own: left out of a fleet move, refused when it's alone
+  const cm = G.canMoveShips; G.canMoveShips = function (S, fac, ids, to) { if (Array.isArray(ids)) { const bad = ids.filter((id) => { const u = G.unit(S, id); return G.isHeroShip(u) && !G.pilotAboard(S, u); }); if (bad.length && bad.length === ids.length) { const u = G.unit(S, bad[0]); return `The ${UT[u.t].name} can’t fly without ${hName(u)} aboard`; } if (bad.length) for (const id of bad) ids.splice(ids.indexOf(id), 1); } return cm.apply(this, arguments); };
+  const lu = G.landUnits; G.landUnits = async function (S) { const r = await lu.apply(this, arguments); try { G.heroStowSweep(S); } catch (e) {} return r; };
+  const rr = G.runRound; G.runRound = async function (S) { try { G.heroStowSweep(S); } catch (e) {} return rr.apply(this, arguments); };
+  // AI heroes take off once nothing is left to fight on their world
+  if (typeof AI !== 'undefined' && AI.controller) { const ac = AI.controller; AI.controller = function (f) { const c = ac.apply(this, arguments); if (c && c.operate && !c._hsWrap) { const op = c.operate; c.operate = async function (S) { try { G.heroStowSweep(S); for (const u of S.units.filter((x) => x.fac === f && x.at.k === 'reg' && x.ap > 0)) { const sh = G.stowedShipOf(S, u); if (!sh) continue; const p = u.at.p; const foe = S.units.some((x) => x.at.k === 'reg' && x.at.p === p && x.hp > 0 && x.fac !== f && (x.fac !== 'G' || G.unitsAtReg(S, p, x.at.ri, f).length)); if (!foe && (u.landRound == null || u.landRound < S.round)) G.heroLaunch(S, f, u.id); else if (u.landRound == null) u.landRound = S.round; } } catch (e) {} return op.apply(this, arguments); }; c._hsWrap = true; } return c; }; }
+}
+// D193n: Maul bends beasts to his will with the dark side: wild creatures where he stands, and beasts in the garrisons he attacks
+{
+  G.maulBeasts = (S) => { const C = S.sc; if (!C || !G.scOn || !G.scOn(S) || typeof P2BEAST === 'undefined') return; const m = G.unit(S, C.maul); if (!m || m.at.k !== 'reg' || C.beastRound === S.round) return;
+    const mine = S.units.filter((u) => u.fac === 'G' && u.sc && u.hp > 0 && UT[u.t] && (UT[u.t].beast || UT[u.t].cls === 'beast')); if (mine.length >= 4) return;
+    // garrison beasts in his region or next to it
+    const here = S.units.filter((u) => u.at.k === 'reg' && u.at.p === m.at.p && u.fac === 'G' && !u.sc && u.hp > 0 && UT[u.t] && (UT[u.t].beast || UT[u.t].cls === 'beast') && !UT[u.t].caged);
+    const t = here[0] || null; const wild = !t ? Object.keys(P2BEAST).find((k) => UT[k] && k !== 'lothwolf' && k !== 'krayt' && G.wildHabitat(m.at.p, m.at.ri, k) && S.units.filter((u) => u.t === k && u.sc).length < 2) : null; if (!t && !wild) return;
+    C.beastRound = S.round; const d = G.d6(S); const nm = t ? G.dname(t) : UT[wild].name; if (d < 3) { G.log(S, `Maul reaches into the mind of the ${nm}, but it fights him off (rolled ${d}, needed 3).`, 'event'); return; }
+    let u = t; if (t) { u.at = { k: 'reg', p: m.at.p, ri: m.at.ri }; u.sc = true; u.ap = 0; } else u = G.spawn(S, wild, 'G', { k: 'reg', p: m.at.p, ri: m.at.ri }); u.sc = true; u.master = m.id; u.domination = true; u.dominationRound = S.round; u.ap = 0;
+    G.log(S, `Maul bends the ${nm} to his will with the dark side (rolled ${d}). It fights for the Shadow Collective now.`, 'event'); };
+  const st = G.shadowTurn; if (st) G.shadowTurn = async function (S) { try { G.maulBeasts(S); } catch (e) {} const r = await st.apply(this, arguments); try { G.heroStowSweep(S); } catch (e) {} return r; };
 }
 boot();
 }

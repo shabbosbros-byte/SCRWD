@@ -6684,6 +6684,7 @@ function p2Panel(P){const panel=$('#panel');if(!S||!panel||!sel)return;const f=M
   if(p==='tatooine'){if(D.jawaStock.length)h+=section('Captured droid market',D.jawaStock.map(w=>button('Buy '+UT[w.t].name,()=>G.buyJawaStock(S,f,w.id),build&&!!G.jawaSite(S,f))).join(' '));}
  let wildlife='';const wildRow=(t,ri,c)=>{const b=P2BEAST[t],exotic=b[0]==='exotic',methods=c?['bond','handle','dominate']:exotic?['capture']:t==='lothwolf'?['bond']:t==='krayt'?['capture']:['capture','bond','handle','dominate'];let buttons='';for(const method of methods){if(method==='bond'&&f!=='R'||method==='dominate'&&f!=='E'||method==='handle'&&!CW_SMALL.has(t)||t==='lothwolf'&&method!=='bond'||t==='krayt'&&method!=='capture')continue;const check=G.wildCheck(S,f,p,ri,t,method,c?.id),ok=typeof check!=='string',label=method==='capture'?(exotic?'Import · 5 Cr':'Capture · 1 Ra'):method==='bond'?'Force bond · 1 Ra':method==='handle'?'Animal handler · 1 Ra':'Dominate · 1 Ra';buttons+=`<div>${button(label,()=>G.captureWild(S,f,p,ri,t,method,c?.id),op&&ok)}${!ok?`<small class="sub" style="display:block">${esc(check)}</small>`:''}</div>`;}const progress=G.wildProgress(S,f,p,ri,t,c);if(c){for(let r2=0;r2<3;r2++){if(r2===ri||P.regions[r2].dead)continue;const hc=G.haulCheck(S,f,c.id,r2);buttons+=`<div>${button('Haul to '+P.regions[r2].name+' · 1 AP',()=>G.haulCage(S,f,c.id,r2),op&&typeof hc!=='string')}${typeof hc==='string'?`<small class="sub" style="display:block">${esc(hc)}</small>`:''}</div>`;}}return `<details class="svc"><summary><b>${esc(c?'Captured '+UT[t].name:UT[t].name)}</b> · ${esc(P.regions[ri].name)}${progress?' · trust '+progress+'/2':''}</summary><p class="sub">${esc(CW_NATIVE[t])} · ${b[4]} cargo slots. ${esc(UT[t].text||'')}</p><div class="acts">${buttons}</div></details>`;};for(let ri=0;ri<3;ri++){if(!G.wildReady(S,f,p,ri).length&&!mine.some(u=>u.at.ri===ri&&UT[u.t].caged))continue;for(const t of Object.keys(P2BEAST))if(G.wildHabitat(p,ri,t))wildlife+=wildRow(t,ri,null);for(const c of mine.filter(u=>u.at.ri===ri&&UT[u.t].caged))wildlife+=wildRow(G.wildType(c),ri,c);}if(wildlife)h+=section('Wildlife expeditions',`<p class="sub">One attempt per planet per round. Capture or import a cage for transport, or bond with a creature. Cages do not fight or claim territory. Geonosis starts empty.</p>${wildlife}`);
  for(const u of mine.filter(u=>u.t==='lothwolf'&&u.ap>0&&p==='lothal')){const rs=mine.filter(x=>x.at.ri===u.at.ri&&x.ap>0&&UT[x.t].cls==='inf'&&!G.mechanical(x)&&!x.wormHost&&!G.wormSeal(S,x)).slice(0,2);if(rs.length){let a=`<p class="sub">Escort ${rs.map(x=>esc(G.uname(S,x))).join(', ')}. The wolf spends 1 AP; companions spend none.</p>`;for(let i=0;i<3;i++)if(i!==u.at.ri&&G.wildSafe(S,f,p,i))a+=button('Escort to '+P.regions[i].name,()=>G.wolfEscort(S,f,u.id,i,rs.map(x=>x.id)),op&&u.wolfRound!==S.round);h+=section('Loth-wolf escort',a);}}
+ h+=(G.palPanel?G.palPanel(S,f,P,button,section,op):'');
  for(const u of mine.filter(u=>G.stowedShipOf&&G.stowedShipOf(S,u))){const sh=G.stowedShipOf(S,u);h+=section('Hero ship · '+UT[sh.t].name,`<p class="sub">Landed with ${esc(G.dname(u))}. It comes back to orbit when they take off (1 AP).</p>${button('Take off',()=>G.heroLaunch(S,f,u.id),op&&u.ap>0)}`);}
  for(const u of mine.filter(u=>u.domination))h+=section('Controlled creature · '+G.dname(u),`<p class="sub">${u.wildLoose?'Control lost: will escape when landed.':'Master: '+esc(G.unit(S,u.master)?G.uname(S,G.unit(S,u.master)):'absent')+'. Keep them together to retain control.'}</p>`);
  {const sv=G.inq(S).survivors.find(x=>x.p===p&&x.state==='hidden');if(sv)h+=section('Jedi survivor rumoured here',`<p class="sub">${G.survivorKnown(S,f,sv)?'Hiding at '+esc(P.regions[sv.ri].name)+'.':'Somewhere on '+esc(P.name)+(f==='E'?' — a Scythe in orbit will pinpoint the region.':' — the Fulcrum network would pinpoint the region.')} At the end of a round, ${f==='R'?'Rebel ground troops':'an Inquisitor or Vader'} alone in that region ${f==='R'?'find them and they join you':'hunt them down'}.</p>`);}
@@ -9125,7 +9126,7 @@ BUILTIN_ART.h_anakin=BUILTIN_ART.h_vader||BUILTIN_ART.vader;
 // whole war: one plain instruction at a time, a "Show me" glow on the thing to tap, first-time tips, and a short
 // briefing each time something new unlocks. State lives in S.beg = { seen: {}, min: false, l0: log index }.
 
-var SCRWD_BUILD = 'v194d · 27 Dec 2026';
+var SCRWD_BUILD = 'v194e · 27 Dec 2026';
 var COACH = { marked: null, show: false, tip: null, lastKey: '', l0: 0 };
 
 function begStart(side) { // called from the title screen
@@ -10723,7 +10724,7 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
   // older Civil War wording in shared rules text and logs reads as Clone Wars names
   const CW_WORDS = [[/\bRebel Troopers\b/g, 'B1 Battle Droids'], [/\bthe Rebellion\b/g, 'the Separatist Alliance'], [/\bRebellion\b/g, 'Separatist Alliance'], [/\bRebels\b/g, 'Separatists'], [/\bRebel\b/g, 'Separatist'], [/\bthe Empire\b/g, 'the Republic'], [/\bEmpire\b/g, 'Republic'], [/\bImperials\b/g, 'clones'], [/\bImperial\b/g, 'Republic'], [/\bStormtroopers\b/g, 'Clone Troopers'], [/\bStormtrooper\b/g, 'Clone Trooper'], [/\bTIE fighters\b/g, 'V-wings'], [/\bTIE\b/g, 'V-wing'], [/\bX-wings\b/g, 'Nantex fighters'], [/\bStar Destroyers\b/g, 'Venators']];
   G.cwWords = (m) => { if (typeof m !== 'string') return m; for (const [a, b] of CW_WORDS) m = m.replace(a, b); return m; };
-  const lg = G.log; G.log = function (S, m, ...a) { if (S && S.era === 'cw') m = G.cwWords(m); return lg.call(this, S, m, ...a); };
+  const lg = G.log; G.log = function (S, m, ...a) { if (S && S.era === 'cw' && !S.purge) m = G.cwWords(m); return lg.call(this, S, m, ...a); };
   if (typeof modal === 'function') { const m0 = modal; modal = function (h, ...a) { try { if (typeof S !== 'undefined' && S && S.era === 'cw' && typeof h === 'string') h = G.cwWords(h); } catch (e) {} return m0.call(this, h, ...a); }; }
   if (typeof render === 'function') { const r0 = render; render = function () { try { if (typeof S !== 'undefined' && S) syncEra(S); } catch (e) {} return r0.apply(this, arguments); }; }
 }
@@ -10806,6 +10807,120 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
     } return n; };
   // the AI buys commanders whenever one is there to get
   if (typeof AI !== 'undefined' && AI.controller) { const ac = AI.controller; AI.controller = function (f) { const c = ac.apply(this, arguments); if (c && c.operate && !c._cwWrap) { const op = c.operate; c.operate = async function (S) { try { if (cw(S) && f === 'E' && S.phase !== 'over' && G.cmdCandidates(S, f).length && S.units.filter((u) => u.fac === f && isCmd(u)).length < 8) { const sk = G.buildSites(S, f, 'cw_cmdr').find((k) => G.ppAt(S, f, k) >= G.unitPP(S, f, 'cw_cmdr', k)); if (sk) G.buildUnit(S, f, 'cw_cmdr', sk, 'pp'); } } catch (e) {} return op.apply(this, arguments); }; c._cwWrap = true; } return c; }; }
+}
+// D194e: Palpatine works for both sides. The Republic uses Chancellor Palpatine's powers (each raises Authority, which everyone sees).
+// The Separatists secretly give orders as Darth Sidious (each raises Suspicion, which the Republic only glimpses as Evidence).
+// Jedi on Coruscant investigate; with enough Evidence they confront the Chancellor in a duel. The Separatists choose when to reveal:
+// Order 66 turns the clones on their Jedi, the droid army is shut down, and the seats swap: the Separatist player commands the new
+// Empire, the Republic player the surviving Jedi (the Purge: hold out 6 rounds, or kill Sidious).
+{
+  HEROES.cw_sidious = { fac: 'X', name: 'Darth Sidious', hp: 5, dice: 5, cost: 0, col: 'x', jedi: true, era: 'cw', cmdOnly: true, text: 'Dark Lord of the Sith, unmasked.' };
+  UT.h_cw_sidious = { name: 'Darth Sidious', fac: 'X', layer: 'g', cls: 'hero', hero: 'cw_sidious', hp: 5, atk: 5, def: 5, col: 'r', pp: 99, res: {}, at: 'none', size: 1, limit: 1, ico: '★', era: 'cw' };
+  const cw = (S) => S && S.era === 'cw';
+  const P0 = () => ({ auth: 0, susp: 0, clue: 0, used: {}, order: 0, revealed: false, caught: false });
+  G.pal = (S) => { if (!cw(S)) return null; if (!S.pal) S.pal = P0(); return S.pal; };
+  G.palProof = (S) => { const p = G.pal(S); return p ? p.clue + Math.floor(p.susp / 2) : 0; };
+  G.PAL_REVEAL = 14; G.PAL_PROOF = 8;
+  const nsP = G.newState; G.newState = function () { const S = nsP.apply(this, arguments); if (S && S.era === 'cw') { FACN.E = 'Republic'; FACN.R = 'Separatists'; } return S; };
+  const jediOf = (S, f) => S.units.filter((u) => u.fac === f && u.hp > 0 && ((HEROES[G.heroOf(u)] || {}).jedi || u.t === 'cw_padawan') && G.heroOf(u) !== 'cw_sidious');
+  const onCor = (S, u) => u.at.k === 'reg' && u.at.p === 'coruscant';
+  const corRegion = (S) => { const P = S.planets.coruscant; if (!P) return null; const i = P.regions.findIndex((r) => r.owner === 'E'); return i >= 0 ? i : 0; };
+  const rnd = (S) => S.round;
+  // Republic: the Chancellor's powers, one use of each per round
+  G.palPower = (S, f, k) => { const p = G.pal(S); if (!p || p.revealed || p.caught || f !== 'E') return 'Not available'; if (p.used[k] === rnd(S)) return 'Already used this round';
+    const ri = corRegion(S); if (ri === null || S.planets.coruscant.regions[ri].owner !== 'E') return 'The Republic must hold Coruscant';
+    if (k === 'emergency') { for (let i = 0; i < 2; i++) G.spawn(S, 'storm', 'E', { k: 'reg', p: 'coruscant', ri }); p.auth += 2; G.log(S, 'The Senate votes Chancellor Palpatine more emergency powers: 2 more clone squads muster on Coruscant. Authority +2.', 'event'); }
+    else if (k === 'credits') { G.crAdd(S, S.fac.E, 3); p.auth += 1; G.log(S, 'Chancellor Palpatine pushes a war budget through the Senate: +3 Credits. Authority +1.', 'event'); }
+    else if (k === 'guard') { if (p.guard) return 'The Coruscant Guard already serves the Chancellor'; const u = G.spawn(S, 'cw_cmdr', 'E', { k: 'reg', p: 'coruscant', ri }); u.cmdr = 'fox'; u.bat = 'cg'; u.cmdName = 'Commander Fox'; p.guard = true; p.auth += 3; G.log(S, 'Chancellor Palpatine places the Coruscant Guard under Commander Fox. Authority +3. Perk: +1 defence die on Coruscant.', 'event'); }
+    else return 'Unknown power'; p.used[k] = rnd(S); return true; };
+  // Republic: Jedi on Coruscant look into the Sith
+  G.palInvestigate = (S, f, id) => { const p = G.pal(S); const u = G.unit(S, id); if (!p || p.revealed || p.caught || f !== 'E' || !u || !onCor(S, u)) return 'A Jedi on Coruscant must do this'; if (u.ap < 1) return 'No AP left'; if (u.invRound === rnd(S)) return 'Already investigated this round';
+    u.ap--; u.invRound = rnd(S); const h = G.heroOf(u); const n = ['cw_mace', 'cw_yoda', 'cw_quinlan'].includes(h) ? 2 : 1; p.clue += n;
+    const pr = G.palProof(S); const hint = pr >= G.PAL_PROOF ? 'There is enough to act: the Sith Lord is close to the Chancellor.' : pr >= 5 ? 'The dark side is strong around the Senate.' : 'The dark side clouds everything.';
+    G.log(S, `${G.dname(u)} investigates the Sith (+${n} clue). ${hint} Evidence ${pr}/${G.PAL_PROOF}.`, 'event'); return true; };
+  // Separatists: one Sidious order per round
+  G.palOrder = (S, f, k) => { const p = G.pal(S); if (!p || p.revealed || p.caught || f !== 'R') return 'Not available'; if (p.order === rnd(S)) return 'Sidious has already given an order this round';
+    if (k === 'leak') { p.leak = rnd(S); p.susp += 1; G.log(S, 'Through Count Dooku, Darth Sidious leaks the Republic’s battle plans: B1 droids roll +1 attack die this round.', 'event'); }
+    else if (k === 'divert') { const caps = S.units.filter((u) => u.fac === 'E' && (u.t === 'isd' || u.t === 'arq') && u.hp > 0); for (const u of caps) u.ap = 0; p.susp += 2; G.log(S, `A Chancellor’s directive sends the Republic fleet elsewhere: ${G.pl(caps.length, 'cruiser')} can’t move this round.`, 'event'); }
+    else if (k === 'lure') { const js = jediOf(S, 'E').filter((u) => !onCor(S, u) && u.ap > 0).sort((a, b) => b.ap - a.ap); if (!js.length) return 'No Jedi to send on a false lead'; js[0].ap = 0; p.susp += 2; G.log(S, `${G.dname(js[0])} is called away on a false lead and loses this round.`, 'event'); }
+    else return 'Unknown order'; p.order = rnd(S); return true; };
+  const cb = G.cwBonus; G.cwBonus = (S, u, mode, units) => (cb ? cb(S, u, mode, units) : 0) + (S.pal && S.pal.leak === S.round && u.fac === 'R' && u.t === 'trooper' && mode === 'atk' ? 1 : 0) + (u.bat === 'cg' && u.t === 'storm' && mode === 'def' && S._cwB && S._cwB.where && S._cwB.where.p === 'coruscant' ? 1 : 0);
+  if (G.CW_BAT) G.CW_BAT.cg = { name: 'Coruscant Guard', jedi: null, cmd: [], perk: '+1 defence die on Coruscant.' };
+  // the confrontation: Mace and up to 3 more Jedi on Coruscant against Darth Sidious
+  G.palConfront = async (S, f) => { const p = G.pal(S); if (!p || p.revealed || p.caught || f !== 'E') return 'Not available'; if (G.palProof(S) < G.PAL_PROOF) return `Not enough evidence (${G.palProof(S)}/${G.PAL_PROOF})`;
+    const js = jediOf(S, 'E').filter((u) => onCor(S, u) && !u.padawan && u.t !== 'cw_padawan').sort((a, b) => (G.heroOf(b) === 'cw_mace') - (G.heroOf(a) === 'cw_mace')).slice(0, 4); if (!js.length) return 'Jedi must be on Coruscant to confront him';
+    const ri = js[0].at.ri; const sid = G.spawn(S, 'h_cw_sidious', 'R', { k: 'reg', p: 'coruscant', ri }); sid.ap = 0;
+    G.log(S, `${js.map(G.dname).join(', ')} go to arrest Chancellor Palpatine. He draws a lightsaber: he is Darth Sidious.`, 'battle');
+    if (S.ctl && !S.ctl.R) S.ctl.R = AI.controller('R');
+    try { await G.battle(S, { layer: 'g', fac: 'E', defFac: 'R', atk: js.map((u) => u.id), def: [sid.id], where: { p: 'coruscant', ri } }); } catch (e) { console.error(e); }
+    const alive = G.unit(S, sid.id) && sid.hp > 0; S.units = S.units.filter((u) => u.id !== sid.id);
+    if (!alive) { p.caught = true; S.fac.E.banked += 5; G.log(S, 'Darth Sidious falls. The Sith plot is broken, Order 66 will never be given, and the Separatists have lost their master. Republic +5 VP.', 'vp'); return true; }
+    G.log(S, 'The Jedi fail to stop him. Sidious reveals himself and gives the order.', 'battle'); await G.order66(S, true); return true; };
+  G.palReveal = async (S, f) => { const p = G.pal(S); if (!p || p.revealed || p.caught || f !== 'R') return 'Not available'; if (p.auth < G.PAL_REVEAL) return `Palpatine needs more Authority first (${p.auth}/${G.PAL_REVEAL})`; await G.order66(S, false); return true; };
+  // Order 66
+  G.order66 = async (S, forced) => { const p = G.pal(S); if (!p || p.revealed) return; p.revealed = true; p.o66 = S.round;
+    G.log(S, 'Darth Sidious: “Execute Order 66.” Across the galaxy, the clones turn on their Jedi.', 'battle');
+    const locOf = (u) => { if (u.at.k === 'reg') return 'r:' + u.at.p + ':' + u.at.ri; if (u.at.k === 'hex') return 'h:' + u.at.h; if (u.at.k === 'cargo') { const c = G.unit(S, u.at.c); return c ? locOf(c) : 'x'; } return 'x'; };
+    const clones = S.units.filter((u) => u.fac === 'E' && u.hp > 0 && !(HEROES[G.heroOf(u)] || {}).jedi && u.t !== 'cw_padawan');
+    const cloneAt = {}; for (const u of clones) (cloneAt[locOf(u)] = cloneAt[locOf(u)] || []).push(u);
+    // Anakin near Coruscant may fall
+    const an = S.units.find((u) => u.fac === 'E' && G.heroOf(u) === 'cw_anakin' && u.hp > 0); let vader = null;
+    if (an) { const near = (an.at.k === 'reg' && an.at.p === 'coruscant') || ((an.at.k === 'hex' || an.at.k === 'cargo') && (() => { const l = locOf(an); const h = l.startsWith('h:') ? l.slice(2) : null; return h && S.planets.coruscant && G.orbit(S, 'coruscant').some((o) => G.hexDist(o, h) <= 2); })()); const d = G.d6(S);
+      if (near && d >= 3) { an.t = UT.h_vader ? 'h_vader' : an.t; an.cwFallen = true; vader = an; G.log(S, `Anakin Skywalker is close to the Chancellor and gives in to the dark side (rolled ${d}). Darth Vader rises.`, 'battle'); }
+      else G.log(S, near ? `Anakin Skywalker resists Palpatine’s pull (rolled ${d}).` : 'Anakin Skywalker is too far from Coruscant for Palpatine to claim him.', 'event'); }
+    const surv = [], dead = [];
+    for (const j of jediOf(S, 'E')) { if (j === vader) continue; const here = cloneAt[locOf(j)] || []; const h = G.heroOf(j) || j.cmdr; if (!here.length) { surv.push(j); continue; }
+      const rex = here.find((c) => G.heroOf(c) === 'cw_rex'); if (rex && G.d6(S) >= 3) { surv.push(j); rex.cwLoyal = true; G.log(S, `Captain Rex fights his chip and refuses the order. ${G.dname(j)} escapes with him.`, 'event'); continue; }
+      const own = BATOF[h] && here.some((c) => c.bat === BATOF[h] && (c.t === 'cw_cmdr' || c.t === 'storm')); let need = h === 'cw_yoda' ? 2 : ['cw_caleb', 'cal', 'caleb', 'ahsoka', 'cw_ahsoka', 'cw_kkruhk', 'cw_quinlan'].includes(h) ? 3 : 4; if (own) need++;
+      const d = G.d6(S); if (d >= need) { surv.push(j); G.log(S, `${G.dname(j)} senses the betrayal and escapes (rolled ${d}, needed ${need}).`, 'event'); } else { dead.push(j); G.log(S, `${G.dname(j)} is shot down by ${own ? 'the clones of their own battalion' : 'the clones beside them'} (rolled ${d}, needed ${need}).`, 'battle'); } }
+    S.units = S.units.filter((u) => !dead.includes(u));
+    // the droid army is shut down and the Separatist leaders are gone
+    const seps = S.units.filter((u) => u.fac === 'R'); S.units = S.units.filter((u) => u.fac !== 'R');
+    for (const P of Object.values(S.planets)) for (const rg of P.regions) if (rg.owner === 'R') rg.owner = null;
+    for (const [k, y] of Object.entries(S.yards || {})) if (y.fac === 'R') delete S.yards[k];
+    G.log(S, `On Mustafar the Separatist Council is wiped out and the droid army is shut down (${G.pl(seps.length, 'unit')} removed).`, 'battle');
+    // the surviving Jedi and loyal clones become the 'R' side
+    for (const j of surv) { j.fac = 'R'; } for (const u of S.units.filter((x) => x.cwLoyal)) u.fac = 'R';
+    for (const j of surv) if (j.at.k === 'cargo') { const c = G.unit(S, j.at.c); if (c && c.fac === 'E') { const P = Object.values(S.planets).find((P) => !P.dead && G.orbit(S, P.id).includes(c.at.h)); if (P) j.at = { k: 'reg', p: P.id, ri: 0 }; } }
+    const ri = corRegion(S); const emp = G.spawn(S, 'h_cw_sidious', 'E', { k: 'reg', p: 'coruscant', ri: ri || 0 }); emp.ap = 0;
+    S.heroDeck = { E: [], R: [] }; S.heroRow = { E: [], R: [] }; S.winVP = 0;
+    // the players change seats: the Separatist player takes the Empire, the Republic player the Jedi
+    if (S.ctl) { const e = S.ctl.E; S.ctl.E = S.ctl.R; S.ctl.R = e; } try { if (typeof ME !== 'undefined' && !S.online) { ME = ME === 'E' ? 'R' : 'E'; FOE = ME === 'E' ? 'R' : 'E'; if (S.ctl && S.ctl.view) S.ctl.view = ME; } } catch (e) {}
+    // survivors flee into hiding, each group to a far world with no clones on it
+    { const groups = {}; for (const u of S.units.filter((x) => x.fac === 'R')) (groups[locOf(u)] = groups[locOf(u)] || []).push(u); const used = new Set();
+      const spots = []; for (const P of Object.values(S.planets)) { if (P.dead || P.id === 'coruscant') continue; P.regions.forEach((rg, i) => { if (!S.units.some((x) => (x.fac === 'E' || x.fac === 'G') && x.hp > 0 && x.at.k === 'reg' && x.at.p === P.id)) spots.push({ p: P.id, ri: i, d: S.planets.coruscant ? G.hexDist(P.hex, S.planets.coruscant.hex) : 0 }); }); }
+      spots.sort((a, b) => b.d - a.d);
+      for (const g of Object.values(groups)) { const sp = spots.find((x) => !used.has(x.p)) || spots[0]; if (!sp) continue; used.add(sp.p); for (const u of g) { u.at = { k: 'reg', p: sp.p, ri: sp.ri }; u.ap = 0; } G.log(S, `${g.map(G.dname).join(', ')} flee${g.length === 1 ? 's' : ''} into hiding on ${S.planets[sp.p].name}.`, 'event'); } }
+    S.purge = { start: S.round, end: S.round + 6 }; FACN.E = 'Empire'; FACN.R = 'Jedi';
+    G.log(S, `The clone army now serves the first Galactic Empire. ${G.pl(surv.length, 'Jedi survivor')} go into hiding. The Purge: the Jedi win by surviving until round ${S.purge.end} or by killing Darth Sidious; the Empire wins by wiping them out.`, 'vp');
+    try { if (typeof render === 'function' && typeof S !== 'undefined') render(); } catch (e) {} };
+  const BATOF = { cw_anakin: '501', cw_ahsoka: '501', ahsoka: '501', cw_obiwan: '212', cw_plo: '104', cw_kimundi: '21', cw_aayla: '327', cw_luminara: '41', barriss: '41', cw_stass: '91', cw_mace: '187', cw_tiplar: 'doom', cw_tapal: '13', cal: '13', cw_kit: 'scuba', cw_depa: 'grey', caleb: 'grey', cw_shaak: 'kamino', cw_imagundi: 'keeli' };
+  // the Jedi have no factories after the Purge begins
+  const bu = G.buildUnit; G.buildUnit = function (S, fac) { if (S && S.purge && fac === 'R') return 'The Jedi have no factories left'; return bu.apply(this, arguments); };
+  const lg = G.log; G.log = function (S, m, ...a) { if (S && S.purge && typeof m === 'string') { m = m.replace(/\bSeparatists\b/g, 'Jedi').replace(/\bRepublic\b/g, 'Empire'); } return lg.call(this, S, m, ...a); };
+  // round upkeep: names in the Purge, the end of the Purge, and the AI using Palpatine
+  G.purgeClean = (S) => { if (!S || !S.purge) return; const keep = new Set(jediOf(S, 'R')); const before = S.units.length; S.units = S.units.filter((u) => u.fac !== 'R' || keep.has(u) || u.cwLoyal || G.heroOf(u)); };
+  const rr = G.runRound; G.runRound = async function (S) { if (cw(S) && S.purge) { FACN.E = 'Empire'; FACN.R = 'Jedi'; S.winVP = 0; G.purgeClean(S); }
+    const r = await rr.apply(this, arguments);
+    if (cw(S) && S.purge && S.phase !== 'over') { G.purgeClean(S); FACN.E = 'Empire'; FACN.R = 'Jedi'; const js = jediOf(S, 'R'); const sid = S.units.find((u) => G.heroOf(u) === 'cw_sidious' && u.hp > 0);
+      if (!sid) { S.winner = 'R'; S.phase = 'over'; G.log(S, 'Darth Sidious is dead. The Jedi win!', 'vp'); }
+      else if (!js.length) { S.winner = 'E'; S.phase = 'over'; G.log(S, 'The last Jedi has fallen. The Empire wins!', 'vp'); }
+      else if (S.round >= S.purge.end) { S.winner = 'R'; S.phase = 'over'; G.log(S, `${G.pl(js.length, 'Jedi')} survived the Purge. The Jedi win!`, 'vp'); } }
+    return r; };
+  if (typeof AI !== 'undefined' && AI.controller) { const ac = AI.controller; AI.controller = function (f) { const c = ac.apply(this, arguments); if (c && c.operate && !c._palWrap) { const op = c.operate; c.operate = async function (S) { try { G.purgeClean(S); const p = G.pal(S); if (p && !p.revealed && !p.caught && S.phase !== 'over') {
+          if (f === 'E') { if (S.round % 3 === 0) G.palPower(S, 'E', 'emergency'); if (S.round >= 5 && !p.guard) G.palPower(S, 'E', 'guard'); if (S.fac.E.cr < 4 && S.round % 2 === 1) G.palPower(S, 'E', 'credits');
+            for (const j of jediOf(S, 'E').filter((u) => onCor(S, u) && u.ap > 0)) G.palInvestigate(S, 'E', j.id);
+            if (G.palProof(S) >= G.PAL_PROOF && jediOf(S, 'E').filter((u) => onCor(S, u)).length >= 2) await G.palConfront(S, 'E'); }
+          else if (f === 'R') { const pr = G.palProof(S); if (p.auth >= G.PAL_REVEAL && S.round >= 8 && (pr >= G.PAL_PROOF - 2 || p.auth >= 20 || S.round >= 18)) await G.palReveal(S, 'R');
+            else if (pr < G.PAL_PROOF - 3) G.palOrder(S, 'R', ['leak', 'lure', 'divert'][S.round % 3]); } } } catch (e) { console.error(e); } return op.apply(this, arguments); }; c._palWrap = true; } return c; }; }
+  // Coruscant panel: the Chancellor for the Republic, Sidious for the Separatists
+  G.palPanel = (S, f, P, button, section, op) => { const p = G.pal(S); if (!p || !P || P.id !== 'coruscant' || p.revealed || p.caught) return ''; let h = '';
+    const img = (k) => { try { const a = artOf(k); return a ? `<img src="${a}" style="height:110px;float:right;margin-left:8px">` : ''; } catch (e) { return ''; } };
+    if (f === 'E') { const js = jediOf(S, 'E').filter((u) => onCor(S, u));
+      h += section('Supreme Chancellor Palpatine', `${img('h_cw_palpatine')}<p class="sub">Authority <b>${p.auth}</b>. Each power can be used once a round, and each raises his Authority.</p>${button('Emergency powers: 2 clone squads (+2)', () => G.palPower(S, f, 'emergency'), op && p.used.emergency !== S.round)} ${button('War budget: +3 Credits (+1)', () => G.palPower(S, f, 'credits'), op && p.used.credits !== S.round)} ${p.guard ? '' : button('Coruscant Guard: Commander Fox (+3)', () => G.palPower(S, f, 'guard'), op)}`);
+      h += section('Hunt for the Sith Lord', `<p class="sub">Evidence <b>${G.palProof(S)}/${G.PAL_PROOF}</b>. Jedi on Coruscant can investigate (1 AP). Mace, Yoda and Quinlan find twice as much.</p>${js.map((u) => button('Investigate: ' + G.dname(u), () => G.palInvestigate(S, f, u.id), op && u.ap > 0 && u.invRound !== S.round)).join(' ')} ${button('Confront the Chancellor', () => G.palConfront(S, f), op && G.palProof(S) >= G.PAL_PROOF && js.length > 0)}`); }
+    else if (f === 'R') { h += section('Darth Sidious', `${img('h_cw_sidious')}<p class="sub">Only you see this. Suspicion <b>${p.susp}</b> · Jedi evidence ${G.palProof(S)}/${G.PAL_PROOF} · Palpatine’s Authority ${p.auth}/${G.PAL_REVEAL} needed for Order 66. One order a round.</p>${button('Leak battle plans (+1)', () => G.palOrder(S, f, 'leak'), op && p.order !== S.round)} ${button('Divert the fleet (+2)', () => G.palOrder(S, f, 'divert'), op && p.order !== S.round)} ${button('False lead for a Jedi (+2)', () => G.palOrder(S, f, 'lure'), op && p.order !== S.round)} ${button('Execute Order 66', () => G.palReveal(S, f), op && p.auth >= G.PAL_REVEAL)}`); }
+    return h; };
 }
 boot();
 }

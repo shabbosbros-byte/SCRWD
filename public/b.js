@@ -9128,7 +9128,7 @@ BUILTIN_ART.h_anakin=BUILTIN_ART.h_vader||BUILTIN_ART.vader;
 // whole war: one plain instruction at a time, a "Show me" glow on the thing to tap, first-time tips, and a short
 // briefing each time something new unlocks. State lives in S.beg = { seen: {}, min: false, l0: log index }.
 
-var SCRWD_BUILD = 'v194q · 27 Dec 2026';
+var SCRWD_BUILD = 'v194r · 27 Dec 2026';
 var COACH = { marked: null, show: false, tip: null, lastKey: '', l0: 0 };
 
 function begStart(side) { // called from the title screen
@@ -11288,6 +11288,27 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
   const bs = G.buildSites; G.buildSites = function (S, fac, t) { const out = bs.apply(this, arguments); if (t === 'cw_malevolence' && S && S.era === 'cw' && !S.units.some((u) => u.fac === fac && u.hp > 0 && G.heroOf(u) === 'cw_grievous')) return []; return out; };
   const bu = G.buildUnit; G.buildUnit = function (S, fac, t) { if (t === 'cw_malevolence' && S && S.era === 'cw' && !S.units.some((u) => u.fac === fac && u.hp > 0 && G.heroOf(u) === 'cw_grievous')) return 'Only General Grievous can commission the Malevolence: recruit him first'; return bu.apply(this, arguments); };
   if (UT.cw_malevolence) UT.cw_malevolence.text = 'Grievous’s heavy cruiser: it can only be built while General Grievous is in play. ' + UT.cw_malevolence.text.replace(/^Grievous’s heavy cruiser\. /, '');
+}
+// D194s: ARC troopers work like the Inquisitors: buy an ARC Trooper and you get one of the named ARCs at random, each with his own ability.
+{
+  const cw = (S) => S && S.era === 'cw';
+  G.ARC = {
+    fives: { name: 'ARC Trooper Fives', t: 'Relentless: +1 die when attacking. While Fives lives, every round there is a 1 in 6 chance he uncovers the inhibitor chips (Sidious’s Suspicion +3, and Rex will refuse Order 66).', f: (c) => (c.side === 'atk' ? 1 : 0) },
+    echo: { name: 'ARC Trooper Echo', t: 'By the book: +1 die when defending.', f: (c) => (c.side === 'def' ? 1 : 0) },
+    jesse: { name: 'ARC Trooper Jesse', t: '501st veteran: +1 die with 501st troopers or Captain Rex beside him.', f: (c) => (c.mine.some((x) => x.bat === '501' || G.heroOf(x) === 'cw_rex') ? 1 : 0) },
+    alpha17: { name: 'ARC Trooper Alpha-17', t: 'Trainer of the clone commanders: +1 die, and clone commanders fighting beside him roll +1 die.', f: () => 1 },
+  };
+  UT.cw_arc = { name: 'ARC Trooper', fac: 'X', cwfac: 'E', layer: 'g', cls: 'inf', hp: 2, atk: 2, def: 2, col: 'w', pp: 4, res: { ra: 1, te: 1 }, at: 'base', planet: 'kamino', limit: 4, ico: 'ARC', era: 'cw', text: 'Advanced Recon Commando. Each one you train on Kamino is one of the named ARC troopers at random (Fives, Echo, Jesse or Alpha-17), each with his own ability.' };
+  const bu = G.buildUnit; G.buildUnit = function (S, fac, t) { if (t === 'cw_arc' && cw(S)) { const have = new Set(S.units.filter((u) => u.arc && u.hp > 0).map((u) => u.arc)); const free = Object.keys(G.ARC).filter((k) => !have.has(k)); if (!free.length) return 'Every ARC trooper is already in play'; const u = bu.apply(this, arguments); if (u && typeof u === 'object') { u.arc = free[Math.floor(G.rand(S) * free.length)]; G.log(S, `${G.ARC[u.arc].name} reports for duty. ${G.ARC[u.arc].t}`, 'vp'); } return u; } return bu.apply(this, arguments); };
+  const dn = G.dname; G.dname = (u) => (u && u.arc && G.ARC[u.arc] ? G.ARC[u.arc].name : dn(u));
+  const cb = G.cwBonus; G.cwBonus = (S, u, mode, units) => { let n = cb ? cb(S, u, mode, units) : 0; if (!cw(S)) return n; const bs = S._cwB; const sideIds = bs ? ((bs.atk || []).includes(u.id) ? bs.atk : (bs.def || []).includes(u.id) ? bs.def : null) : null; const mine = sideIds ? sideIds.map((id) => G.unit(S, id)).filter((x) => x && x.hp > 0) : [];
+    if (u.arc && G.ARC[u.arc] && bs) { const side = (bs.atk || []).includes(u.id) ? 'atk' : 'def'; if ((u.arc === 'echo' && mode === 'def') || (u.arc !== 'echo' && mode === 'atk')) n += G.ARC[u.arc].f({ side, mine }); }
+    if ((u.t === 'cw_cmdr' || u.t === 'cw_padawan') && mine.some((x) => x.arc === 'alpha17')) n++; return n; };
+  // Fives digs into the chips
+  const rr = G.runRound; G.runRound = async function (S) { if (cw(S) && !S.purge && !S.cwFives && S.units.some((u) => u.arc === 'fives' && u.hp > 0) && G.d6(S) === 6) { S.cwFives = true; const p = G.pal ? G.pal(S) : null; if (p) p.susp += 3; G.log(S, 'ARC Trooper Fives uncovers the truth about the inhibitor chips. Sidious’s Suspicion +3, and Captain Rex will refuse Order 66.', 'event'); } return rr.apply(this, arguments); };
+  { const ae = G.applyEra; G.applyEra = (era) => { ae(era); if (era === 'cw' && window.CW_ARTMAP && BUILTIN_ART.arctrooper) window.CW_ARTMAP.cw_arc = 'arctrooper'; }; }
+  // AI trains ARCs now and then
+  if (typeof AI !== 'undefined' && AI.controller) { const ac = AI.controller; AI.controller = function (f) { const c = ac.apply(this, arguments); if (c && c.operate && !c._arcWrap) { const op = c.operate; c.operate = async function (S) { try { if (cw(S) && f === 'E' && !S.purge && S.round % 4 === 2) { const sk = G.buildSites(S, 'E', 'cw_arc').find((k) => G.ppAt(S, 'E', k) >= G.unitPP(S, 'E', 'cw_arc', k)); if (sk) G.buildUnit(S, 'E', 'cw_arc', sk, 'pp'); } } catch (e) {} return op.apply(this, arguments); }; c._arcWrap = true; } return c; }; }
 }
 boot();
 }

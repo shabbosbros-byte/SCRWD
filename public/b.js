@@ -9128,7 +9128,7 @@ BUILTIN_ART.h_anakin=BUILTIN_ART.h_vader||BUILTIN_ART.vader;
 // whole war: one plain instruction at a time, a "Show me" glow on the thing to tap, first-time tips, and a short
 // briefing each time something new unlocks. State lives in S.beg = { seen: {}, min: false, l0: log index }.
 
-var SCRWD_BUILD = 'v194s · 27 Dec 2026';
+var SCRWD_BUILD = 'v194t · 27 Dec 2026';
 var COACH = { marked: null, show: false, tip: null, lastKey: '', l0: 0 };
 
 function begStart(side) { // called from the title screen
@@ -11342,6 +11342,37 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
   const dn = G.dname; G.dname = (u) => { const n = dn(u); return u && u.chip ? n + ' (malfunctioning)' : n; };
   // malfunctioning clones don't fight
   const cb2 = G.cwBonus; G.cwBonus = (S, u, mode, units) => (cb2 ? cb2(S, u, mode, units) : 0) - (u.chip ? 5 : 0);
+}
+// D194u: captured clones and Wat Tambor's workshop. When the Separatists win a ground fight against clones, one fallen clone may be
+// taken alive. Bring him to Skako Minor and the Techno Union wires him into the droid network like Echo: droids then predict his
+// legion's tactics (+1 defence die against it; a commander or ARC knows every legion's plans). Retake all of Skako to free him.
+{
+  const cw = (S) => S && S.era === 'cw';
+  UT.cw_pow = { name: 'Captured Clone', fac: 'X', cwfac: 'R', layer: 'g', cls: 'inf', caged: true, hp: 1, atk: 0, def: 0, col: 'w', pp: 0, res: {}, at: 'none', limit: 6, ico: 'POW', era: 'cw', text: 'A clone taken alive. Carry him to Skako Minor, where Wat Tambor’s scientists wire him into the droid network. If the Republic wins a fight where he is held, he is freed.' };
+  const isClone = (u) => u && u.fac === 'E' && ['storm', 'cw_cmdr', 'cw_arc'].includes(u.t);
+  const bt = G.battle; G.battle = async function (S, bs) { if (!cw(S) || !bs || bs.layer !== 'g' || !bs.where || typeof bs.where !== 'object') return bt.apply(this, arguments);
+    const ids = [...(bs.atk || []), ...(bs.def || [])]; const clones = ids.map((id) => G.unit(S, id)).filter(isClone).map((u) => ({ id: u.id, bat: u.bat || null, cmdr: u.cmdr || null, arc: u.arc || null, name: G.dname(u) })); const r = await bt.apply(this, arguments);
+    try { const { p, ri } = bs.where; const sepsLeft = G.unitsAtReg(S, p, ri, 'R').filter((u) => u.hp > 0 && u.t !== 'cw_pow').length; const repLeft = G.unitsAtReg(S, p, ri, 'E').filter((u) => u.hp > 0).length;
+      const fallen = clones.filter((c) => { const u = G.unit(S, c.id); return !u || u.hp <= 0; });
+      if (sepsLeft && !repLeft && fallen.length && G.d6(S) >= 4) { const c = fallen.sort((a, b) => (!!b.cmdr || !!b.arc) - (!!a.cmdr || !!a.arc))[0]; const pw = G.spawn(S, 'cw_pow', 'R', { k: 'reg', p, ri }); pw.of = c; pw.ap = 0; G.log(S, `The droids drag ${c.name} away alive.`, 'event'); }
+      if (repLeft && !sepsLeft) for (const pw of G.unitsAtReg(S, p, ri, 'R').filter((u) => u.t === 'cw_pow')) { S.units = S.units.filter((u) => u !== pw); const s = G.spawn(S, 'storm', 'E', { k: 'reg', p, ri }); if (pw.of && pw.of.bat) s.bat = pw.of.bat; G.log(S, `${(pw.of && pw.of.name) || 'A captured clone'} is freed by his brothers.`, 'event'); } } catch (e) { console.error(e); }
+    return r; };
+  const dn = G.dname; G.dname = (u) => (u && u.t === 'cw_pow' && u.of ? `Captured ${u.of.name}` : dn(u));
+  // the workshop
+  G.cwWorkshop = (S) => { if (!cw(S) || S.purge) return; const P = S.planets.skako; if (!P) return;
+    for (const pw of S.units.filter((u) => u.t === 'cw_pow' && u.fac === 'R' && u.hp > 0)) {
+      if (pw.at.k !== 'reg' && pw.at.k !== 'cargo') continue; const onSkako = pw.at.k === 'reg' && pw.at.p === 'skako' && P.regions[pw.at.ri].owner === 'R';
+      const aiR = S.ctl && S.ctl.R && !(S.ctl.R.human || S.ctl.R.isHuman) && typeof ME !== 'undefined' ? ME !== 'R' : true;
+      if (!onSkako && aiR && P.regions.some((r) => r.owner === 'R') && (pw.powRound == null ? (pw.powRound = S.round, false) : S.round - pw.powRound >= 2)) { const i = P.regions.findIndex((r) => r.owner === 'R'); pw.at = { k: 'reg', p: 'skako', ri: i }; G.log(S, `${G.dname(pw)} is shipped to Skako Minor.`, 'event'); }
+      if (pw.at.k === 'reg' && pw.at.p === 'skako' && P.regions[pw.at.ri].owner === 'R') { S.units = S.units.filter((u) => u !== pw); const of = pw.of || {}; const all = !!(of.cmdr || of.arc); S.algo = S.algo || []; S.algo.push({ bat: all ? '*' : (of.bat || 'shiny'), name: of.name || 'a clone', arc: of.arc || null });
+        G.log(S, `In Wat Tambor’s workshop, ${of.name || 'the captured clone'} is wired into the droid network like Echo. Droids now predict ${all ? 'every legion’s' : of.bat ? 'the ' + ((G.CW_BAT[of.bat] || {}).name || of.bat) + '’s' : 'unattached clones’'} tactics: +1 defence die against them.`, 'vp'); } }
+    // the Republic frees the wired clone by taking all of Skako
+    if (S.algo && S.algo.length && G.fullOwner(S, 'skako') === 'E') { const freed = S.algo; S.algo = []; const i = 0; for (const a of freed) { if (a.arc === 'echo' || (!S.units.some((u) => u.arc === 'echo' && u.hp > 0) && a === freed[0])) { const e = G.spawn(S, 'cw_arc', 'E', { k: 'reg', p: 'skako', ri: i }); e.arc = 'echo'; } else { const s = G.spawn(S, 'storm', 'E', { k: 'reg', p: 'skako', ri: i }); if (a.bat && a.bat !== '*' && a.bat !== 'shiny') s.bat = a.bat; } }
+      G.log(S, `The Republic storms Tambor’s workshop on Skako Minor and frees ${G.pl(freed.length, 'wired-in clone')}. The droids lose their edge.`, 'vp'); } };
+  const rr = G.runRound; G.runRound = async function (S) { try { G.cwWorkshop(S); } catch (e) { console.error(e); } return rr.apply(this, arguments); };
+  const cb = G.cwBonus; G.cwBonus = (S, u, mode, units) => { let n = cb ? cb(S, u, mode, units) : 0; if (!cw(S) || mode !== 'def' || u.fac !== 'R' || !S.algo || !S.algo.length || !G.isDroid || !G.isDroid(u)) return n; const bs = S._cwB; if (!bs) return n;
+    const foes = (((bs.atk || []).includes(u.id) ? bs.def : bs.atk) || []).map((id) => G.unit(S, id)).filter((x) => x && x.hp > 0 && x.fac === 'E');
+    if (S.algo.some((a) => a.bat === '*' || foes.some((x) => (a.bat === 'shiny' ? x.t === 'storm' && !x.bat : x.bat === a.bat)))) n++; return n; };
 }
 boot();
 }

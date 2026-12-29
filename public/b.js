@@ -9128,7 +9128,7 @@ BUILTIN_ART.h_anakin=BUILTIN_ART.h_vader||BUILTIN_ART.vader;
 // whole war: one plain instruction at a time, a "Show me" glow on the thing to tap, first-time tips, and a short
 // briefing each time something new unlocks. State lives in S.beg = { seen: {}, min: false, l0: log index }.
 
-var SCRWD_BUILD = 'v194t · 27 Dec 2026';
+var SCRWD_BUILD = 'v194u · 27 Dec 2026';
 var COACH = { marked: null, show: false, tip: null, lastKey: '', l0: 0 };
 
 function begStart(side) { // called from the title screen
@@ -11373,6 +11373,19 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
   const cb = G.cwBonus; G.cwBonus = (S, u, mode, units) => { let n = cb ? cb(S, u, mode, units) : 0; if (!cw(S) || mode !== 'def' || u.fac !== 'R' || !S.algo || !S.algo.length || !G.isDroid || !G.isDroid(u)) return n; const bs = S._cwB; if (!bs) return n;
     const foes = (((bs.atk || []).includes(u.id) ? bs.def : bs.atk) || []).map((id) => G.unit(S, id)).filter((x) => x && x.hp > 0 && x.fac === 'E');
     if (S.algo.some((a) => a.bat === '*' || foes.some((x) => (a.bat === 'shiny' ? x.t === 'storm' && !x.bat : x.bat === a.bat)))) n++; return n; };
+}
+// D194v: research and hunters fit the Clone Wars. Separatist industry is theirs alone, Civil War programmes are off, and the Republic
+// gets Rothana Heavy Engineering (AT-OTs). Bounty hunters from later eras stay out.
+{
+  PROJECTS.cw_rothana = { name: 'Rothana Heavy Engineering', planet: 'kuat', where: 'Rothana (off the map)', cost: 6, only: 'X', text: 'Unlocks the AT-OT walker carrier.' };
+  if (UT.cw_atot) UT.cw_atot.proj = 'cw_rothana';
+  const CW_ONLY = { tiedef: 'X', saxon: 'X', castle: 'X', fortress: 'X', fulcrum: 'X', mando: 'R', dac: 'R', foundry: 'R', nest: 'R', heavyworks: 'R', technounion: 'R', defoliator: 'R', collections: 'R', frigates: 'R', coreships: 'R', umbaran: 'R', n1: 'E', cw_rothana: 'E' };
+  const orig = {}; for (const k of Object.keys(PROJECTS)) orig[k] = PROJECTS[k].only;
+  const ae = G.applyEra; G.applyEra = (era) => { ae(era); for (const k of Object.keys(PROJECTS)) { if (!(k in orig)) orig[k] = PROJECTS[k].only; PROJECTS[k].only = era === 'cw' && k in CW_ONLY ? CW_ONLY[k] : orig[k]; } };
+  // the shared project rules halve the cost for a project's own side; in the Clone Wars the owners pay full price
+  const pc = G.projCost; G.projCost = (f, pj) => (G.ERA === 'cw' && CW_ONLY[pj] && CW_ONLY[pj] !== 'X' ? PROJECTS[pj].cost : pc(f, pj));
+  const LATER = ['din', 'fennec', 'razorcrest'];
+  const ih = G.initHunters; G.initHunters = function (S) { const r = ih.apply(this, arguments); if (S && S.era === 'cw' && S.hunt) { S.hunt.pool = S.hunt.pool.filter((k) => !LATER.includes(k)); S.hunt.row = (S.hunt.row || []).filter((k) => !LATER.includes(k)); } return r; };
 }
 boot();
 }

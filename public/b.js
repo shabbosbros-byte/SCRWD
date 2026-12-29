@@ -9128,7 +9128,7 @@ BUILTIN_ART.h_anakin=BUILTIN_ART.h_vader||BUILTIN_ART.vader;
 // whole war: one plain instruction at a time, a "Show me" glow on the thing to tap, first-time tips, and a short
 // briefing each time something new unlocks. State lives in S.beg = { seen: {}, min: false, l0: log index }.
 
-var SCRWD_BUILD = 'v194r · 27 Dec 2026';
+var SCRWD_BUILD = 'v194s · 27 Dec 2026';
 var COACH = { marked: null, show: false, tip: null, lastKey: '', l0: 0 };
 
 function begStart(side) { // called from the title screen
@@ -10771,7 +10771,7 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
     kamino: { name: 'Rancor Battalion', jedi: 'cw_shaak', cmd: [['colt', 'ARC Commander Colt'], ['blitz', 'ARC Commander Blitz'], ['havoc', 'ARC Commander Havoc'], ['hammer', 'ARC Commander Hammer'], ['cresh', 'Commander Cresh']], perk: '+1 defence die on Kamino and on worlds you fully hold.' },
     keeli: { name: 'Outer Rim garrison', jedi: 'cw_imagundi', cmd: [['keeli', 'Captain Keeli']], perk: '+1 defence die when defending (the last stand on Ryloth).' },
   };
-  G.CW_BAT = BAT; const SHORT = { '501': '501st', '212': '212th', '104': '104th', '21': '21st', '327': '327th', '41': '41st', '91': '91st', '187': '187th', doom: 'Doom’s', '13': '13th', scuba: 'SCUBA', grey: 'Grey’s', kamino: 'Rancor', keeli: 'Outer Rim' };
+  G.CW_BAT = BAT; const SHORT = { '501': '501st', '212': '212th', '104': '104th', '21': '21st', '327': '327th', '41': '41st', '91': '91st', '187': '187th', doom: 'Doom’s', '13': '13th', scuba: 'SCUBA', grey: 'Grey’s', kamino: 'Rancor', keeli: 'Outer Rim', '332': '332nd', cg: 'Coruscant Guard' };
   const JUNGLE = ['felucia', 'umbara', 'naboo', 'janix'], OCEAN = ['moncala', 'kamino'];
   UT.cw_cmdr = { name: 'Clone Commander', fac: 'X', cwfac: 'E', layer: 'g', cls: 'inf', hp: 2, atk: 2, def: 2, col: 'w', pp: 4, res: { ra: 1, te: 1 }, at: 'base', size: 1, limit: 16, ico: 'CC', era: 'cw', text: 'You get one commander at random from the battalions of the Jedi generals you have in play, and unlock that battalion. A shiny who fights beside him and survives joins it.' };
   UT.cw_padawan = { name: 'Padawan Commander', fac: 'X', cwfac: 'E', layer: 'g', cls: 'inf', jedi: true, saber: true, hp: 2, atk: 2, def: 2, col: 'r', pp: 4, res: {}, at: 'none', size: 1, limit: 4, ico: 'PDW', era: 'cw', text: 'A Jedi Padawan who commands a battalion beside her or his master.' };
@@ -11309,6 +11309,39 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
   { const ae = G.applyEra; G.applyEra = (era) => { ae(era); if (era === 'cw' && window.CW_ARTMAP && BUILTIN_ART.arctrooper) window.CW_ARTMAP.cw_arc = 'arctrooper'; }; }
   // AI trains ARCs now and then
   if (typeof AI !== 'undefined' && AI.controller) { const ac = AI.controller; AI.controller = function (f) { const c = ac.apply(this, arguments); if (c && c.operate && !c._arcWrap) { const op = c.operate; c.operate = async function (S) { try { if (cw(S) && f === 'E' && !S.purge && S.round % 4 === 2) { const sk = G.buildSites(S, 'E', 'cw_arc').find((k) => G.ppAt(S, 'E', k) >= G.unitPP(S, 'E', 'cw_arc', k)); if (sk) G.buildUnit(S, 'E', 'cw_arc', sk, 'pp'); } } catch (e) {} return op.apply(this, arguments); }; c._arcWrap = true; } return c; }; }
+}
+// D194t: more Clone Wars events: inhibitor chip malfunction, Ventress's betrayal, Ahsoka leaving and returning with the 332nd.
+{
+  const cw = (S) => S && S.era === 'cw';
+  const add = [
+    { id: 'cw_chip', n: 1, name: 'Inhibitor Chip Malfunction', text: 'A clone’s chip fires early and he shoots the Jedi beside him. Take him alive to the Jedi Temple on Coruscant (Evidence against the Sith +4) or let the Kaminoans have him on Kamino. If Fives is in play, he works out the truth himself.' },
+    { id: 'cw_ventress', n: 1, name: 'Ventress Betrayed', text: 'Count Dooku, ordered by Darth Sidious, tries to kill his own assassin. Asajj Ventress leaves the Separatists and returns to the Nightsisters on Dathomir.' },
+    { id: 'cw_ahsoka', n: 1, name: 'Ahsoka Leaves the Order', text: 'Framed for the Temple bombing, Ahsoka Tano walks away from the Jedi Order. She is out of play until she returns.' },
+    { id: 'cw_ahsoka_back', n: 0, name: 'Ahsoka Returns', text: 'Ahsoka comes back to lead the 332nd Company with Captain Vaughn against Maul. The 332nd is unlocked.' },
+  ];
+  for (const e of add) EVENTS.push({ ...e, cwn: e.n, n: 0 });
+  if (G.CW_BAT) G.CW_BAT['332'] = { name: '332nd Company', jedi: null, cmd: [['vaughn', 'Captain Vaughn']], perk: '+1 attack die against Maul’s Shadow Collective and Mandalorians.' };
+  const cb = G.cwBonus; G.cwBonus = (S, u, mode, units) => { let n = cb ? cb(S, u, mode, units) : 0; if (!cw(S) || u.bat !== '332' || mode !== 'atk' || u.t !== 'storm') return n; const bs = S._cwB; if (!bs) return n; const foes = ((bs.atk || []).includes(u.id) ? bs.def : bs.atk) || []; if (foes.some((id) => { const x = G.unit(S, id); return x && x.hp > 0 && (x.sc || /mandalor|super commando|death watch/i.test((UT[x.t] || {}).name || '')); })) n++; return n; };
+  const ahsokaUnit = (S) => S.units.find((u) => u.fac === 'E' && u.hp > 0 && (u.cmdr === 'ahsoka' || u.cmdr === 'ahsoka332'));
+  const ce = G.cwEvent; G.cwEvent = (S, id) => { const r = ce(S, id);
+    if (id === 'cw_chip') { const jedi = S.units.filter((u) => u.fac === 'E' && u.hp > 0 && (HEROES[G.heroOf(u)] || {}).jedi && u.at.k === 'reg'); const pairs = []; for (const j of jedi) { const cl = S.units.filter((c) => c.fac === 'E' && c.t === 'storm' && c.hp > 0 && c.at.k === 'reg' && c.at.p === j.at.p && c.at.ri === j.at.ri && !c.chip); if (cl.length) pairs.push([j, cl[0]]); }
+      if (!pairs.length) { G.log(S, 'No clone is near a Jedi when his chip misfires: the malfunction goes unnoticed.'); return r; } const [j, c] = pairs[Math.floor(G.rand(S) * pairs.length)]; j.hp -= 2; c.chip = true; c.ap = 0; const dead = j.hp <= 0; if (dead) S.units = S.units.filter((u) => u !== j);
+      G.log(S, `${G.dname(c)}’s inhibitor chip fires early: “Good soldiers follow orders.” He shoots ${G.dname(j)}${dead ? ', who is killed' : ' (2 damage)'}. Get him alive to the Jedi Temple on Coruscant or to Kamino.`, 'battle'); }
+    if (id === 'cw_ventress') { const v = S.units.find((u) => u.fac === 'R' && G.heroOf(u) === 'cw_ventress' && u.hp > 0); for (const f of ['R']) { S.heroDeck[f] = (S.heroDeck[f] || []).filter((x) => x !== 'cw_ventress'); S.heroRow[f] = (S.heroRow[f] || []).filter((x) => x !== 'cw_ventress'); }
+      if (v) { v.fac = 'G'; v.cwRogue = true; const P = S.planets.chandrila; if (P) v.at = { k: 'reg', p: 'chandrila', ri: 0 }; G.log(S, 'Dooku turns on Asajj Ventress. She survives and returns to the Nightsisters on Dathomir, an enemy of the Separatists now.', 'event'); } else G.log(S, 'Ventress is cast out before the Separatists can call on her: she is no longer available to them.'); }
+    if (id === 'cw_ahsoka') { const a = ahsokaUnit(S); S.ahsokaGone = S.round; if (a) S.units = S.units.filter((u) => u !== a); S.cwUsed = S.cwUsed || {}; (S.cwUsed.E = S.cwUsed.E || []).push('ahsoka'); S.events = S.events || []; S.events.splice(Math.max(0, S.events.length - 3), 0, 'cw_ahsoka_back'); G.log(S, a ? 'Ahsoka Tano leaves the Jedi Order and walks away from the 501st.' : 'Ahsoka Tano leaves the Jedi Order before the Republic can call on her.', 'event'); }
+    if (id === 'cw_ahsoka_back') { if (S.ahsokaGone == null || S.ahsokaBack) { G.log(S, 'Ahsoka is not in a position to return yet.'); return r; } S.ahsokaBack = true; let at = null; for (const pid of ['coruscant', 'kamino', 'naboo', 'kuat']) { const P = S.planets[pid]; const i = P ? P.regions.findIndex((x) => x.owner === 'E' && x.base) : -1; if (i >= 0) { at = { k: 'reg', p: pid, ri: i }; break; } }
+      if (!at) { G.log(S, 'The Republic has no Base to receive Ahsoka.'); return r; } const a = G.spawn(S, 'cw_padawan', 'E', { ...at }); a.cmdr = 'ahsoka332'; a.cmdName = 'Ahsoka Tano'; a.bat = '332'; const v = G.spawn(S, 'cw_cmdr', 'E', { ...at }); v.cmdr = 'vaughn'; v.cmdName = 'Captain Vaughn'; v.bat = '332'; for (let i = 0; i < 2; i++) { const s = G.spawn(S, 'storm', 'E', { ...at }); s.bat = '332'; }
+      G.log(S, 'Ahsoka Tano returns, leading the 332nd Company with Captain Vaughn. Shinies who fight beside them join the 332nd (+1 attack die against Maul and Mandalorians).', 'vp'); }
+    return r; };
+  // the malfunctioning clone: deliver him alive
+  G.chipCheck = (S) => { if (!cw(S)) return; for (const c of S.units.filter((u) => u.chip && u.hp > 0 && u.fac === 'E' && u.at.k === 'reg')) {
+      if (c.at.p === 'coruscant') { S.units = S.units.filter((u) => u !== c); const p = G.pal ? G.pal(S) : null; if (p && !p.revealed) p.clue += 4; G.log(S, 'The Jedi examine the malfunctioning clone at the Temple and find the inhibitor chip: evidence against the Sith +4.', 'event'); if (S.units.some((u) => u.arc === 'fives' && u.hp > 0) && !S.cwFives) { S.cwFives = true; if (p) p.susp += 3; G.log(S, 'Fives sees the chip for what it is: Rex will refuse Order 66.', 'event'); } }
+      else if (c.at.p === 'kamino') { S.units = S.units.filter((u) => u !== c); G.log(S, 'The Kaminoans take the malfunctioning clone for “treatment”. He is never seen again, and nothing is learned.', 'event'); } } };
+  const rr = G.runRound; G.runRound = async function (S) { try { G.chipCheck(S); } catch (e) {} const r = await rr.apply(this, arguments); try { G.chipCheck(S); } catch (e) {} return r; };
+  const dn = G.dname; G.dname = (u) => { const n = dn(u); return u && u.chip ? n + ' (malfunctioning)' : n; };
+  // malfunctioning clones don't fight
+  const cb2 = G.cwBonus; G.cwBonus = (S, u, mode, units) => (cb2 ? cb2(S, u, mode, units) : 0) - (u.chip ? 5 : 0);
 }
 boot();
 }

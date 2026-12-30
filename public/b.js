@@ -6038,6 +6038,7 @@ const artOf0 = (k) => k==='hs_kreel'?artOf('sentinel'):(['jawacrew','sandcrawler
 const TC_DEATHWATCH_ART = ['deathwatch','deathwatch_flying','deathwatch_cape','deathwatch_sniper','deathwatch_slide'];
 const artKey = (u) => {
   if (typeof S !== 'undefined' && S && S.era === 'cw' && u.cmdr && artOf('cmd_' + u.cmdr)) return 'cmd_' + u.cmdr;
+  if (typeof S !== 'undefined' && S && S.era === 'cw' && u.arc && artOf('arc_' + u.arc)) return 'arc_' + u.arc;
   if (typeof S !== 'undefined' && S && S.era === 'cw' && G.cwDroidArt && G.cwDroidArt(u)) return G.cwDroidArt(u);
   if (typeof S !== 'undefined' && S && S.era === 'cw' && G.senArt && G.senArt(u) && artOf(G.senArt(u))) return G.senArt(u);
   if (typeof S !== 'undefined' && S && S.era === 'cw' && (u.t === 'storm' || u.t === 'cw_cmdr')) { const b = u.bat || 'std', c = u.jp ? 'jet' : (u.cc || 'standard'); for (const k of ['cl_' + b + '_' + c, 'cl_' + b + '_standard', 'cl_std_' + c, 'cl_std_standard']) if (artOf(k)) return k; }
@@ -9128,7 +9129,7 @@ BUILTIN_ART.h_anakin=BUILTIN_ART.h_vader||BUILTIN_ART.vader;
 // whole war: one plain instruction at a time, a "Show me" glow on the thing to tap, first-time tips, and a short
 // briefing each time something new unlocks. State lives in S.beg = { seen: {}, min: false, l0: log index }.
 
-var SCRWD_BUILD = 'v194w · 30 Dec 2026';
+var SCRWD_BUILD = 'v194x · 30 Dec 2026';
 var COACH = { marked: null, show: false, tip: null, lastKey: '', l0: 0 };
 
 function begStart(side) { // called from the title screen
@@ -11475,6 +11476,32 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
     return r; };
   const kl = G.kill; G.kill = function (S, u, ...a) { const j = u && cw(S) && u.fac === 'E' && (HEROES[G.heroOf(u)] || {}).jedi && G.heroOf(u) !== 'cw_sidious'; const r = kl.apply(this, [S, u, ...a]); if (j && !G.unit(S, u.id)) add(S, 1, `With ${HEROES[G.heroOf(u)].name} dead, senators ask whether the Jedi can win this war.`); return r; };
   const bt = G.battle; G.battle = async function (S, bs) { try { const p = open(S); if (p && bs && bs.fac === 'R' && p.capHit !== S.round) { const w = bs.where || {}; const orb = bs.layer === 's' && typeof bs.where === 'string' && S.planets.coruscant && G.orbit(S, 'coruscant').includes(bs.where); if (w.p === 'coruscant' || orb) { p.capHit = S.round; add(S, 2, 'The Separatists strike at Coruscant itself. In the panic the Senate votes the Chancellor emergency powers.'); } } } catch (e) {} return bt.apply(this, arguments); };
+}
+
+// D194w: Clone Wars vehicle stats checked against canon, and four new Republic vehicles from the art.
+// AT-RT: a light one-clone anti-infantry walker, vulnerable to heavy weapons. AT-AP: the "sniper tank". ARC-170 and
+// BTL-B Y-wing: shielded, the Y-wing's bombs hurt ships. Acclamator: a real warship that carries a legion and 84 vehicles.
+// Providence: a carrier (120 Vultures, 120 tri-fighters). Plus the RX-200 Falchion stun tank (anti-air artillery,
+// Rothana research), the TX-130 Saber fighter tank, the BARC speeder and the HAVw A6 Juggernaut. Civil War ships
+// (Razor Crest, First Light, Fennec's ship) are out of the Clone Wars.
+{
+  const V = (name, o) => ({ name, fac: 'X', cwfac: 'E', layer: 'g', cls: 'veh', col: 'r', at: 'vf', size: 2, era: 'cw', ...o });
+  UT.cw_falchion = V('RX-200 Falchion Stun Tank', { hp: 4, atk: 3, def: 3, heavy: true, aa: true, pp: 5, res: { du: 2, te: 1, ti: 1 }, limit: 4, proj: 'cw_rothana', ico: 'RX', text: 'Rothana’s low-profile stun tank: anti-aircraft and artillery. Guards bases and backs up the heavy walkers. Needs Rothana Heavy Engineering.' });
+  UT.cw_tx130 = V('TX-130 Saber Fighter Tank', { hp: 4, atk: 3, def: 2, heavy: true, pp: 5, res: { du: 2, te: 1, ti: 1 }, limit: 6, ico: 'TX', text: 'Light, fast repulsor tank with twin laser cannons and concussion missiles: strikes hard and gets out. A Jedi general’s favourite.' });
+  UT.cw_barc = V('BARC Speeder', { hp: 1, atk: 2, def: 1, col: 'w', size: 1, pp: 2, res: { du: 1, fu: 1 }, limit: 6, ico: 'BARC', text: 'Heavy clone speeder bike for scouting and escort: fast, hard-hitting for one rider, but thin-skinned.' });
+  UT.cw_juggernaut = V('HAVw A6 Juggernaut', { hp: 8, atk: 3, def: 3, heavy: true, size: 3, pp: 8, res: { du: 4, fu: 1, ti: 1 }, limit: 2, ico: 'JUG', text: 'Ten-wheeled heavy assault vehicle: slow, enormous and very hard to stop, with a tall gun tower.' });
+  if (G.FAST) for (const k of ['cw_tx130', 'cw_barc']) if (!G.FAST.includes(k)) G.FAST.push(k);
+  const FIX = {
+    atst: { hp: 2, atk: 3, def: 1, col: 'w', pp: 2 }, tx225: { hp: 4, atk: 3, def: 2, pp: 5 },
+    tiei: { hp: 2, sh: 1, atk: 3, def: 2, pp: 4 }, tieb: { hp: 2, sh: 1, atk: 2, col: 'r', pp: 4 },
+    zeta: { hp: 6, sh: 2, atk: 3, col: 'r', def: 2, slots: 10, pp: 7 }, gozanti: { sh: 1, atk: 1 }, lambda: { sh: 1 },
+    dwarfspider: { hp: 3, atk: 2, col: 'r', def: 2 }, aat: { hp: 5 }, homingspider: { hp: 5 }, b2: { def: 2 },
+    geoftr: { def: 3 }, hyena: { atk: 2, col: 'r', limit: 12 }, trifighter: { limit: 12 }, providence: { slots: 6 },
+  };
+  const OUT = ['razorcrest', 'firstlight', 'hs_fennec'];
+  const fix = () => { if (G.ERA !== 'cw') return; for (const [k, o] of Object.entries(FIX)) if (UT[k]) Object.assign(UT[k], o); for (const k of OUT) if (UT[k]) UT[k].fac = 'X'; };
+  const ae = G.applyEra; G.applyEra = function () { const r = ae.apply(this, arguments); fix(); return r; }; fix();
+  if (PROJECTS.cw_rothana) PROJECTS.cw_rothana.text = (PROJECTS.cw_rothana.text || '') + (/Falchion/.test(PROJECTS.cw_rothana.text || '') ? '' : ' Also unlocks the RX-200 Falchion stun tank.');
 }
 
 boot();

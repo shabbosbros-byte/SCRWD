@@ -1435,7 +1435,7 @@ G.setup = function (S, rebelPlanets) {
   G.spawn(S, 't47', 'R', reg(p1, 0)); G.spawn(S, 't47', 'R', reg(p2, 0));
   const rh = { k: 'hex', h: ry };
   ['mc80', 'cr90', 'xwing', 'xwing', 'xwing', 'xwing', 'ywing', 'ywing'].forEach((t) => G.spawn(S, t, 'R', { ...rh }));
-  { const mc = S.units.find((u) => u.t === 'mc80' && u.fac === 'R'); G.spawn(S, 'uwing', 'R', { k: 'cargo', c: mc.id }); }
+  { const mc = S.units.find((u) => (u.t === 'mc80' || u.t === 'providence') && u.fac === 'R'); G.spawn(S, 'uwing', 'R', { k: 'cargo', c: mc.id }); }
   for(const [pid,t,n] of [['geonosis','geoftrG',3],['concordia','gauntletG',3],['umbara','umbftrG',3]]){if(!S.planets[pid]||S.planets[pid].regions.some(r=>r.owner))continue;const ring=G.orbit(S,pid).filter(h=>!S.hexes[h].planet&&!S.hexes[h].haz&&!G.unitsAtHex(S,h).length);const hk=ring[0];if(hk)for(let i=0;i<n;i++)G.spawn(S,t,'G',{k:'hex',h:hk}).localPlanet=pid;}
   {const pid='felucia';if(!S.planets[pid].regions.some(r=>r.owner)){const hk=G.orbit(S,pid).find(h=>!S.hexes[h].planet&&!S.hexes[h].haz&&!G.unitsAtHex(S,h).length);if(hk)for(const t of ['corona','flarestar','flarestar','starhopper','starhopper','starhopper']) G.spawn(S,t,'G',{k:'hex',h:hk}).localPlanet=pid;}}
   G.dealMissions(S);
@@ -5874,7 +5874,7 @@ function missionProg(f, id) { const full = G.fullPlanets(S, f);
 function tc9Setup(S) {
   const me = ME, foe = FOE; let anchor;
   if (me === 'E') anchor = S.units.find((u) => u.fac === 'E' && u.t === 'gozanti');
-  else { const mc = S.units.find((u) => u.fac === 'R' && u.t === 'mc80' && u.at.k === 'hex'); if (!mc) return null; anchor = G.spawn(S, 'gr75', 'R', { k: 'hex', h: mc.at.h }); }
+  else { const mc = S.units.find((u) => u.fac === 'R' && (u.t === 'mc80' || u.t === 'providence') && u.at.k === 'hex'); if (!mc) return null; anchor = G.spawn(S, 'gr75', 'R', { k: 'hex', h: mc.at.h }); }
   if (!anchor) return null; let fh = anchor.at.h;
   const okHex = (h) => S.hexes[h] && !S.hexes[h].haz && !S.hexes[h].planet && !S.units.some((u) => u.at.k === 'hex' && u.at.h === h);
   const find = (near) => { for (const P of Object.values(S.planets)) { if (['coruscant', 'kuat', 'tatooine'].includes(P.id) || P.regions.some((r) => r.owner) || P.dead) continue; try { if (G.localGuard && G.localGuard(S, P.id, me).length) continue; } catch (e) {}
@@ -6198,13 +6198,13 @@ function picOf(t, u) { const k = u ? artKey(u) : t; return artOf(k) ? `<img src=
 function cuVis(us) { if (!S.fog) return us; const sight = fogSight(); return us.filter((u) => u.fac !== FOE || seenUnit(u, sight)); }
 function cuGroups(us) { const m = new Map(); for (const u of us) { const k = u.t + '|' + (G.heroOf(u) || '') + '|' + (u.cc || '') + '|' + artKey(u); if (!m.has(k)) m.set(k, []); m.get(k).push(u); } return [...m.values()].sort((a, b) => (RANK[UT[b[0].t].cls] || 0) - (RANK[UT[a[0].t].cls] || 0)); }
 function cuCard(a, big) { const u = a[0], ut = UT[u.t]; const h = G.heroOf(u); const nm = h ? HEROES[h].name : ut.name; const hp = a.reduce((s2, x) => s2 + x.hp, 0), mx = a.reduce((s2, x) => s2 + G.maxHp(x), 0); const rk = a.some((x) => x.rank === 2) ? '★★' : a.some((x) => x.rank) ? '★' : '';
-  return `<div class="cuc k${u.fac}${big ? ' big' : ''}" data-info="${u.t}"><div class="cupic">${picOf(u.t, u)}</div><div class="cun">${a.length > 1 ? `<b class="cux">×${a.length}</b> ` : ''}${esc(nm)}${rk ? ` <span class="cur">${rk}</span>` : ''}${u.cc && CLASS[u.cc] ? `<small>${esc(CLASS[u.cc].name)}</small>` : ''}</div>${big ? `<div class="cus">${G.statA?G.statA(u):ut.atk}/${G.statD?G.statD(u):ut.def} dice · HP ${hp}/${mx}</div>` : ''}</div>`; }
+  return `<div class="cuc k${u.fac}${big ? ' big' : ''}" data-info="${u.t}" data-ids="${a.map((x) => x.id).join(',')}"><div class="cupic">${picOf(u.t, u)}</div><div class="cun">${a.length > 1 ? `<b class="cux">×${a.length}</b> ` : ''}${esc(nm)}${rk ? ` <span class="cur">${rk}</span>` : ''}${u.cc && CLASS[u.cc] ? `<small>${esc(CLASS[u.cc].name)}</small>` : ''}</div>${big ? `<div class="cus">${G.statA?G.statA(u):ut.atk}/${G.statD?G.statD(u):ut.def} dice · HP ${hp}/${mx}</div>` : ''}</div>`; }
 function cuSide(f, us, tap) { if (!us.length) return ''; return `<div class="cuside k${f}"${tap ? ` data-tap="${tap}"` : ''}><div class="cuh"><b>${esc(FACN[f] || 'Local forces')}</b> · ${us.length} unit${us.length > 1 ? 's' : ''}${tap ? ' <span class="cugo">Open ›</span>' : ''}</div><div class="cugrid">${cuGroups(us).map((a) => cuCard(a, false)).join('')}</div></div>`; }
 function cuOpen(html, back) {
   let o = $('#cu'); if (!o) { document.body.insertAdjacentHTML('beforeend', '<div id="cu" class="cu"></div>'); o = $('#cu'); }
   o.innerHTML = `<div class="cubar"><button class="ghost" id="cuback">${back ? '‹ Back' : '✕ Close'}</button><span></span><button class="ghost" id="cumap">Show on map</button></div><div class="cubody">${html}</div>`; o.classList.add('on'); o.scrollTop = 0;
   $('#cuback').onclick = () => (back ? back() : cuClose()); $('#cumap').onclick = cuClose;
-  o.querySelectorAll('.cuc[data-info],.dp[data-info]').forEach((c) => (c.onclick = (e) => { e.stopPropagation(); unitInfoUI(c.dataset.info); }));
+  o.querySelectorAll('.cuc[data-info],.dp[data-info]').forEach((c) => (c.onclick = (e) => { e.stopPropagation(); unitInfoUI(c.dataset.info, c.dataset.ids); }));
   return o;
 }
 function cuClose() { const o = $('#cu'); if (o) o.classList.remove('on'); }
@@ -6275,7 +6275,7 @@ function dioPiece(pc, opt) {
   const a = pc.a, u = a[0], h = G.heroOf(u); const key = artKey(u); const img = artOf(key) ? `<img src="${artOf(key)}" alt="" draggable="false">` : defaultArt(u.t);
   const hp = a.reduce((s2, x2) => s2 + Math.max(0, x2.hp), 0), mx = a.reduce((s2, x2) => s2 + G.maxHp(x2), 0); const rk = a.some((x2) => x2.rank === 2) ? '★★' : a.some((x2) => x2.rank) ? '★' : '';
   const lab = `${h ? esc(HEROES[h].name) : ''}${rk ? ` ${rk}` : ''}${hp < mx ? ` ♥${hp}/${mx}` : ''}`;
-  return `<div class="dp k${u.fac}${h ? ' hero' : ''}${hp < mx ? ' hurt' : ''}"${opt.tap ? ` data-info="${u.t}"` : ''} style="left:${(pc.x * 100).toFixed(1)}%;top:${(pc.y * 100).toFixed(1)}%;height:${(pc.h * 100).toFixed(1)}%;z-index:${Math.round(pc.y * 100)}">${img}${a.length > 1 || (lab.trim() && !opt.mini) ? `<span class="dtag">${a.length > 1 ? `×${a.length}` : ''}${lab.trim() && !opt.mini ? `${a.length > 1 ? ' ' : ''}<i>${lab.trim()}</i>` : ''}</span>` : ''}</div>`;
+  return `<div class="dp k${u.fac}${h ? ' hero' : ''}${hp < mx ? ' hurt' : ''}"${opt.tap ? ` data-info="${u.t}" data-ids="${u.id}"` : ''} style="left:${(pc.x * 100).toFixed(1)}%;top:${(pc.y * 100).toFixed(1)}%;height:${(pc.h * 100).toFixed(1)}%;z-index:${Math.round(pc.y * 100)}">${img}${a.length > 1 || (lab.trim() && !opt.mini) ? `<span class="dtag">${a.length > 1 ? `×${a.length}` : ''}${lab.trim() && !opt.mini ? `${a.length > 1 ? ' ' : ''}<i>${lab.trim()}</i>` : ''}</span>` : ''}</div>`;
 }
 function dioHTML(P, ri, mini) {
   const rg = P.regions[ri]; const us = cuVis(G.unitsAtReg(S, P.id, ri)); const art = artOf(`rg_${P.id}_${ri}`); const b = BIOME[P.id] || ['#556', '#223', '#fff'];
@@ -6302,7 +6302,7 @@ function regionCU(P, ri, hk) {
 function fleetCU(hk, f) {
   const ships = cuVis(G.unitsAtHex(S, hk, f)); let h = `<h2>${esc(FACN[f] || 'Fleet')} fleet</h2>`;
   h += ships.map((u) => { const ut = UT[u.t]; const hn = G.heroOf(u); const cargo = cuVis(G.cargoOf(S, u.id)); const rk = u.rank === 2 ? ' ★★' : u.rank ? ' ★' : '';
-    return `<div class="cuship k${u.fac}"><div class="cuc big" data-info="${u.t}"><div class="cupic">${picOf(u.t, u)}</div><div class="cun">${esc(hn ? HEROES[hn].name : ut.name)}${rk}</div><div class="cus">${G.statA?G.statA(u):ut.atk}/${G.statD?G.statD(u):ut.def} dice · HP ${u.hp}/${G.maxHp(u)}</div></div>${cargo.length ? `<div class="cucargo"><span class="sub">Aboard:</span><div class="cugrid">${cuGroups(cargo).map((a) => cuCard(a, false)).join('')}</div></div>` : ''}</div>`; }).join('') || '<p class="sub">No ships you can see.</p>';
+    return `<div class="cuship k${u.fac}"><div class="cuc big" data-info="${u.t}" data-ids="${u.id}"><div class="cupic">${picOf(u.t, u)}</div><div class="cun">${esc(hn ? HEROES[hn].name : ut.name)}${rk}</div><div class="cus">${G.statA?G.statA(u):ut.atk}/${G.statD?G.statD(u):ut.def} dice · HP ${u.hp}/${G.maxHp(u)}</div></div>${cargo.length ? `<div class="cucargo"><span class="sub">Aboard:</span><div class="cugrid">${cuGroups(cargo).map((a) => cuCard(a, false)).join('')}</div></div>` : ''}</div>`; }).join('') || '<p class="sub">No ships you can see.</p>';
   cuOpen(h, () => closeupUI(hk));
 }
 let MOVED = {};
@@ -6498,12 +6498,12 @@ function groupList(us, mine) {
     const ready = a.filter((u) => u.ap >= 1).length;
     const apT = a.reduce((n, u) => n + Math.max(0, u.ap || 0), 0); const ap = mine ? ` · AP ${a.length === 1 ? `${Math.max(0, a[0].ap || 0)}/${G.maxAP(a[0])}` : `${apT} left (${ready}/${a.length} can act)`}` : '';
     const cargo = mine ? a.reduce((n, u) => n + G.cargoOf(S, u.id).length, 0) : 0;
-    if (ut.hero) { const H = HEROES[ut.hero]; const u = a[0]; return `<li class="hero"><span class="star">★</span><b>${esc(ut.name)}</b><span class="sub"> ${H.dice} ${H.col === 'x' ? 'saber' : H.col === 'r' ? 'red' : 'white'} ${H.dice > 1 ? 'dice' : 'die'} · HP ${u.hp}/${ut.hp}${mine ? ` · AP ${Math.max(0, u.ap || 0)}/${G.maxAP(u)}` : ''}${G.heroOf(u) === 'cal' ? ` · ${u.stims ?? 2} stims` : ''}</span>${u.captive ? ` · <em>holding ${esc(HEROES[u.captive].name)}</em>` : ''}<div class="htext">${H.hunter ? 'Bounty hunter. ' : ''}${esc(H.text)}</div></li>`; }
+    if (ut.hero) { const H = HEROES[ut.hero]; const u = a[0]; return `<li class="hero" data-info="${a[0].t}" data-ids="${a[0].id}"><span class="star">★</span><b>${esc(ut.name)}</b><span class="sub"> ${H.dice} ${H.col === 'x' ? 'saber' : H.col === 'r' ? 'red' : 'white'} ${H.dice > 1 ? 'dice' : 'die'} · HP ${u.hp}/${ut.hp}${mine ? ` · AP ${Math.max(0, u.ap || 0)}/${G.maxAP(u)}` : ''}${G.heroOf(u) === 'cal' ? ` · ${u.stims ?? 2} stims` : ''}</span>${u.captive ? ` · <em>holding ${esc(HEROES[u.captive].name)}</em>` : ''}<div class="htext">${H.hunter ? 'Bounty hunter. ' : ''}${esc(H.text)}</div></li>`; }
     const ups = a.filter((u) => u.up).map((u) => CARDS[u.up].name);
     const named = k.split('|')[2]; const aboard = named ? G.cargoOf(S, a[0].id) : [];
     const aboardTxt = named && aboard.length ? (mine ? ` · aboard: ${aboard.map((x) => G.uname(S, x) + (G.cargoOf(S, x.id).length ? ` (+${G.cargoOf(S, x.id).length} riders)` : '')).join(', ')}` : ` · carrying ${aboard.length}`) : '';
-    if (named) return `<li data-info="${a[0].t}">${artOf(artKey(a[0])) ? `<img class="ico" src="${artOf(artKey(a[0]))}" alt="">` : iconSVG(iconKey(a[0]), 'c' + ut.col)}<b>${esc(G.uname(S, a[0]))}</b><span class="sub"> Atk ${ut.atk} · Def ${ut.def} · HP ${hp}/${mx}${ut.sh ? ` · Shields ${sh}` : ''}${mine ? ` · AP ${Math.max(0, a[0].ap || 0)}/${G.maxAP(a[0])}` : ''}${a[0].boarded ? ' · <em>being boarded</em>' : ''}${esc(aboardTxt)}</span></li>`;
-    return `<li data-info="${a[0].t}"${cc || ut.elite ? ' class="spec"' : ''}>${artOf(artKey(a[0])) ? `<img class="ico" src="${artOf(artKey(a[0]))}" alt="">` : iconSVG(iconKey(a[0]), 'c' + ut.col)}<b>${esc(ut.name)}${cc ? ` · ${esc(CLASS[cc].name)}` : ''}</b> ×${a.length}${ups.length ? `<span class="upg"> + ${esc([...new Set(ups)].join(', '))}</span>` : ''}<span class="sub"> Atk ${ut.atk} · Def ${ut.def} · HP ${hp}/${mx}${ut.sh ? ` · Shields ${sh}` : ''}${ap}${cargo ? ` · carrying ${cargo}` : ''}</span></li>`;
+    if (named) return `<li data-info="${a[0].t}" data-ids="${a[0].id}">${artOf(artKey(a[0])) ? `<img class="ico" src="${artOf(artKey(a[0]))}" alt="">` : iconSVG(iconKey(a[0]), 'c' + ut.col)}<b>${esc(G.uname(S, a[0]))}</b><span class="sub"> Atk ${ut.atk} · Def ${ut.def} · HP ${hp}/${mx}${ut.sh ? ` · Shields ${sh}` : ''}${mine ? ` · AP ${Math.max(0, a[0].ap || 0)}/${G.maxAP(a[0])}` : ''}${a[0].boarded ? ' · <em>being boarded</em>' : ''}${esc(aboardTxt)}</span></li>`;
+    return `<li data-info="${a[0].t}" data-ids="${a.map((u) => u.id).join(',')}"${cc || ut.elite ? ' class="spec"' : ''}>${artOf(artKey(a[0])) ? `<img class="ico" src="${artOf(artKey(a[0]))}" alt="">` : iconSVG(iconKey(a[0]), 'c' + ut.col)}<b>${esc(ut.name)}${cc ? ` · ${esc(CLASS[cc].name)}` : ''}</b> ×${a.length}${ups.length ? `<span class="upg"> + ${esc([...new Set(ups)].join(', '))}</span>` : ''}<span class="sub"> Atk ${ut.atk} · Def ${ut.def} · HP ${hp}/${mx}${ut.sh ? ` · Shields ${sh}` : ''}${ap}${cargo ? ` · carrying ${cargo}` : ''}</span></li>`;
   }).join('');
 }
 function reportHTML() {
@@ -8667,7 +8667,7 @@ function boot() {
   $('#bUndo').onclick = () => doUndo();
   $('#panel').addEventListener('click', (e) => {
     if (e.target.closest('#tutskip') || e.target.closest('#tutend')) { S.tut = 0; render(); return; }
-    const li = e.target.closest('[data-info]'); if (li && !e.target.closest('button')) unitInfoUI(li.dataset.info);
+    const li = e.target.closest('[data-info]'); if (li && !e.target.closest('button')) unitInfoUI(li.dataset.info, li.dataset.ids);
   });
   $('#res').addEventListener('click', (e) => { const r = e.target.closest('.r'); if (!r) return; if (r.classList.contains('cr')) return crInfo(); const k = RES.find((x) => r.classList.contains('r-' + x)); if (k) resInfo(k); });
   const grab = $('#grab'); let gy = null;
@@ -9128,7 +9128,7 @@ BUILTIN_ART.h_anakin=BUILTIN_ART.h_vader||BUILTIN_ART.vader;
 // whole war: one plain instruction at a time, a "Show me" glow on the thing to tap, first-time tips, and a short
 // briefing each time something new unlocks. State lives in S.beg = { seen: {}, min: false, l0: log index }.
 
-var SCRWD_BUILD = 'v194u · 27 Dec 2026';
+var SCRWD_BUILD = 'v194v · 30 Dec 2026';
 var COACH = { marked: null, show: false, tip: null, lastKey: '', l0: 0 };
 
 function begStart(side) { // called from the title screen
@@ -11387,6 +11387,72 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
   const LATER = ['din', 'fennec', 'razorcrest'];
   const ih = G.initHunters; G.initHunters = function (S) { const r = ih.apply(this, arguments); if (S && S.era === 'cw' && S.hunt) { S.hunt.pool = S.hunt.pool.filter((k) => !LATER.includes(k)); S.hunt.row = (S.hunt.row || []).filter((k) => !LATER.includes(k)); } return r; };
 }
+// D194v: no more doubles, and tapping a unit shows that exact unit. In the Clone Wars the Separatists had two of five
+// units (the reskinned Rebel STAP, AAT, Hyena, Tri-fighter and C-9979 beside the real droid-army ones): only the real
+// ones remain, and old pieces turn into them. Tapping a stack shows its pieces; "Details of each" lists every one by
+// name with its own stats (battalion, class, rank, wounds, AP), and tapping a row opens that piece.
+{
+  // Rebel ids reskinned for the Separatists -> the real droid-army unit that already existed (and B1 pair -> B1)
+  const SWAP = { t47: 'stap', aa5: 'aat', ywing: 'hyena', awing: 'trifighter', gr75: 'c9979', atrt: 'dwarfspider', xwing: 'geoftr', hammer: 'munificent', neb: 'recusant', mc80: 'providence', b1: 'trooper' };
+  const cwOn = (S) => S && S.era === 'cw';
+  const fix = () => { if (G.ERA !== 'cw') return; for (const [k, n] of Object.entries(SWAP)) { if (!UT[k] || !UT[n]) continue; UT[k].fac = 'X';
+      if (n !== 'trooper') { const u = UT[n]; u.fac = 'R'; delete u.proj; delete u.planet; } } };
+  const ae = G.applyEra; G.applyEra = function (era) { const r = ae.apply(this, arguments); fix(); return r; }; fix();
+  const mapT = (S, f, t) => (cwOn(S) && f === 'R' && SWAP[t] && UT[SWAP[t]] ? SWAP[t] : t);
+  G.cwSwapT = mapT;
+  const sw = G.spawn; G.spawn = function (S, t, fac, at) { return sw.call(this, S, mapT(S, fac, t), fac, at); };
+  const bu = G.buildUnit; G.buildUnit = function (S, f, t, ...a) { return bu.call(this, S, f, mapT(S, f, t), ...a); };
+  const bsx = G.buildSites; G.buildSites = function (S, f, t, ...a) { return bsx.call(this, S, f, mapT(S, f, t), ...a); };
+  const ct = G.countType; if (ct) G.countType = function (S, f, t, ...a) { return ct.call(this, S, f, mapT(S, f, t), ...a); };
+  G.cwDedupe = (S) => { if (!cwOn(S) || S.purge || !S.units) return; for (const u of S.units) { const n = u.fac === 'R' && SWAP[u.t]; if (n && UT[n]) { const hurt = G.maxHp(u) - u.hp; u.t = n; u.hp = Math.max(1, G.maxHp(u) - hurt); u.sh = Math.min(u.sh || 0, UT[n].sh || 0); } } };
+  const su = G.setup; G.setup = function (S) { const r = su.apply(this, arguments); G.cwDedupe(S); return r; };
+  const rr = G.runRound; G.runRound = async function (S) { G.cwDedupe(S); return rr.apply(this, arguments); };
+
+  // a clone's own designation, stable for the whole game
+  const CLONE = (u) => u && (u.t === 'storm' || u.t === 'cw_pow' || u.bat || u.arc || UT[u.t] && /^cl_|clone/i.test(u.t + ' ' + (UT[u.t].name || '')) && u.fac === 'E') && !G.heroOf(u);
+  G.cloneNo = (u) => { if (!u) return ''; if (!u.ctn) { let h = 2166136261; for (const ch of String(u.id)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); u.ctn = 1000 + (Math.abs(h) % 9000); } return 'CT-' + u.ctn; };
+  const DROID = (u) => G.isDroid && G.isDroid(u);
+  const tag = (u) => (typeof S !== 'undefined' && S && S.era === 'cw' && CLONE(u) ? G.cloneNo(u) : DROID(u) && !G.heroOf(u) ? (UT[u.t].ico || 'DRD') + '-' + String(1000 + (parseInt(String(u.id).replace(/\D/g, '') || '0', 10) * 37) % 9000) : '');
+  const nameOf = (u) => { const h = G.heroOf(u); return h && HEROES[h] ? HEROES[h].name : G.dname(u); };
+  const where = (u) => { const a = u.at || {}; if (a.k === 'reg' && S.planets[a.p]) return `${S.planets[a.p].regions[a.ri] ? S.planets[a.p].regions[a.ri].name + ', ' : ''}${S.planets[a.p].name}`; if (a.k === 'cargo') { const c = G.unit(S, a.c); return c ? `Aboard ${nameOf(c)}` : 'Aboard a ship'; } if (a.k === 'hex') return 'In space'; return ''; };
+  const dice = (n, col) => `${n} ${COLN[col] || ''}`.trim();
+  const rowsOf = (u) => { const ut = UT[u.t], h = G.heroOf(u), H = h && HEROES[h]; const B = u.bat && G.CW_BAT && G.CW_BAT[u.bat];
+    const A = G.statA ? G.statA(u) : ut.atk, D = G.statD ? G.statD(u) : ut.def, mx = G.maxHp(u);
+    return [tag(u) ? ['Designation', tag(u)] : null, ['Unit', ut.name], B ? ['Battalion', B.name] : null, u.cc && CLASS[u.cc] ? ['Class', CLASS[u.cc].name] : null,
+      u.rank ? ['Veteran', u.rank === 2 ? '★★ Elite' : '★ Veteran'] : null, ['Health', `${u.hp}/${mx} HP${mx > ut.hp ? ` (base ${ut.hp})` : ''}`], ut.sh ? ['Shields', `${u.sh || 0}/${ut.sh}`] : null,
+      ['Attack dice', H ? `${H.dice} ${H.col === 'x' ? 'lightsaber' : COLN[H.col] || ''}` : A ? dice(A, ut.col) + (A !== ut.atk ? ` (base ${ut.atk})` : '') : 'none'],
+      ['Defence dice', `${D}${D !== ut.def ? ` (base ${ut.def})` : ''}`], u.fac === ME ? ['Actions', `${Math.max(0, u.ap || 0)}/${G.maxAP(u)} AP`] : null,
+      u.up && CARDS[u.up] ? ['Upgrade', CARDS[u.up].name] : null, u.chip ? ['Status', 'Inhibitor chip malfunctioning'] : null, where(u) ? ['Where', where(u)] : null]
+      .filter(Boolean).concat(B && B.perk ? [['Legion perk', B.perk + (u.t === 'storm' ? ' +1 HP, and +1 attack die beside its own commander.' : '')]] : []); };
+  const dl = (rows) => `<dl>${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(String(v))}</dd>`).join('')}</dl>`;
+  const pic = (u) => { const k = artKey(u); return artOf(k) ? `<img src="${artOf(k)}" alt="" style="max-width:140px;max-height:120px">` : ''; };
+  let back = null;
+  const one = (u, ret) => { const ut = UT[u.t], h = G.heroOf(u);
+    modal(`<div class="uinfo"><h2>${esc(nameOf(u))}</h2>${pic(u)}${dl(rowsOf(u))}${h && HEROES[h] && HEROES[h].text ? `<p class="sub">${esc(HEROES[h].text)}</p>` : uiAbil(ut)}</div><div class="acts end">${ret ? '<button class="ghost" id="uiback">‹ Back</button>' : ''}<button class="ghost" id="uitype">About ${esc(ut.name)}</button><button id="mclose">Close</button></div>`);
+    $('#mclose').onclick = closeModal; if (ret) $('#uiback').onclick = ret; $('#uitype').onclick = () => base(u.t, () => one(u, ret)); };
+  const list = (us) => { const u0 = us[0], ut = UT[u0.t];
+    modal(`<div class="uinfo"><h2>${esc(nameOf(u0))} ×${us.length}</h2>${pic(u0)}<p class="sub">Tap one to see it on its own.</p><ul class="uilist" style="list-style:none;padding:0;margin:6px 0;display:grid;gap:5px">${us.map((u, i) => { const A = G.statA ? G.statA(u) : ut.atk, D = G.statD ? G.statD(u) : ut.def; const B = u.bat && G.CW_BAT && G.CW_BAT[u.bat];
+      return `<li data-i="${i}" style="border:1px solid #33506b;border-radius:8px;padding:6px 8px;cursor:pointer"><b>${esc(nameOf(u))}</b>${tag(u) ? ` <span class="sub">${esc(tag(u))}</span>` : ''}${u.rank ? ` ${u.rank === 2 ? '★★' : '★'}` : ''}<br><span class="sub">HP ${u.hp}/${G.maxHp(u)} · Atk ${A} · Def ${D}${u.fac === ME ? ` · AP ${Math.max(0, u.ap || 0)}/${G.maxAP(u)}` : ''}${B ? ' · ' + esc(B.name) : ''}${u.cc && CLASS[u.cc] ? ' · ' + esc(CLASS[u.cc].name) : ''}${u.chip ? ' · malfunctioning' : ''}</span></li>`; }).join('')}</ul></div><div class="acts end"><button class="ghost" id="uitype">About ${esc(ut.name)}</button><button id="mclose">Close</button></div>`);
+    $('#mclose').onclick = closeModal; $('#uitype').onclick = () => base(u0.t, () => list(us));
+    document.querySelectorAll('.uilist [data-i]').forEach((li) => (li.onclick = () => one(us[+li.dataset.i], () => list(us)))); };
+  const stack = (us) => { const u0 = us[0], ut = UT[u0.t]; const hp = us.reduce((n, u) => n + u.hp, 0), mx = us.reduce((n, u) => n + G.maxHp(u), 0);
+    const A = us.map((u) => (G.statA ? G.statA(u) : ut.atk)), D = us.map((u) => (G.statD ? G.statD(u) : ut.def)); const rg = (a) => (Math.min(...a) === Math.max(...a) ? String(a[0]) : `${Math.min(...a)}–${Math.max(...a)}`);
+    modal(`<div class="uinfo"><h2>${esc(nameOf(u0))} ×${us.length}</h2>${pic(u0)}${dl([['Unit', ut.name], ['Health', `${hp}/${mx} HP in all`], ['Attack dice', `${rg(A)} ${COLN[ut.col] || ''} each`], ['Defence dice', `${rg(D)} each`], where(u0) ? ['Where', where(u0)] : null].filter(Boolean))}${uiAbil(ut)}</div><div class="acts end"><button id="uieach">Details of each (${us.length})</button><button class="ghost" id="uitype">About ${esc(ut.name)}</button><button class="ghost" id="mclose">Close</button></div>`);
+    $('#mclose').onclick = closeModal; $('#uieach').onclick = () => list(us); $('#uitype').onclick = () => base(u0.t, () => stack(us)); };
+  const base0 = unitInfoUI;
+  const base = (t, ret) => { base0(t); if (ret && $('#mclose')) { const c = $('#mclose'); c.insertAdjacentHTML('beforebegin', '<button class="ghost" id="uiback">‹ Back</button>'); $('#uiback').onclick = ret; } };
+  unitInfoUI = function (t, ids) { try { if (ids && typeof S !== 'undefined' && S) { const us = String(ids).split(',').map((id) => G.unit(S, isNaN(+id) ? id : +id) || G.unit(S, id)).filter(Boolean); if (us.length === 1) return one(us[0]); if (us.length > 1) return stack(us); } } catch (e) { console.warn('unit info', e); } return base0(t); };
+  window.TCinfo = (t, ids) => unitInfoUI(t, ids);
+  // leftover Civil War words on screen (panels, close-ups, build lists, short tags like "6 Imp") read as Clone Wars
+  const MORE = [[/\bImperial Republic\b/g, 'Republic'], [/\bRebel Separatist\b/g, 'Separatist'], [/\bImp\b/g, 'Rep'], [/\bReb\b/g, 'Sep'], [/\bImps\b/g, 'clones'], [/\bRepublic Republic\b/g, 'Republic'], [/\bSeparatist Separatist\b/g, 'Separatist']];
+  const fixTxt = (t) => { let m = G.cwWords ? G.cwWords(t) : t; for (const [a, b] of MORE) m = m.replace(a, b); return m; };
+  const live = () => typeof S !== 'undefined' && S && S.era === 'cw' && !S.purge;
+  const SKIP = { SCRIPT: 1, STYLE: 1, TEXTAREA: 1, INPUT: 1 };
+  const sweep = (root) => { if (!root || !live()) return; const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) { const p = n.parentNode; if (!p || SKIP[p.nodeName]) continue; const v = n.nodeValue; if (!v || !/Imp|Reb|Empire|Storm|TIE|X-wing|Star Destroyer/.test(v)) continue; const f = fixTxt(v); if (f !== v) n.nodeValue = f; } };
+  if (typeof MutationObserver !== 'undefined' && typeof document !== 'undefined') { let q = false; const mo = new MutationObserver(() => { if (q) return; q = true; requestAnimationFrame(() => { q = false; mo.disconnect(); try { sweep(document.body); } finally { mo.observe(document.body, { childList: true, subtree: true, characterData: true }); } }); });
+    const go = () => document.body && mo.observe(document.body, { childList: true, subtree: true, characterData: true }); if (document.body) go(); else document.addEventListener('DOMContentLoaded', go); }
+}
+
 boot();
 }
 // D117 art fixes: clean cut-outs for the Hailfire, Homing Spider, HMP, Mandalorian commando and infected troopers; Vader redeemed (user art)

@@ -6042,6 +6042,7 @@ const artKey = (u) => {
   if (typeof S !== 'undefined' && S && S.era === 'cw' && S.purge) { if (u.cmdr && artOf('cmdg_' + u.cmdr)) return 'cmdg_' + u.cmdr; if (u.t === 'cw_cmdr' && artOf('cmdg_generic')) return 'cmdg_generic'; if (G.heroOf(u) === 'cw_rex' && artOf('h_cw_rex_grey')) return 'h_cw_rex_grey'; }
   if (typeof S !== 'undefined' && S && S.era === 'cw' && u.cmdr && artOf('cmd_' + u.cmdr)) return 'cmd_' + u.cmdr;
   if (typeof S !== 'undefined' && S && S.era === 'cw' && u.arc && artOf('arc_' + u.arc)) return 'arc_' + u.arc;
+  if (u.t === 'cw_tk') { const c = u.jp ? 'jet' : (u.cc || (u.rank ? 'shock' : 'standard')); const m = { ion: 'rocket', mortar: 'heavy' }; for (const k of ['cw_tk_' + c, 'cw_tk_' + (m[c] || 'standard'), 'cw_tk_standard']) if (artOf(k)) return k; }
   if (typeof S !== 'undefined' && S && S.era === 'cw' && G.cwDroidArt && G.cwDroidArt(u)) return G.cwDroidArt(u);
   if (typeof S !== 'undefined' && S && S.era === 'cw' && G.senArt && G.senArt(u) && artOf(G.senArt(u))) return G.senArt(u);
   if (typeof S !== 'undefined' && S && S.era === 'cw' && (u.t === 'storm' || u.t === 'cw_cmdr')) { const b = u.bat || 'std', c = u.jp ? 'jet' : (u.cc || 'standard'); for (const k of ['cl_' + b + '_' + c, 'cl_' + b + '_standard', 'cl_std_' + c, 'cl_std_standard']) if (artOf(k)) return k; }
@@ -9132,7 +9133,7 @@ BUILTIN_ART.h_anakin=BUILTIN_ART.h_vader||BUILTIN_ART.vader;
 // whole war: one plain instruction at a time, a "Show me" glow on the thing to tap, first-time tips, and a short
 // briefing each time something new unlocks. State lives in S.beg = { seen: {}, min: false, l0: log index }.
 
-var SCRWD_BUILD = 'v195a · 31 Dec 2026';
+var SCRWD_BUILD = 'v195c · 31 Dec 2026';
 var COACH = { marked: null, show: false, tip: null, lastKey: '', l0: 0 };
 
 function begStart(side) { // called from the title screen
@@ -11428,12 +11429,12 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
   const tag = (u) => (typeof S !== 'undefined' && S && S.era === 'cw' && CLONE(u) ? G.cloneNo(u) : DROID(u) && !G.heroOf(u) ? (UT[u.t].ico || 'DRD') + '-' + String(1000 + (parseInt(String(u.id).replace(/\D/g, '') || '0', 10) * 37) % 9000) : '');
   const nameOf = (u) => { const h = G.heroOf(u); return h && HEROES[h] ? HEROES[h].name : G.dname(u); };
   const where = (u) => { const a = u.at || {}; if (a.k === 'reg' && S.planets[a.p]) return `${S.planets[a.p].regions[a.ri] ? S.planets[a.p].regions[a.ri].name + ', ' : ''}${S.planets[a.p].name}`; if (a.k === 'cargo') { const c = G.unit(S, a.c); return c ? `Aboard ${nameOf(c)}` : 'Aboard a ship'; } if (a.k === 'hex') return 'In space'; return ''; };
-  const dice = (n, col) => `${n} ${COLN[col] || ''}`.trim();
+  const dice = (n, col) => `${n} ${col === 'x' ? 'lightsaber' : (COLN[col] || '').split(' (')[0]}`.trim();
   const rowsOf = (u) => { const ut = UT[u.t], h = G.heroOf(u), H = h && HEROES[h]; const B = u.bat && G.CW_BAT && G.CW_BAT[u.bat];
     const A = G.statA ? G.statA(u) : ut.atk, D = G.statD ? G.statD(u) : ut.def, mx = G.maxHp(u);
     return [tag(u) ? ['Designation', tag(u)] : null, ['Unit', ut.name], B ? ['Battalion', B.name] : null, u.cc && CLASS[u.cc] ? ['Class', CLASS[u.cc].name] : null,
       u.rank ? ['Veteran', u.rank === 2 ? '★★ Elite' : '★ Veteran'] : null, ['Health', `${u.hp}/${mx} HP${mx > ut.hp ? ` (base ${ut.hp})` : ''}`], ut.sh ? ['Shields', `${u.sh || 0}/${ut.sh}`] : null,
-      ['Attack dice', H ? `${H.dice} ${H.col === 'x' ? 'lightsaber' : COLN[H.col] || ''}` : A ? dice(A, ut.col) + (A !== ut.atk ? ` (base ${ut.atk})` : '') : 'none'],
+      ['Attack dice', H ? `${H.dice} ${H.col === 'x' ? 'lightsaber' : (COLN[H.col] || '').split(' (')[0]}` : A ? dice(A, ut.col) + (A !== ut.atk ? ` (base ${ut.atk})` : '') : 'none'],
       ['Defence dice', `${D}${D !== ut.def ? ` (base ${ut.def})` : ''}`], u.fac === ME ? ['Actions', `${Math.max(0, u.ap || 0)}/${G.maxAP(u)} AP`] : null,
       u.up && CARDS[u.up] ? ['Upgrade', CARDS[u.up].name] : null, u.chip ? ['Status', 'Inhibitor chip malfunctioning'] : null, where(u) ? ['Where', where(u)] : null]
       .filter(Boolean).concat(B && B.perk ? [['Legion perk', B.perk + (u.t === 'storm' ? ' +1 HP, and +1 attack die beside its own commander.' : '')]] : []); };
@@ -11441,7 +11442,7 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
   const pic = (u) => { const k = artKey(u); return artOf(k) ? `<img src="${artOf(k)}" alt="" style="max-width:140px;max-height:120px">` : ''; };
   let back = null;
   const one = (u, ret) => { const ut = UT[u.t], h = G.heroOf(u);
-    modal(`<div class="uinfo"><h2>${esc(nameOf(u))}</h2>${pic(u)}${dl(rowsOf(u))}${h && HEROES[h] && HEROES[h].text ? `<p class="sub">${esc(HEROES[h].text)}</p>` : uiAbil(ut)}</div><div class="acts end">${ret ? '<button class="ghost" id="uiback">‹ Back</button>' : ''}<button class="ghost" id="uitype">About ${esc(ut.name)}</button><button id="mclose">Close</button></div>`);
+    modal(`<div class="uinfo"><h2>${esc(nameOf(u))}</h2>${pic(u)}${dl(rowsOf(u))}${G.unitAbilities ? G.unitAbilities(S, u).map(([k, t]) => `<p class="sub"><b>${esc(k)}:</b> ${esc(t)}</p>`).join('') : ''}${G.unitAbilities && G.unitAbilities(S, u).length ? '' : h && HEROES[h] && HEROES[h].text ? `<p class="sub">${esc(HEROES[h].text)}</p>` : uiAbil(ut)}</div><div class="acts end">${ret ? '<button class="ghost" id="uiback">‹ Back</button>' : ''}<button class="ghost" id="uitype">About ${esc(ut.name)}</button><button id="mclose">Close</button></div>`);
     $('#mclose').onclick = closeModal; if (ret) $('#uiback').onclick = ret; $('#uitype').onclick = () => base(u.t, () => one(u, ret)); };
   const list = (us) => { const u0 = us[0], ut = UT[u0.t];
     modal(`<div class="uinfo"><h2>${esc(nameOf(u0))} ×${us.length}</h2>${pic(u0)}<p class="sub">Tap one to see it on its own.</p><ul class="uilist" style="list-style:none;padding:0;margin:6px 0;display:grid;gap:5px">${us.map((u, i) => { const A = G.statA ? G.statA(u) : ut.atk, D = G.statD ? G.statD(u) : ut.def; const B = u.bat && G.CW_BAT && G.CW_BAT[u.bat];
@@ -11729,12 +11730,12 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
   U('cw_shadowtrooper', { cwfac: 'E', name: 'Clone Shadow Trooper', hp: 2, atk: 2, def: 3, pp: 3, res: { te: 1 }, at: 'base', planet: 'kamino', limit: 4, ico: 'SHD', text: 'Clones in black stealth armour: hard to hit. Trained on Kamino.' });
   U('cw_csf', { cwfac: 'E', name: 'Coruscant Security Officer', hp: 1, atk: 1, def: 2, pp: 1, at: 'base', planet: 'coruscant', limit: 6, ico: 'CSF', text: 'Coruscant Security Force police: cheap guards for the capital.' });
   U('cw_riot', { cwfac: 'E', name: 'Coruscant Guard Riot Clone', hp: 2, atk: 1, def: 3, pp: 2, at: 'base', planet: 'coruscant', limit: 6, ico: 'RIOT', text: 'Coruscant Guard riot trooper with a shield and stun baton: built to hold a line, not to win a firefight.' });
-  const RC = { cwfac: 'E', hp: 3, atk: 3, def: 3, col: 'r', pp: 4, res: { te: 1, ra: 1 }, at: 'base', planet: 'kamino', limit: 1, elite: 'hardened' };
+  const RC = { cwfac: 'E', hp: 3, atk: 3, def: 3, col: 'r', pp: 4, res: { te: 1, ra: 1 }, at: 'base', planet: 'kamino', limit: 1 };
   U('cw_delta_boss', { ...RC, name: 'Boss (RC-1138)', ico: 'DLT', text: 'Leader of Delta Squad, Republic commandos in Katarn armour.' });
   U('cw_delta_fixer', { ...RC, name: 'Fixer (RC-1140)', ico: 'DLT', text: 'Delta Squad’s second in command and slicer.' });
   U('cw_delta_scorch', { ...RC, name: 'Scorch (RC-1262)', ico: 'DLT', text: 'Delta Squad’s demolitions expert.' });
   U('cw_delta_sev', { ...RC, name: 'Sev (RC-1207)', atk: 4, def: 2, ico: 'DLT', text: 'Delta Squad’s sniper.' });
-  const CF = { cwfac: 'E', col: 'r', pp: 4, res: { te: 1, ra: 1 }, at: 'base', planet: 'kamino', limit: 1, elite: 'hardened' };
+  const CF = { cwfac: 'E', col: 'r', pp: 4, res: { te: 1, ra: 1 }, at: 'base', planet: 'kamino', limit: 1 };
   U('cw_cf_hunter', { ...CF, name: 'Hunter (Clone Force 99)', hp: 3, atk: 3, def: 3, ico: '99', text: 'Sergeant of the Bad Batch, with enhanced senses.' });
   U('cw_cf_wrecker', { ...CF, name: 'Wrecker (Clone Force 99)', hp: 4, atk: 3, def: 2, ico: '99', text: 'The Bad Batch’s enormously strong heavy gunner.' });
   U('cw_cf_tech', { ...CF, name: 'Tech (Clone Force 99)', hp: 2, atk: 2, col: 'w', def: 3, ico: '99', text: 'The Bad Batch’s technical genius.' });
@@ -11831,6 +11832,132 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
       else { const u = G.spawn(S, t, 'R', { k: 'stow', hero: h.id, p: h.at.p, ri: h.at.ri }); u.ap = 0; u.owner = h.id; } } };
   const su = G.setup; G.setup = function (S) { const r = su.apply(this, arguments); try { give(S); } catch (e) { console.warn('sep ships', e); } return r; };
   const rr = G.runRound; G.runRound = async function (S) { try { give(S); } catch (e) {} return rr.apply(this, arguments); };
+}
+
+// D195c: space creatures, escape pods, three structures, and the Empire's own troopers after Order 66.
+// Purrgil herds drift across open space and now and then jump through hyperspace; ships caught in their path can be
+// battered (a 6 on a die: 1 damage). Gas gulper swarms drift too and siphon 1 Fuel from a side whose ships share their
+// sector. When a ship is destroyed in space, the troops aboard get away in an escape pod: a friendly ship in that sector
+// picks them up at the end of the round, enemy ships shoot it down (Separatist buzz droids tear it open), and a pod
+// nobody reaches by the end of the next round is lost. The Citadel is the Separatists' fortress prison (+1 defence die
+// for Separatists defending its region, +1 more with Osi Sobeck). Grievous's lair, once built, is where Gor is raised,
+// and Grievous heals there. The Republic's Kaliida Shoals-style medical station saves clones: when a clone would die
+// on a world with a Pelta medical frigate in orbit, on a 4+ he is carried to the station and back to a Republic Base
+// next round. After Order 66 the Empire trains TK stormtroopers at any Base and CX clone assassins on Kamino, and once
+// it has stormtroopers it starts discharging its plain clones, one a round.
+{
+  const cw = (S) => S && S.era === 'cw';
+  const SPACE = { fac: 'G', layer: 's', res: {}, pp: 0, at: 'none', col: 'w', immobile: true, era: 'cw' };
+  UT.cw_purrgil = { ...SPACE, name: 'Purrgil Herd', cls: 'transport', hp: 8, sh: 0, atk: 0, def: 3, limit: 9, slots: 0, purrgil: true, ico: 'PUR', text: 'Space-whales that swim between the stars and jump through hyperspace. They drift across open space; a ship caught in their path takes 1 damage on a 6.' };
+  UT.cw_gulper = { ...SPACE, name: 'Gas Gulper Swarm', cls: 'transport', hp: 1, sh: 0, atk: 0, def: 1, limit: 9, slots: 0, gulper: true, ico: 'GUL', text: 'A drifting swarm of gas-eating creatures. A side with ships in its sector at the end of the round loses 1 Fuel. Shoot it to clear it.' };
+  UT.cw_pod = { ...SPACE, fac: 'X', name: 'Escape Pod', cls: 'transport', hp: 1, sh: 0, atk: 0, def: 1, limit: 99, slots: 12, pod: true, ico: 'POD', text: 'Survivors of a destroyed ship. A friendly ship in this sector picks them up at the end of the round; enemy ships shoot it down. Lost if nobody reaches it by the end of next round.' };
+  UT.cw_citadel = { fac: 'X', cwfac: 'R', name: 'The Citadel', layer: 'g', cls: 'inf', hp: 8, atk: 3, def: 4, col: 'r', pp: 10, res: { du: 3, te: 2 }, at: 'base', limit: 1, size: 3, immobile: true, era: 'cw', ico: 'CIT', text: 'The Separatists’ fortress prison. Separatists defending its region roll +1 defence die (+1 more with Osi Sobeck there). It never moves.' };
+  UT.cw_lair = { fac: 'X', cwfac: 'R', name: 'Grievous’s Lair', layer: 'g', cls: 'inf', hp: 6, atk: 2, def: 4, col: 'r', pp: 8, res: { du: 2, te: 2 }, at: 'base', limit: 1, size: 3, immobile: true, era: 'cw', grievous: true, ico: 'LAIR', text: 'General Grievous’s fortress. Gor is raised only here, and Grievous heals fully at the start of each round he spends in it. Needs Grievous in play; it can be rebuilt if destroyed.' };
+  UT.cw_medstation = { fac: 'X', cwfac: 'E', name: 'Republic Medical Station', layer: 's', cls: 'corvette', hp: 6, sh: 3, atk: 1, def: 3, col: 'w', pp: 8, res: { du: 2, te: 2, ti: 1 }, at: 'sy', limit: 1, slots: 12, immobile: true, era: 'cw', ico: 'MED', text: 'A Kaliida Shoals-style medical centre. When a clone would die on a world with a Pelta medical frigate in orbit, on a 4+ he is carried here and returns to a Republic Base next round.' };
+  UT.cw_tk = { fac: 'X', cwfac: 'E', name: 'TK Stormtrooper', layer: 'g', cls: 'inf', hp: 1, atk: 2, def: 2, col: 'w', pp: 2, res: { ra: 1 }, at: 'base', limit: 30, size: 1, era: 'cw', purgeOnly: true, ico: 'TK', text: 'The Empire’s first recruited stormtroopers, replacing the clones. Only after Order 66; two rounds after it, Kamino stops sending clones and class cards train TK troopers instead.' };
+  UT.cw_cx = { fac: 'X', cwfac: 'E', name: 'CX Clone Assassin', layer: 'g', cls: 'inf', hp: 2, atk: 3, def: 3, col: 'r', pp: 4, res: { te: 1, ra: 1 }, at: 'base', planet: 'kamino', limit: 2, size: 1, era: 'cw', purgeOnly: true, ico: 'CX', text: 'Black-armoured clone assassins of the new Empire. Only after Order 66, trained on Kamino.' };
+  if (UT.cw_gor) UT.cw_gor.text = 'Grievous’s armoured roggwart with four cybernetic arms. Raised only at Grievous’s Lair.';
+  const isClone = (u) => u && UT[u.t] && u.fac === 'E' && UT[u.t].cls === 'inf' && !G.heroOf(u) && (u.t === 'storm' || u.bat || u.arc || /clone|^cw_(bombsquad|shadowtrooper|riot|delta_|cf_)/i.test(u.t + ' ' + UT[u.t].name));
+  // ---- build rules ----
+  const lairOf = (S, f) => S.units.find((u) => u.t === 'cw_lair' && u.fac === f && u.hp > 0 && u.at.k === 'reg');
+  const bs = G.buildSites; G.buildSites = function (S, f, t, ...a) { let out = bs.call(this, S, f, t, ...a); if (!cw(S) || !UT[t]) return out;
+    if (UT[t].purgeOnly && !S.purge) return []; if (t === 'storm' && S.purge && (S.purgeRound != null ? S.round - S.purgeRound >= 2 : false)) return [];
+    if (t === 'cw_gor') { const L = lairOf(S, f); if (!L) return []; const k = G.structKey(L.at.p, L.at.ri, 'base'); return (out || []).filter((x) => x === k); }
+    return out; };
+  // ---- the Citadel's walls ----
+  const cb = G.cwBonus; G.cwBonus = (S, u, mode, units) => { let n = cb ? cb(S, u, mode, units) : 0; if (!cw(S) || mode !== 'def' || !u || u.fac !== 'R' || u.at.k !== 'reg') return n;
+    const here = G.unitsAtReg(S, u.at.p, u.at.ri, 'R'); if (here.some((x) => x.t === 'cw_citadel' && x.hp > 0)) { n++; if (here.some((x) => G.heroOf(x) === 'cw_sobeck' && x.hp > 0)) n++; } return n; };
+  // ---- deaths: escape pods and the medical station ----
+  const peltaOver = (S, p) => p && G.orbit(S, p).some((h) => G.unitsAtHex(S, h, 'E').some((x) => x.t === 'raider' && x.hp > 0));
+  const kl = G.kill; G.kill = function (S, u, ...a) {
+    try { if (!S.dry && cw(S) && u && UT[u.t]) {
+      if (!S.purge && isClone(u) && u.at && u.at.k === 'reg' && peltaOver(S, u.at.p)) { const st = S.units.find((x) => x.t === 'cw_medstation' && x.fac === 'E' && x.hp > 0); if (st && G.cargoOf(S, st.id).length < (UT.cw_medstation.slots || 12) && G.d6(S) >= 4) { const pn = S.planets[u.at.p] ? S.planets[u.at.p].name : 'the battlefield'; u.hp = G.maxHp(u); u.at = { k: 'cargo', c: st.id }; u.medRound = S.round; u.ap = 0; G.log(S, `A Pelta medical frigate lifts the wounded ${G.dname(u)} off ${pn} to the medical station.`, 'event'); return; } }
+      if (UT[u.t].layer === 's' && u.at && u.at.k === 'hex' && !UT[u.t].pod && !UT[u.t].purrgil && !UT[u.t].gulper && (u.fac === 'E' || u.fac === 'R')) { const crew = G.cargoOf(S, u.id).filter((x) => x.hp > 0 && UT[x.t] && UT[x.t].layer === 'g' && !UT[x.t].caged);
+        if (crew.length) { const pod = G.spawn(S, 'cw_pod', u.fac, { k: 'hex', h: u.at.h }); pod.ap = 0; pod.podRound = S.round; for (const x of crew) x.at = { k: 'cargo', c: pod.id }; G.log(S, `Escape pods blow clear of the ${G.uname(S, u)} with ${G.pl(crew.length, 'survivor')} aboard.`, 'event'); } } } } catch (e) { console.warn('pods', e); }
+    return kl.apply(this, [S, u, ...a]); };
+  // ---- the end of each round in space and on the ground ----
+  const openHex = (S, h) => S.hexes[h] && !S.hexes[h].planet && !S.hexes[h].haz;
+  const ships = (S, h, f) => G.unitsAtHex(S, h, f).filter((x) => x.hp > 0 && !UT[x.t].pod);
+  G.cwSpaceTick = (S) => { if (!cw(S) || S.dry || S.phase === 'over') return;
+    for (const pg of S.units.filter((u) => u.t === 'cw_purrgil' && u.hp > 0 && u.at.k === 'hex')) { if (pg.drift == null) pg.drift = Math.floor(G.rand(S) * 6);
+      if (G.d6(S) === 6) { const far = Object.keys(S.hexes).filter((h) => openHex(S, h) && G.hexDist(h, pg.at.h) >= 4); if (far.length) { pg.at.h = far[Math.floor(G.rand(S) * far.length)]; G.log(S, 'A purrgil herd leaps into hyperspace and reappears across the galaxy.', 'event'); continue; } }
+      for (const off of [0, 1, 5, 3]) { const di = (pg.drift + off) % 6; const nx = G.slide(S, pg.at.h, di, 1, null); if (nx !== pg.at.h && openHex(S, nx)) { if (off === 3) pg.drift = di; pg.at.h = nx; break; } }
+      for (const f of ['E', 'R']) for (const c of ships(S, pg.at.h, f)) if (UT[c.t].cls !== 'capital' && G.d6(S) === 6) { G.damage(c); G.log(S, `The ${G.uname(S, c)} is caught in a purrgil herd’s wake (1 damage).`, 'warn'); if (c.hp <= 0) G.kill(S, c, null); } }
+    for (const gl of S.units.filter((u) => u.t === 'cw_gulper' && u.hp > 0 && u.at.k === 'hex')) { const nb = G.neighbors(S, gl.at.h).filter((h) => openHex(S, h)); if (nb.length && G.d6(S) >= 3) gl.at.h = nb[Math.floor(G.rand(S) * nb.length)];
+      for (const f of ['E', 'R']) if (ships(S, gl.at.h, f).length && (S.fac[f].res.fu || 0) > 0) { S.fac[f].res.fu--; G.log(S, `Gas gulpers swarm the ${FACN[f]} ships at ${G.hexName(S, gl.at.h)} and siphon off 1 Fuel.`, 'warn'); } }
+    for (const pod of S.units.filter((u) => u.t === 'cw_pod' && u.hp > 0)) { const h = pod.at.h, f = pod.fac, foe = G.other(f); const crew = G.cargoOf(S, pod.id);
+      const friend = ships(S, h, f).filter((x) => x.id !== pod.id && (UT[x.t].slots || 0) > 0).sort((a, b) => (UT[b.t].slots || 0) - (UT[a.t].slots || 0))[0];
+      if (friend) { for (const x of crew) x.at = { k: 'cargo', c: friend.id }; S.units = S.units.filter((x) => x !== pod); G.log(S, `The ${G.uname(S, friend)} picks up ${G.pl(crew.length, 'survivor')} from an escape pod.`, 'event'); continue; }
+      const en = ships(S, h, foe); const lost = en.length || pod.podRound < S.round;
+      if (lost) { S.units = S.units.filter((x) => x !== pod && !crew.includes(x)); G.log(S, en.length ? (foe === 'R' && en.some((x) => ['vulture', 'tie', 'trifighter', 'hyena'].includes(x.t) || UT[x.t].droid) ? `Buzz droids swarm an escape pod at ${G.hexName(S, h)} and tear it open: ${G.pl(crew.length, 'survivor')} lost.` : `${FACN[foe]} ships shoot down an escape pod at ${G.hexName(S, h)}: ${G.pl(crew.length, 'survivor')} lost.`) : `Nobody reaches the escape pod at ${G.hexName(S, h)} in time: ${G.pl(crew.length, 'survivor')} lost.`, 'warn'); } }
+    const st = S.units.find((x) => x.t === 'cw_medstation' && x.fac === 'E' && x.hp > 0);
+    if (st) { const back = G.cargoOf(S, st.id).filter((u) => u.medRound != null && u.medRound < S.round); if (back.length) { let at = null; for (const P of Object.values(S.planets)) { const i = P.regions.findIndex((rg) => rg.owner === 'E' && rg.base && !rg.dead); if (i >= 0 && !G.unitsAtReg(S, P.id, i, 'R').length) { at = { k: 'reg', p: P.id, ri: i }; if (P.id === 'kamino') break; } }
+        if (at) { for (const u of back) { u.at = { ...at }; delete u.medRound; } G.log(S, `${G.pl(back.length, 'healed clone')} return${back.length === 1 ? 's' : ''} from the medical station to ${S.planets[at.p].regions[at.ri].name}.`, 'event'); } } }
+    if (S.purge) { const tk = S.units.filter((u) => u.t === 'cw_tk' && u.fac === 'E' && u.hp > 0).length; if (tk >= 2) { const c = S.units.find((u) => u.t === 'storm' && u.fac === 'E' && u.hp > 0 && !u.bat && !u.arc && !u.cc && u.at.k === 'reg'); if (c) { S.units = S.units.filter((x) => x !== c); G.log(S, 'A clone trooper is discharged: stormtrooper recruits take his place.', 'event'); } } }
+    for (const g of S.units.filter((u) => G.heroOf(u) === 'cw_grievous' && u.hp > 0 && u.at.k === 'reg')) { const L = lairOf(S, g.fac); if (L && L.at.p === g.at.p && L.at.ri === g.at.ri && g.hp < G.maxHp(g)) { g.hp = G.maxHp(g); G.log(S, 'Grievous rebuilds himself in his lair (fully healed).', 'event'); } } };
+  const fixed = (S, ids) => Array.isArray(ids) ? ids.filter((id) => { const u = G.unit(S, id); return !(u && UT[u.t] && UT[u.t].immobile && (UT[u.t].pod || u.t === 'cw_medstation')); }) : ids;
+  const cm = G.canMoveShips; G.canMoveShips = function (S, fac, ids, to) { if (Array.isArray(ids)) { const a = fixed(S, ids); if (a.length !== ids.length) { if (!a.length) return 'That can’t fly'; ids.splice(0, ids.length, ...a); } } return cm.call(this, S, fac, ids, to); };
+  const mv = G.moveShips; G.moveShips = async function (S, fac, ids, to) { return mv.call(this, S, fac, fixed(S, ids), to); };
+  const spx = G.spawn; G.spawn = function (S, t, ...a) { const u = spx.call(this, S, t, ...a); if (u && t === 'cw_cx' && u.cxv == null) u.cxv = Math.floor(G.rand(S) * 7); return u; };
+  if (UT.cw_cx) UT.cw_cx.text = 'Black-armoured clone assassins of the new Empire, each with his own kit (sniper rifle, blades, pike or blasters). Only after Order 66, trained on Kamino.';
+  const tkEra = (S) => cw(S) && S.purge && S.purgeRound != null && S.round - S.purgeRound >= 2;
+  const bc = G.buyClass; G.buyClass = function (S, f, ...a) { const before = new Set(S.units.map((u) => u.id)); const r = bc.call(this, S, f, ...a);
+    try { if (r === true && f === 'E' && tkEra(S)) for (const u of S.units) if (!before.has(u.id) && u.t === 'storm' && u.fac === 'E') { const hurt = G.maxHp(u) - u.hp; u.t = 'cw_tk'; u.hp = Math.max(1, G.maxHp(u) - hurt); } } catch (e) {} return r; };
+  const tr = G.trainable; if (tr) G.trainable = function (S, f, p, ri) { const out = tr.apply(this, arguments) || []; if (f !== 'E' || !cw(S) || !S.purge) return out; const extra = G.unitsAtReg(S, p, ri, 'E').filter((u) => u.t === 'cw_tk' && !u.cc && !u.jp && !out.includes(u)); return out.concat(extra); };
+  const dt = G.derelictTick; G.derelictTick = async function (S) { const r = await dt.apply(this, arguments); try { G.cwSpaceTick(S); } catch (e) { console.warn('cw space', e); } return r; };
+  // ---- Order 66 date, and the creatures at the start ----
+  const rr = G.runRound; G.runRound = async function (S) { if (cw(S) && S.purge && S.purgeRound == null) S.purgeRound = S.round; return rr.apply(this, arguments); };
+  const su = G.setup; G.setup = function (S) { const r = su.apply(this, arguments); try { if (cw(S) && !S.units.some((u) => u.t === 'cw_purrgil')) { const starts = Object.values(S.planets).filter((P) => P.regions.some((rg) => rg.owner === 'E' || rg.owner === 'R')).map((P) => P.hex);
+      const open = G.shuffle(S, Object.keys(S.hexes).filter((h) => openHex(S, h) && starts.every((x) => G.hexDist(x, h) >= 2)));
+      for (let i = 0; i < 2 && open.length; i++) { const u = G.spawn(S, 'cw_purrgil', 'G', { k: 'hex', h: open.pop() }); u.ap = 0; }
+      for (let i = 0; i < 3 && open.length; i++) { const u = G.spawn(S, 'cw_gulper', 'G', { k: 'hex', h: open.pop() }); u.ap = 0; } } } catch (e) { console.warn('creatures', e); } return r; };
+}
+
+// D195d: seven CX clone assassins, each its own unit with its own stats and ability (training a CX on Kamino gives you
+// one you don't have yet, at random). Two rounds after Order 66 the Imperial Academies send TK stormtroopers, not
+// clones. Tapping a unit now lists every ability it has: hero powers, ARC and Inquisitor gifts, commanders and their
+// battalion, class cards, Senate Commando ranks, CX gifts and elite traits.
+{
+  const cw = (S) => S && S.era === 'cw';
+  const CXB = { fac: 'X', cwfac: 'E', layer: 'g', cls: 'inf', size: 1, res: { te: 1, ra: 1 }, at: 'none', pp: 4, limit: 1, era: 'cw', purgeOnly: true, ico: 'CX' };
+  const CX = [
+    { name: 'CX Marksman', hp: 2, atk: 4, def: 2, col: 'r', ab: 'Marksman: +1 attack die in the first exchange of a battle.', f: (c) => (c.mode === 'atk' && c.first ? 1 : 0) },
+    { name: 'CX Overwatch Sniper', hp: 2, atk: 3, def: 3, col: 'r', ab: 'Overwatch: +1 defence die while defending.', f: (c) => (c.mode === 'def' && c.side === 'def' ? 1 : 0) },
+    { name: 'CX Long-range Assassin', hp: 2, atk: 3, def: 2, col: 'r', ab: 'Lone killer: +1 attack die when his side is outnumbered.', f: (c) => (c.mode === 'atk' && c.mine.length < c.foes.length ? 1 : 0) },
+    { name: 'CX Blade Assassin', hp: 3, atk: 3, def: 3, col: 'x', ab: 'Twin blades: rolls lightsaber dice, and +1 attack die against a side with a Jedi.', f: (c) => (c.mode === 'atk' && c.foes.some((x) => (HEROES[G.heroOf(x)] || {}).jedi) ? 1 : 0) },
+    { name: 'CX Pike Guard', hp: 3, atk: 2, def: 4, col: 'r', ab: 'Electro-pike: +1 attack die while defending.', f: (c) => (c.mode === 'atk' && c.side === 'def' ? 1 : 0) },
+    { name: 'CX Gunslinger', hp: 2, atk: 3, def: 3, col: 'w', ab: 'Twin pistols: +1 attack die when his side attacked.', f: (c) => (c.mode === 'atk' && c.side === 'atk' ? 1 : 0) },
+    { name: 'CX Enforcer', hp: 4, atk: 3, def: 3, col: 'r', ab: 'Heavy armour: +1 defence die.', f: (c) => (c.mode === 'def' ? 1 : 0) },
+  ];
+  CX.forEach((x, i) => { UT['cw_cx_' + i] = { ...CXB, name: x.name, hp: x.hp, atk: x.atk, def: x.def, col: x.col, cx: i, text: 'Black-armoured clone assassin trained for Palpatine after Order 66. ' + x.ab }; });
+  if (UT.cw_cx) Object.assign(UT.cw_cx, { name: 'CX Clone Assassin', limit: 7, text: 'Train a CX clone assassin on Kamino after Order 66: you get one of the seven you don’t have yet, at random (Marksman, Overwatch Sniper, Long-range Assassin, Blade Assassin, Pike Guard, Gunslinger or Enforcer), each with his own stats and ability.' });
+  const cxIn = (S, f) => S.units.filter((u) => u.fac === f && u.hp > 0 && UT[u.t] && UT[u.t].cx != null).map((u) => UT[u.t].cx);
+  const bu = G.buildUnit; G.buildUnit = function (S, f, t, ...a) { if (t !== 'cw_cx' || !cw(S)) return bu.call(this, S, f, t, ...a); const have = cxIn(S, f); const free = CX.map((x, i) => i).filter((i) => !have.includes(i)); if (!free.length) return 'All seven CX assassins are already in play';
+    const u = bu.call(this, S, f, t, ...a); if (u && typeof u === 'object') { const i = free[Math.floor(G.rand(S) * free.length)]; u.t = 'cw_cx_' + i; u.hp = G.maxHp(u); G.log(S, `${UT[u.t].name} reports from Kamino.`, 'event'); } return u; };
+  const ct = G.countType; G.countType = function (S, f, t, ...a) { if (t === 'cw_cx') return cxIn(S, f).length; return ct.call(this, S, f, t, ...a); };
+  const cb = G.cwBonus; G.cwBonus = (S, u, mode, units) => { let n = cb ? cb(S, u, mode, units) : 0; if (!cw(S) || !u || !UT[u.t] || UT[u.t].cx == null) return n; const bs = S._cwB; if (!bs) return n;
+    const side = (bs.atk || []).includes(u.id) ? 'atk' : 'def'; const ids = (k) => (bs[k] || []).map((id) => G.unit(S, id)).filter((x) => x && x.hp > 0);
+    const mine = ids(side), foes = ids(side === 'atk' ? 'def' : 'atk'); n += CX[UT[u.t].cx].f({ mode, side, mine, foes, first: !(bs.ex || 0) && (bs.n || 1) <= 1 }); return n; };
+  // the Imperial Academies send stormtroopers once Kamino stops
+  const tkEra = (S) => cw(S) && S.purge && S.purgeRound != null && S.round - S.purgeRound >= 2;
+  const sp = G.spawn; G.spawn = function (S, t, f, ...a) { if (t === 'storm' && f === 'E' && tkEra(S) && UT.cw_tk && !S.dry) t = 'cw_tk'; return sp.call(this, S, t, f, ...a); };
+  // ---- every ability a unit has, for the tap details ----
+  G.unitAbilities = (S, u) => { const out = []; if (!u || !UT[u.t]) return out; const ut = UT[u.t]; const add = (k, t) => { if (t && !out.some((x) => x[1] === t)) out.push([k, t]); };
+    const h = G.heroOf(u); if (h && HEROES[h] && HEROES[h].text) add('Hero', HEROES[h].text);
+    if (u.arc && G.ARC && G.ARC[u.arc]) add('ARC trooper', G.ARC[u.arc].t);
+    if (u.inq && G.INQ && G.INQ[u.inq]) add('Inquisitor', G.INQ[u.inq].t);
+    if (ut.cx != null) add('CX assassin', CX[ut.cx].ab);
+    const B = u.bat && G.CW_BAT && G.CW_BAT[u.bat];
+    if ((u.t === 'cw_cmdr' || u.t === 'cw_padawan' || h === 'cw_rex') && B) add('Commander', `${u.cmdName || G.dname(u)} leads the ${B.name}. Its clones fighting beside him get +1 HP and +1 attack die, shinies who fight beside him and survive join it, and they share its perk: ${B.perk}`);
+    else if (B && B.perk) add('Battalion', `${B.name}: ${B.perk}${u.t === 'storm' ? ' Beside their own commander: +1 HP and +1 attack die.' : ''}`);
+    if (u.t === 'cw_padawan') add('Padawan', 'Rolls lightsaber dice.');
+    if (u.cc && CLASS[u.cc]) add(CLASS[u.cc].name, CLASS[u.cc].text);
+    if (u.jp && !(u.cc && CLASS[u.cc])) add('Jetpack', 'Can drop straight from orbit and dodges some hits.');
+    if (u.t === 'cw_sencmdo') { const r = u.srank || 0; const R = G.SEN_RANKS || []; add('Rank', `${R[r] || ''}: ${r >= 7 ? 'every Senate unit in his battle gets +1 attack die; ' : ''}${r >= 6 ? '+1 defence die; ' : ''}${r >= 4 ? '+1 attack die; ' : ''}rises one rank for each battle survived (next: ${R[r + 1] || 'top rank'}).`.replace(/: rises/, ': no bonus yet; rises')); }
+    if (ut.elite && typeof ELITE_TEXT !== 'undefined' && ELITE_TEXT[ut.elite]) add('Trait', ELITE_TEXT[ut.elite]);
+    if (u.chip) add('Status', 'Inhibitor chip malfunctioning: get him alive to the Jedi Temple or Kamino.');
+    if (ut.text && !(h && HEROES[h] && HEROES[h].text) && ut.cx == null) add('Unit', ut.text);
+    return out; };
 }
 
 boot();

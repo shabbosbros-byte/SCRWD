@@ -555,7 +555,7 @@ G.moveShips = async function (S, fac, ids, to) {
   const intended=to; const intercepted=G.interdictRoute(S,fac,from,o); if(intercepted){to=intercepted;G.log(S,`An active Interdictor pulls the ${FACN[fac]} fleet out of hyperspace at ${G.hexName(S,to)} ${to===intended?'at the destination.':'before reaching '+G.hexName(S,intended)+'.'}`,'battle');}
   if (o.lane) G.log(S, `${FACN[fac]} jump along a hyperlane (${o.via} segment${o.via > 1 ? 's' : ''}).`);
   if (G.AUD(S) && fac === G.audio.ME && o.lane) G.audio.ssPlay('Hyperspace','hyperlane',{voice:false});
-  const freeJump = G.fullOwner(S, 'malastare') === fac && !S.fac[fac].malUsed;
+  const freeJump = S.era !== 'cw' && G.fullOwner(S, 'malastare') === fac && !S.fac[fac].malUsed;
   if (freeJump) S.fac[fac].malUsed = true;
   for (const u of us) { if (!freeJump) u.ap -= 1; u.mvFrom = u.at.h; u.mvR = S.round; u.at = { k: 'hex', h: to }; }
   S.mvlog = (S.mvlog || []).filter((x) => x.r >= S.round - 1); S.mvlog.push({ r: S.round, f: fac, from, to, n: us.length }); G.intelFleetMove(S,fac,from,to,us.length);
@@ -1767,7 +1767,7 @@ G.derelictTick = function (S) {
     if (dv.drift == null) dv.drift = Math.floor(G.rand(S) * 6);
     for (const off of [0, 1, 5, 3]) { const di = (dv.drift + off) % 6; const nx = G.slide(S, hk, di, 1, null); if (nx !== hk) { if (off === 3) dv.drift = di; dv.at.h = nx; hk = nx; break; } } // keeps its heading: slides around a planet, bounces back off the galaxy's edge
     // 4) the tractor beam is still on: fleets next to it get pulled in (and the smart dead aim it)
-    const pull = iq >= 4 ? 4 : 3;
+    const pull = iq >= 4 ? 5 : 4;
     for (const nb of G.neighbors(S, hk)) for (const f of ['E', 'R']) { const fl = G.unitsAtHex(S, nb, f).filter((u) => !UT[u.t].station); if (!fl.length) continue; if (G.unitsAtHex(S, hk, G.other(f)).length) continue; const d = G.d6(S); if (d <= pull) { for (const u of fl) u.at = { k: 'hex', h: hk }; G.log(S, `The ${G.uname(S, dv)}'s tractor beam locks on (rolled ${d}): ${G.pl(fl.length, f === 'E' ? 'Imperial ship' : 'Rebel ship')} dragged alongside the dead at ${G.hexName(S, hk)}.`, 'warn'); } }
     dv.inf += 1; // more of the crew wake up every round
   }
@@ -3019,7 +3019,7 @@ G.wildSafe=(S,f,p,ri)=>{const r=S.planets[p]?.regions[ri];return !!r&&!S.planets
 G.wildHero=(u,method)=>method==='dominate'?CW_DARK.has(G.heroOf(u)):CW_LIGHT.has(G.heroOf(u))||u.t==='kananezra';
 G.wildCheck=(S,f,p,ri,t,method,cageId)=>{if(!G.wildEnabled(S)||!S.fac[f])return 'Wildlife expeditions are local-play only';if(!P2BEAST[t]||!['capture','bond','handle','dominate'].includes(method))return 'Unknown wildlife action';if(!G.wildSafe(S,f,p,ri))return 'Secure the region first';const b=P2BEAST[t],D=G.p2(S),c=cageId==null?null:G.unit(S,cageId);if(cageId!=null&&(!c||c.fac!==f||c.t!=='cage_'+t||c.at.k!=='reg'||c.at.p!==p||c.at.ri!==ri))return 'Bring the captured creature to this region';if(c&&method==='capture')return 'Already captured';if(!c&&!G.wildHabitat(p,ri,t))return 'Creature is not available at this habitat';if(!c&&b[0]==='exotic'&&method!=='capture')return 'Acquire the imported creature first';if(t==='lothwolf'&&method!=='bond')return 'Loth-wolves accept only a light-side Force bond';if(t==='krayt'&&method!=='capture')return 'Krayt dragons are dangerous encounters, not tameable troops';if(method==='handle'&&!CW_SMALL.has(t))return 'Requires a Force hero';if(method==='bond'&&f!=='R'||method==='dominate'&&f!=='E')return 'Wrong Force alignment';const ready=G.wildReady(S,f,p,ri);const actor=method==='bond'||method==='dominate'?ready.find(u=>G.wildHero(u,method)):ready.find(u=>UT[u.t].cls==='inf'&&!G.mechanical(u)&&UT[u.t].atk>0)|| (method==='capture'?ready.find(u=>UT[u.t].atk>0):null);if(!actor)return method==='bond'||method==='dominate'?'Requires a ready Force hero of the correct alignment':'Requires a ready expedition or animal handler';if(D.wild[f+':'+p+':wild']===S.round)return 'One wildlife action per planet per round';if(!c&&S.units.filter(u=>u.fac===f&&G.wildType(u)===t).length>=(UT[t].limit||2))return 'Creature limit reached';if(t==='krayt'&&ready.filter(u=>UT[u.t].atk>0).length<3)return 'Krayt capture requires three ready combat units';const price=method==='capture'&&b[0]==='exotic'?{cr:5,ra:0}:{cr:0,ra:1};if(S.fac[f].cr<price.cr||S.fac[f].res.ra<price.ra)return price.cr?'Needs 5 Credits':'Needs 1 Rations';return {actor,c,price,key:f+':'+p+':'+ri+':'+t+':bond'};};
 G.wildProgress=(S,f,p,ri,t,c)=>c?(c.wildBond||0):(G.p2(S).wildBonds?.[f+':'+p+':'+ri+':'+t+':bond']??G.p2(S).wild[f+':'+p+':'+t+':bond']??0);
-G.captureWild=(S,f,p,ri,t,method,cageId)=>{const v=G.wildCheck(S,f,p,ri,t,method,cageId);if(typeof v==='string')return v;const {actor,c,price,key}=v,D=G.p2(S),F=S.fac[f];F.cr-=price.cr;F.res.ra-=price.ra;actor.ap--;D.wild[f+':'+p+':wild']=S.round;D.wildBonds||={};const bonus=method==='bond'&&(['cal','ezra'].includes(G.heroOf(actor))||actor.t==='kananezra')?1:0,need=method==='dominate'?3:method==='capture'?(P2BEAST[t][0]==='exotic'?2:t==='krayt'?6:4):4;const d=G.d6(S)+bonus;if(d<need){G.log(S,`${UT[t].name}: ${method} attempt fails (rolled ${d}, needed ${need}).`,'event');return false;}if(method==='bond'||method==='handle'){const n=G.wildProgress(S,f,p,ri,t,c)+1;if(c)c.wildBond=n;else {D.wildBonds[key]=n;delete D.wild[f+':'+p+':'+t+':bond'];}if(n<2){G.log(S,`${UT[t].name} trusts the handler (1/2).`,'event');return true;}delete D.wildBonds[key];}let u;if(c){u=c;u.t=t;delete u.wildBond;u.ap=0;u.fought=false;u.hp=Math.min(u.hp,UT[t].hp);}else u=G.spawn(S,method==='capture'?'cage_'+t:t,f,{k:'reg',p,ri});if(method==='dominate'){u.master=actor.id;u.domination=true;u.dominationRound=S.round;}else if(method!=='capture'){u.bonded=true;delete u.domination;delete u.master;}G.log(S,`${UT[t].name}: ${method==='capture'?'secured in a transport cage':method==='dominate'?'controlled by '+UT[actor.t].name:'permanently bonded'}.`,'event');return true;};
+G.captureWild=(S,f,p,ri,t,method,cageId)=>{const v=G.wildCheck(S,f,p,ri,t,method,cageId);if(typeof v==='string')return v;const {actor,c,price,key}=v,D=G.p2(S),F=S.fac[f];F.cr-=price.cr;F.res.ra-=price.ra;actor.ap--;D.wild[f+':'+p+':wild']=S.round;D.wildBonds||={};const bonus=method==='bond'&&(['cal','ezra'].includes(G.heroOf(actor))||actor.t==='kananezra')?1:0,need=method==='dominate'?3:method==='capture'?(P2BEAST[t][0]==='exotic'?2:t==='krayt'?6:4):4;const d=G.d6(S)+bonus;if(d<need){G.log(S,`${UT[t].name}: ${method} attempt fails (rolled ${d}, needed ${need}).`,'event');return false;}if(method==='bond'||method==='handle'){const n=G.wildProgress(S,f,p,ri,t,c)+1;if(c)c.wildBond=n;else {D.wildBonds[key]=n;delete D.wild[f+':'+p+':'+t+':bond'];}if(n<1){return true;}delete D.wildBonds[key];}let u;if(c){u=c;u.t=t;delete u.wildBond;u.ap=0;u.fought=false;u.hp=Math.min(u.hp,UT[t].hp);}else u=G.spawn(S,method==='capture'?'cage_'+t:t,f,{k:'reg',p,ri});if(method==='dominate'){u.master=actor.id;u.domination=true;u.dominationRound=S.round;}else if(method!=='capture'){u.bonded=true;delete u.domination;delete u.master;}G.log(S,`${UT[t].name}: ${method==='capture'?'secured in a transport cage':method==='dominate'?'controlled by '+UT[actor.t].name:'permanently bonded'}.`,'event');return true;};
 // Cages are cargo, never riders or assault troops. Large beasts require real vehicle-capable slots.
 const cwFits=G.fits;G.fits=(S,c,u)=>{if(!c||!u)return false;if(UT[u.t].beast&&(UT[c.t].infOnly||UT[c.t].pilotOnly||UT[c.t].beast||UT[c.t].layer!=='s'||!UT[c.t].slots))return false;return cwFits(S,c,u);};
 const cwRide=G.vCanRide;G.vCanRide=(v,u)=>!UT[u.t].beast&&cwRide(v,u);
@@ -3068,7 +3068,7 @@ const cwPowerTargets=G.powerTargets;G.powerTargets=(S,bs,f,P)=>{const rows=cwPow
 G.wildBattleBond=(S,bs,h,t,f,foes,mine,notes)=>{const d=G.d6(S)+(G.heroOf(h)==='cal'?1:0);if(d<4){notes.push('Force bond attempt fails.');return;}t.wildBattleBond||={};const n=(t.wildBattleBond[f]||0)+1;t.wildBattleBond[f]=n;if(n<2){t.ionSkip=true;notes.push('The wild beast calms for this exchange (bond 1/2).');return;}G.turnCoat(S,bs,t,f,foes,mine);t.bonded=true;delete t.wildBattleBond;notes.push('A lasting Force bond is formed with '+G.dname(t)+'.');};
 const cwRecon=G.recon;G.recon=(S,f,p,ri)=>cwRecon(S,f,p,ri)||G.unitsAtReg(S,p,ri,G.other(f)).some(u=>u.hp>0&&['lothcat','anooba'].includes(u.t)&&!u.wildLoose);
 G.wolfEscort=async(S,f,id,ri,ids)=>{const u=G.unit(S,id);if(!G.wildEnabled(S)||!u||u.fac!==f||u.t!=='lothwolf'||u.at.k!=='reg'||u.at.p!=='lothal'||u.ap<1||u.wolfRound===S.round||ri===u.at.ri||!G.wildSafe(S,f,'lothal',ri))return 'Needs a ready Loth-wolf and a secure destination on Lothal';const group=[...new Set(ids)].map(x=>G.unit(S,x));if(!group.length||group.length>2||group.some(x=>!x||x.fac!==f||x.at.k!=='reg'||x.at.p!=='lothal'||x.at.ri!==u.at.ri||x.ap<1||UT[x.t].cls!=='inf'||G.mechanical(x)||x.wormHost||G.wormSeal(S,x)))return 'Choose up to two ready organic infantry in the same region';u.wolfRound=S.round;u.ap--;G.heroMoved(S,f,[u,...group]);return G.arrive(S,f,[u,...group],'lothal',ri,{k:'reg',p:'lothal',ri:u.at.ri});};
-G.wildControlTick=S=>{if(!G.wildEnabled(S))return;for(const u of S.units.slice()){if(!u.domination&&!u.wildLoose)continue;const m=G.unit(S,u.master),same=m&&m.fac===u.fac&&m.hp>0&&(m.at.k==='reg'&&u.at.k==='reg'&&m.at.p===u.at.p&&m.at.ri===u.at.ri||m.at.k==='cargo'&&u.at.k==='cargo'&&G.wormRoot(S,m)?.id===G.wormRoot(S,u)?.id);if(!u.wildLoose&&same)continue;if(!u.wildLoose&&G.d6(S)<(m&&m.fac===u.fac?5:4))continue;u.wildLoose=true;u.ap=0;if(u.at.k!=='reg')continue;for(const r of G.cargoOf(S,u.id))r.at={...u.at};u.fac='G';delete u.domination;delete u.master;delete u.wildLoose;G.log(S,G.dname(u)+' breaks free of dark-side control.','warn');}};
+G.wildControlTick=S=>{if(!G.wildEnabled(S))return;for(const u of S.units.slice()){if(!u.domination&&!u.wildLoose)continue;const m=G.unit(S,u.master),same=m&&m.fac===u.fac&&m.hp>0&&(m.at.k==='reg'&&u.at.k==='reg'&&m.at.p===u.at.p&&m.at.ri===u.at.ri||m.at.k==='cargo'&&u.at.k==='cargo'&&G.wormRoot(S,m)?.id===G.wormRoot(S,u)?.id);const samePl=m&&m.fac===u.fac&&m.hp>0&&u.at.k==='reg'&&(m.at.k==='reg'&&m.at.p===u.at.p||m.at.k==='cargo');if(!u.wildLoose&&(same||samePl||m&&m.fac===u.fac&&m.hp>0))continue;if(!u.wildLoose&&G.d6(S)<(m&&m.fac===u.fac?6:5))continue;u.wildLoose=true;u.ap=0;if(u.at.k!=='reg')continue;for(const r of G.cargoOf(S,u.id))r.at={...u.at};u.fac='G';delete u.domination;delete u.master;delete u.wildLoose;G.log(S,G.dname(u)+' breaks free of dark-side control.','warn');}};
 // Use the existing round-end pipeline, including infestation and custody checks.
 const cwEnd=G.endPhase;G.endPhase=S=>{G.wildControlTick(S);return cwEnd(S);};
 
@@ -4083,10 +4083,11 @@ G.boardDerelict = async function (S, f, hk) {
 };
 // the dead swarm aboard a ship their tractor beam has reeled in (the biggest one with a crew)
 G.deadBoardShip = async function (S, dv, f, ships) {
-  const tgt = ships.filter((u) => G.unit(S, u.id) && !UT[u.t].station && !['fighter', 'bomber'].includes(UT[u.t].cls)).sort((a, b) => (UT[b.t].pp || 0) - (UT[a.t].pp || 0))[0]; if (!tgt || dv.inf < 1) return;
-  const iq = G.derelictIQ(dv), send = Math.min(Math.max(0, dv.inf - (dv.heroes || []).length), 1 + iq);
+  const dfn = (u) => G.cargoOf(S, u.id).filter((x) => UT[x.t].layer === 'g' && (UT[x.t].cls === 'inf' || G.heroOf(x))).length + ((typeof SECURITY !== 'undefined' && SECURITY[u.t]) || 1);
+  const tgt = ships.filter((u) => G.unit(S, u.id) && !UT[u.t].station && !['fighter', 'bomber'].includes(UT[u.t].cls)).sort((a, b) => dfn(a) - dfn(b) || (UT[b.t].pp || 0) - (UT[a.t].pp || 0))[0]; if (!tgt || dv.inf < 1) return;
+  const iq = G.derelictIQ(dv), send = Math.min(Math.max(0, dv.inf - (dv.heroes || []).length), 4 + 2 * iq);
   const crew = G.cargoOf(S, tgt.id).filter((u) => UT[u.t].layer === 'g' && (UT[u.t].cls === 'inf' || G.heroOf(u)));
-  const secN = Math.max(1, ((typeof SECURITY !== 'undefined' && SECURITY[tgt.t]) || 1) + (UT[tgt.t].cls === 'capital' ? 2 : 0));
+  const secN = Math.max(1, ((typeof SECURITY !== 'undefined' && SECURITY[tgt.t]) || 1) + (UT[tgt.t].cls === 'capital' ? 1 : 0));
   const temps = []; for (let k = 0; k < secN; k++) { const g = G.spawn(S, 'sec_' + f, f, { k: 'cargo', c: tgt.id }); g.temp = true; temps.push(g); }
   const party = [...crew, ...temps]; const zs = G.deadRoster(dv, send); const heroesSent = (dv.heroes || []).slice();
   G.log(S, `The dead come across the tractor beam and swarm aboard the ${G.uname(S, tgt)}: ${zs.length} infected against ${G.pl(party.length, 'defender')}.`, 'warn');
@@ -4109,13 +4110,14 @@ G.derelictTick = async function (S) {
     for (const f of ['E', 'R']) { const vic = []; for (const c of G.unitsAtHex(S, hk, f)) for (const u of G.cargoOf(S, c.id).filter((x) => UT[x.t].cls === 'inf' && !G.heroOf(x) && !x.temp)) vic.push(u); if (!vic.length) continue;
       const lose = iq >= 3 ? 2 : 1; const rr = await G.askRoll(S, f, { title: `The dead at the docking clamps`, text: `The ${G.uname(S, dv)} is alongside your ships. One die per trooper aboard: on ${lose === 1 ? 'a 1' : '1–2'} the dead drag that trooper across.`, n: vic.length, labels: vic.map((u) => G.dname(u)), bad: (v) => v <= lose });
       let n = 0; vic.forEach((u, i) => { if (rr[i] <= lose && G.unit(S, u.id)) { S.units.splice(S.units.indexOf(u), 1); n++; } }); if (n) { dv.inf += n; G.log(S, `The dead crawl across the docking clamps from the ${G.uname(S, dv)}: ${G.pl(n, f === 'E' ? 'Imperial trooper' : 'Rebel trooper')} dragged away.`, 'warn'); } }
+    for (const f of ['E', 'R']) { const al = G.unitsAtHex(S, hk, f).filter((x) => !UT[x.t].station && G.unit(S, x.id)); if (al.length && dv.inf >= 2 && G.unit(S, dv.id)) { G.log(S, `The dead aboard the ${G.uname(S, dv)} cross to the ships still alongside.`, 'warn'); await G.deadBoardShip(S, dv, f, al); } }
     if (iq >= 4) for (const f of ['E', 'R']) { const cs = G.unitsAtHex(S, hk, f).filter((x) => !UT[x.t].station); if (!cs.length) continue; const rr = await G.askRoll(S, f, { title: 'Infected TIEs', text: `The dead fly the ${G.uname(S, dv)}'s TIEs at your ships. One die per ship: a 5 or 6 rams it (1 damage).`, n: cs.length, labels: cs.map((u) => G.uname(S, u)), bad: (v) => v >= 5 });
       cs.forEach((c, i) => { if (rr[i] >= 5) { G.damage(c); G.log(S, `Infected TIEs scream out of the ${G.uname(S, dv)}'s hangar and ram the ${G.uname(S, c)} (rolled ${rr[i]}).`, 'warn'); if (c.hp <= 0) G.kill(S, c, G.other(f)); } }); }
     if (dv.drift == null) dv.drift = Math.floor(G.rand(S) * 6);
     for (const off of [0, 1, 5, 3]) { const di = (dv.drift + off) % 6; const nx = G.slide(S, hk, di, 1, null); if (nx !== hk) { if (off === 3) dv.drift = di; dv.at.h = nx; hk = nx; break; } }
-    const pull = iq >= 4 ? 4 : 3;
+    const pull = iq >= 4 ? 5 : 4;
     for (const nb of G.neighbors(S, hk)) for (const f of ['E', 'R']) { const fl = G.unitsAtHex(S, nb, f).filter((u) => !UT[u.t].station); if (!fl.length) continue; if (G.unitsAtHex(S, hk, G.other(f)).length) continue;
-      const [d] = await G.askRoll(S, f, { title: 'Tractor beam', text: `The ${G.uname(S, dv)} drifts next to your fleet at ${G.hexName(S, nb)} and her tractor beam reaches out. Roll one die: on ${pull === 3 ? '1–3' : '1–4'} it locks on, pulls your ${G.pl(fl.length, 'ship')} alongside, and the dead try to board.`, n: 1, bad: (v) => v <= pull });
+      const [d] = await G.askRoll(S, f, { title: 'Tractor beam', text: `The ${G.uname(S, dv)} drifts next to your fleet at ${G.hexName(S, nb)} and her tractor beam reaches out. Roll one die: on 1–${pull} it locks on, pulls your ${G.pl(fl.length, 'ship')} alongside, and the dead try to board.`, n: 1, bad: (v) => v <= pull });
       if (d <= pull) { for (const u of fl) u.at = { k: 'hex', h: hk }; G.log(S, `The ${G.uname(S, dv)}'s tractor beam locks on (rolled ${d}): ${G.pl(fl.length, f === 'E' ? 'Imperial ship' : 'Rebel ship')} reeled in alongside.`, 'warn'); await G.deadBoardShip(S, dv, f, fl); }
       else G.log(S, `The ${G.uname(S, dv)}'s tractor beam sweeps past the ${FACN[f]} fleet at ${G.hexName(S, nb)} (rolled ${d}).`); }
     dv.inf += 1;
@@ -5644,7 +5646,7 @@ let report = [], recent = new Set(), logBuf = [];
 let S = null, sel = null, mode = null, wait = null, view = { x: 0, y: 0, k: 1 };
 let ME = 'E', FOE = 'R'; // the side this screen plays (online games can be either)
 const FN = (f) => FACN[f], YOU = () => FACN[ME], THEM = () => FACN[FOE];
-const ADJ = (f) => { try { if (typeof S !== 'undefined' && S && S.era === 'cw') return S.purge ? (f === 'E' ? 'Imperial' : 'Jedi') : (f === 'E' ? 'Republic' : 'Separatist'); } catch (e) {} return f === 'E' ? 'Imperial' : 'Rebel'; }, PTS = (f) => { try { if (typeof S !== 'undefined' && S && S.era === 'cw' && !S.purge) return f === 'E' ? 'support' : 'influence'; } catch (e) {} return f === 'E' ? 'fear' : 'hope'; }, PTN = (f) => { const n = PTS(f); return n[0].toUpperCase() + n.slice(1); };
+const ADJ = (f) => { try { if (typeof S !== 'undefined' && S && S.era === 'cw') return S.purge ? (f === 'E' ? 'Imperial' : 'Jedi') : (f === 'E' ? 'Republic' : 'Separatist'); } catch (e) {} return f === 'E' ? 'Imperial' : 'Rebel'; }, PTS = (f) => (f === 'E' ? 'fear' : 'hope'), PTN = (f) => { try { if (typeof S !== 'undefined' && S && S.era === 'cw' && !S.purge) return f === 'E' ? 'Support' : 'Influence'; } catch (e) {} return f === 'E' ? 'Fear' : 'Hope'; };
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const pos = (hk) => { const [q, r] = G.parseKey(hk); return [1.5 * HS * q, SQ3 * HS * (r + q / 2)]; };
 const corner = (cx, cy, i) => [cx + HS * Math.cos(Math.PI / 3 * i), cy + HS * Math.sin(Math.PI / 3 * i)];
@@ -9129,7 +9131,7 @@ BUILTIN_ART.h_anakin=BUILTIN_ART.h_vader||BUILTIN_ART.vader;
 // whole war: one plain instruction at a time, a "Show me" glow on the thing to tap, first-time tips, and a short
 // briefing each time something new unlocks. State lives in S.beg = { seen: {}, min: false, l0: log index }.
 
-var SCRWD_BUILD = 'v194x · 30 Dec 2026';
+var SCRWD_BUILD = 'v194y · 31 Dec 2026';
 var COACH = { marked: null, show: false, tip: null, lastKey: '', l0: 0 };
 
 function begStart(side) { // called from the title screen
@@ -9465,12 +9467,13 @@ function begWelcome() {
     const cd = G.crimsonState(S); if (cd.hired !== f) return 'Crimson Dawn does not work for you';
     const price = G.CD_PRICE[t]; if (!price) return 'Not for hire';
     const y = S.units.find((u) => u.t === 'firstlight' && u.fac === f); if (!y) return 'The First Light is gone';
-    if (G.unitsAtHex(S, y.at.h, G.other(f)).length) return 'Enemy ships are over the First Light';
+    if (y.at.k === 'hex' && G.unitsAtHex(S, y.at.h, G.other(f)).length) return 'Enemy ships are over the First Light';
     if (S.units.filter((u) => u.fac === f && u.t === t).length >= (UT[t].limit || 2)) return 'Piece limit';
     if (S.fac[f].cr < price) return `Needs ${price} Credits`;
     const b = cd.base, rg = b && S.planets[b.p] && S.planets[b.p].regions[b.ri];
-    const safe = rg && rg.owner === f && !rg.dead && !G.unitsAtReg(S, b.p, b.ri, G.other(f)).length && G.touches(S, y.at.h, b.p, b.ri);
-    S.fac[f].cr -= price; const u = G.spawn(S, t, f, safe ? { k: 'reg', p: b.p, ri: b.ri } : { k: 'cargo', c: y.id }); u.ap = 0;
+    const landed = y.at.k === 'stow'; const vos = landed && G.unit(S, y.at.hero);
+    const safe = !landed && rg && rg.owner === f && !rg.dead && !G.unitsAtReg(S, b.p, b.ri, G.other(f)).length && G.touches(S, y.at.h, b.p, b.ri);
+    S.fac[f].cr -= price; const u = G.spawn(S, t, f, landed && vos && vos.at.k === 'reg' ? { k: 'reg', p: vos.at.p, ri: vos.at.ri } : safe ? { k: 'reg', p: b.p, ri: b.ri } : { k: 'cargo', c: y.id }); u.ap = 0;
     G.log(S, `${FACN[f]} hire a ${UT[t].name} aboard the First Light${safe ? `; they land at ${rg.name}` : ' (they wait aboard)'}.`); return true;
   };
   // ---- Phoenix Squadron arrives with Sato
@@ -9838,12 +9841,12 @@ function begWelcome() {
         const ri = away.regions.findIndex((rg, i) => !rg.dead && !G.unitsAtReg(S, away.id, i).some((u) => u.fac === 'E' || u.fac === 'R')); const land = ri >= 0 ? ri : 0; d.at = { k: 'reg', p: away.id, ri: land }; fx(S, away.id, `A Scourge disc droid lands on ${away.name}`); G.log(S, `A disc droid crosses to ${away.name}.`, 'warn'); } }
     // 2) bodies attack: fewer strikes as it stretches thin, unless it focuses on one world
     const groups = {}; for (const u of G.scBodies(S)) if (u.at && u.at.k === 'reg' && u.t !== 'scdisc') (groups[u.at.p + ':' + u.at.ri] = groups[u.at.p + ':' + u.at.ri] || []).push(u);
-    const maxA = focus ? 1 : Math.max(1, 3 - Math.floor(bodies / 4));
+    const maxA = focus ? 2 : Math.max(2, 4 - Math.floor(bodies / 5));
     let plans = [];
     for (const [key, us] of Object.entries(groups)) { const [p, ri0] = key.split(':'); const ri = +ri0; const P = S.planets[p];
       const guardPrime = prime.at.p === p && prime.at.ri === ri; const keep = guardPrime ? 2 : 1; const strike = us.filter((u) => u.t !== 'scourgeprime').slice(0, Math.max(0, us.length - keep)); if (!strike.length) continue;
       for (let to = 0; to < P.regions.length; to++) { if (to === ri || P.regions[to].dead) continue;
-        for (const f of ['E', 'R']) { const foes = G.unitsAtReg(S, p, to, f); if (!foes.length) continue; const w = odds(S, strike, foes); if (w < (focus ? 0.45 : 0.55)) continue;
+        for (const f of ['E', 'R']) { const foes = G.unitsAtReg(S, p, to, f); if (!foes.length) continue; const w = odds(S, strike, foes); if (w < (focus ? 0.22 : 0.3)) continue;
           const val = (P.regions[to].slot === 'df' ? 4 : 0) + foes.filter((x) => G.scDroid(x)).length * 1.5 + (foes.some((x) => G.heroOf(x) === 'vader') ? 3 : 0) + foes.length * 0.3;
           plans.push({ p, from: ri, to, f, foes, strike, sc: w * 3 + val }); } } }
     plans.sort((a, b) => b.sc - a.sc);
@@ -9864,11 +9867,11 @@ function begWelcome() {
     const plans = [];
     for (const [key, us] of Object.entries(groups)) { const [p, ri0] = key.split(':'); const ri = +ri0; const P = S.planets[p]; const strike = us.length >= 3 ? us.slice(0, us.length - 1) : us;
       for (let to = 0; to < P.regions.length; to++) { if (to === ri || P.regions[to].dead) continue;
-        for (const f of ['E', 'R']) { const foes = G.unitsAtReg(S, p, to, f); if (!foes.length) continue; const w = odds(S, strike, foes); const need = [0.3, 0.45, 0.4][stage]; if (w < need) continue;
+        for (const f of ['E', 'R']) { const foes = G.unitsAtReg(S, p, to, f); if (!foes.length) continue; const w = odds(S, strike, foes); const need = [0.2, 0.32, 0.28][stage]; if (w < need) continue;
           const rg = P.regions[to]; const val = stage === 0 ? 1 : foes.filter(isOrg).length * 0.5 + (rg.base ? 2 : 0) + (foes.some((x) => FORCE_H.includes(G.heroOf(x))) ? 3 : 0);
           plans.push({ p, from: ri, to, f, foes, strike, sc: (stage === 0 ? Math.random() : w * 2) + val }); } } }
     plans.sort((a, b) => b.sc - a.sc);
-    const maxA = stage === 2 ? 3 : 2; let n = 0; const done = new Set();
+    const maxA = stage === 2 ? 4 : 3; let n = 0; const done = new Set();
     for (const pl of plans) { if (n >= maxA || S.phase === 'over') break; if (done.has(pl.p + ':' + pl.from)) continue;
       // coordinated: every horde on that world joins the strike on the same target
       let strike = pl.strike.filter((u) => G.unit(S, u.id));
@@ -10605,11 +10608,12 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
   const hName = (ship) => { if (ship.t === 'sc_nightbrother') return 'Maul'; const h = UT[ship.t] && UT[ship.t].hship; return h === true ? 'its bounty hunter' : (HEROES[h] ? HEROES[h].name : 'its hero'); };
   G.isHeroShip = (u) => !!(u && UT[u.t] && UT[u.t].layer === 's' && (UT[u.t].hship || u.t === 'sc_nightbrother'));
   G.stowable = (u) => G.isHeroShip(u) && UT[u.t].cls !== 'capital' && u.t !== 'hs_tantive';
-  G.pilotFits = (ship, u) => { if (!u || !UT[u.t]) return false; if (ship.t === 'sc_nightbrother') return u.t === 'sc_maul'; const h = UT[ship.t].hship; if (h === true) return /^h_/.test(u.t); return G.heroOf(u) === h; };
+  G.pilotFits = (ship, u) => { if (!u || !UT[u.t]) return false; if (ship.t === 'sc_nightbrother') return u.t === 'sc_maul'; if (ship.owner != null && ship.owner !== u.id && G.SCUR && G.SCUR.units && G.SCUR.units.some((x) => x.id === ship.owner && x.hp > 0 && x.fac === ship.fac)) return false; const h = UT[ship.t].hship; if (h === true) { const id = u.t.slice(2); if (!/^h_/.test(u.t) || !(HEROES[id] || {}).hunter) return false; const own = Object.keys(HEROES).filter((k) => HEROES[k].hunter && HEROES[k].ship === ship.t); return own.length ? own.includes(id) : !HEROES[id].ship || !UT[HEROES[id].ship]; } return G.heroOf(u) === h || u.t === h; };
   G.pilotAboard = (S, ship) => G.cargoOf(S, ship.id).some((x) => G.pilotFits(ship, x) && x.hp > 0);
-  const pilotOnGround = (S, ship) => S.units.find((u) => u.hp > 0 && u.fac === ship.fac && G.pilotFits(ship, u) && u.at.k === 'reg' && (ship.at.k !== 'hex' || G.orbit(S, u.at.p).includes(ship.at.h)));
+  const pilotOnGround = (S, ship) => { G.SCUR = S; const c = S.units.filter((u) => u.hp > 0 && u.fac === ship.fac && G.pilotFits(ship, u) && u.at.k === 'reg' && !G.stowedShipOf(S, u)); const near = (u) => ship.at.k !== 'hex' || G.orbit(S, u.at.p).includes(ship.at.h); return c.find((u) => u.id === ship.owner && near(u)) || (ship.owner == null || !G.unit(S, ship.owner) ? c.find(near) : null); };
   G.stowedShipOf = (S, hero) => S.units.find((u) => u.at && u.at.k === 'stow' && u.at.hero === hero.id && u.hp > 0);
-  G.heroStowSweep = (S) => { if (!S || !S.units) return;
+  G.heroStowSweep = (S) => { if (!S || !S.units) return; G.SCUR = S;
+    for (const ship of S.units) if (G.isHeroShip(ship) && ship.hp > 0 && ship.owner == null) { const pl = ship.at.k === 'stow' ? G.unit(S, ship.at.hero) : G.cargoOf(S, ship.id).find((x) => x.hp > 0 && G.pilotFits(ship, x)); if (pl) ship.owner = pl.id; }
     for (const ship of S.units.slice()) { if (!ship.at || ship.hp <= 0) continue;
       if (ship.at.k === 'stow') { const h = G.unit(S, ship.at.hero); if (!h || h.hp <= 0 || h.fac !== ship.fac) { S.units = S.units.filter((u) => u !== ship); continue; }
         if (h.at.k === 'reg') { ship.at.p = h.at.p; ship.at.ri = h.at.ri; } else { const hx = h.at.k === 'hex' ? h.at.h : (h.at.k === 'cargo' && G.unit(S, h.at.c) && G.unit(S, h.at.c).at.k === 'hex' ? G.unit(S, h.at.c).at.h : null); if (hx) { ship.at = { k: 'hex', h: hx }; ship.ap = 0; } } continue; }
@@ -10618,7 +10622,7 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
       ship.at = { k: 'stow', hero: h.id, p: h.at.p, ri: h.at.ri }; ship.ap = 0; } };
   G.heroLaunch = (S, f, hid) => { const h = G.unit(S, hid); if (!h || h.fac !== f || h.at.k !== 'reg') return 'The hero must be on the ground'; const ship = G.stowedShipOf(S, h); if (!ship) return 'No landed ship'; if (f !== 'G' && h.ap < 1) return 'The hero has no AP left';
     const foes = f === 'G' ? ['E', 'R'] : [G.other(f)]; const hk = G.touchHexes(S, h.at.p, h.at.ri).find((x) => S.hexes[x] && !S.hexes[x].haz && !foes.some((o) => G.unitsAtHex(S, x, o).length)); if (!hk) return 'Enemy ships hold the sky above';
-    const P = S.planets[h.at.p]; ship.at = { k: 'hex', h: hk }; ship.ap = 1; ship.localPlanet = ship.localPlanet || P.id; h.at = { k: 'cargo', c: ship.id }; if (h.ap > 0) h.ap--;
+    const P = S.planets[h.at.p]; ship.at = { k: 'hex', h: hk }; ship.ap = G.maxAP(ship); ship.localPlanet = ship.localPlanet || P.id; h.at = { k: 'cargo', c: ship.id }; if (h.ap > 0) h.ap--;
     G.log(S, `${G.dname(h)} takes off from ${P.name} in the ${UT[ship.t].name}.`, 'event'); return true; };
   // a hero ship never flies on its own: left out of a fleet move, refused when it's alone
   const cm = G.canMoveShips; G.canMoveShips = function (S, fac, ids, to) { if (Array.isArray(ids)) { const bad = ids.filter((id) => { const u = G.unit(S, id); return G.isHeroShip(u) && !G.pilotAboard(S, u); }); if (bad.length && bad.length === ids.length) { const u = G.unit(S, bad[0]); return `The ${UT[u.t].name} can’t fly without ${hName(u)} aboard`; } if (bad.length) for (const id of bad) ids.splice(ids.indexOf(id), 1); } return cm.apply(this, arguments); };
@@ -11502,6 +11506,142 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
   const fix = () => { if (G.ERA !== 'cw') return; for (const [k, o] of Object.entries(FIX)) if (UT[k]) Object.assign(UT[k], o); for (const k of OUT) if (UT[k]) UT[k].fac = 'X'; };
   const ae = G.applyEra; G.applyEra = function () { const r = ae.apply(this, arguments); fix(); return r; }; fix();
   if (PROJECTS.cw_rothana) PROJECTS.cw_rothana.text = (PROJECTS.cw_rothana.text || '') + (/Falchion/.test(PROJECTS.cw_rothana.text || '') ? '' : ' Also unlocks the RX-200 Falchion stun tank.');
+}
+
+// D194y: Clone Wars bases that are worth holding, Support/Influence that actually comes in, and Mygeeto and Dathomir
+// themed as themselves. B1s are no longer capped below what the Separatists start with (40, not 20). Clones still come
+// only from Kamino, but while Tipoca City is yours they can be shipped to any Republic Base for 1 PP more. Each planet's
+// own people can be raised at a Base there by whoever holds it: Naboo security and Gungans, Umbaran militia, Banking Clan
+// droids on Mygeeto, Nightbrothers and Nightsisters on Dathomir. Both sides earn 1 Support/Influence a round (2 to start).
+// Mygeeto: Banking Clan vaults (+2 Credits a round) and Banking Clan droids and Hailfires instead of Dugs.
+// Nightbrother warriors fight with blades, not lightsaber dice.
+{
+  const cw = (S) => S && S.era === 'cw';
+  // Nightbrothers: plain dice everywhere (they are not Force-trained duellists)
+  for (const k of ['nb_warrior', 'sc_nbwarrior']) if (UT[k] && UT[k].melee) { UT[k].atk = UT[k].melee; UT[k].melee = 0; UT[k].col = 'w'; UT[k].text = 'Tattooed Zabrak warrior of Dathomir fighting with twin blades: acrobatic (dodges a hit on a 6).'; }
+  if (UT.sc_nbarcher && !UT.nb_archer) { UT.nb_archer = { ...UT.sc_nbarcher, fac: 'G' }; delete UT.nb_archer.sc; if (BUILTIN_ART.sc_nbarcher) BUILTIN_ART.nb_archer = BUILTIN_ART.sc_nbarcher; }
+  if (UT.nb_archer) Object.assign(UT.nb_archer, { name: 'Nightsister Archer', text: 'Nightsister of Dathomir with an energy bow.' });
+  // Mygeeto's Banking Clan defenders
+  UT.myg_bankdroid = { ...(UT.jx_bankguard || UT.militia), name: 'Banking Clan Security Droid', fac: 'G', hp: 1, atk: 2, def: 2, col: 'w', droid: true, pp: 2, res: { du: 1 }, text: 'InterGalactic Banking Clan security droid guarding the vaults of Mygeeto.' }; delete UT.myg_bankdroid.synd;
+  if (BUILTIN_ART.jx_bankguard) BUILTIN_ART.myg_bankdroid = BUILTIN_ART.jx_bankguard;
+  if (UT.hailfire) { UT.myg_hailfire = { ...UT.hailfire, fac: 'G', at: 'none' }; delete UT.myg_hailfire.proj; delete UT.myg_hailfire.planet; if (BUILTIN_ART.hailfire) BUILTIN_ART.myg_hailfire = BUILTIN_ART.hailfire; }
+  if (UT.octuptarra) { UT.myg_octu = { ...UT.octuptarra, fac: 'G', at: 'none' }; delete UT.myg_octu.proj; delete UT.myg_octu.planet; if (BUILTIN_ART.octuptarra) BUILTIN_ART.myg_octu = BUILTIN_ART.octuptarra; }
+  const NAT = { naboo: ['nabsec', 'nabguard', 'gungan', 'kaadu', 'flashspeeder'], umbara: ['umbmil'], malastare: ['myg_bankdroid', 'myg_hailfire'], chandrila: ['nb_warrior', 'nb_archer'] };
+  const G0 = { malastare: GARRISONS.malastare };
+  const fix = () => { const on = G.ERA === 'cw';
+    GARRISONS.malastare = on ? [[0, 'myg_bankdroid', 2], [1, 'myg_bankdroid', 1], [1, 'myg_hailfire', 1], [2, 'myg_octu', 1]] : G0.malastare;
+    if (!on) return;
+    if (UT.trooper) UT.trooper.limit = 40;
+    for (const [p, ts] of Object.entries(NAT)) for (const t of ts) { const u = UT[t]; if (!u) continue; Object.assign(u, { fac: 'N', at: 'base', planet: p, limit: Math.min(u.limit || 6, 6), pp: u.pp || 2, res: u.res && Object.keys(u.res).length ? u.res : { ra: 1 } }); delete u.proj; }
+    if (PBONUS.malastare) Object.assign(PBONUS.malastare, { n: 'Banking Clan vaults', t: 'The InterGalactic Banking Clan’s vaults: +2 Credits every round.' });
+  };
+  const PB0 = PBONUS.malastare ? { ...PBONUS.malastare } : null;
+  const ae = G.applyEra; G.applyEra = function () { const r = ae.apply(this, arguments); if (G.ERA !== 'cw' && PB0) Object.assign(PBONUS.malastare, PB0); fix(); return r; }; fix();
+  // starting Support / Influence
+  const su = G.setup; G.setup = function (S) { const r = su.apply(this, arguments); if (cw(S)) for (const f of ['E', 'R']) { const k = f === 'E' ? 'fear' : 'hope'; S.fac[f][k] = Math.max(S.fac[f][k] || 0, 2); } return r; };
+  // income each round + Mygeeto vaults
+  const rr = G.runRound; G.runRound = async function (S) { const r = await rr.apply(this, arguments);
+    if (cw(S) && S.phase !== 'over' && S.cwInc !== S.round) { S.cwInc = S.round;
+      if (!S.purge) { G.gain(S, 'E', 1, 'the Senate backs the war'); G.gain(S, 'R', 1, 'the Separatist Parliament backs the war'); }
+      const o = G.fullOwner(S, 'malastare'); if (o && S.fac[o]) { const cap = G.creditCap ? G.creditCap(S, o) : 99; const F = S.fac[o]; const n = Math.max(0, Math.min(2, cap - (F.cr || 0))); if (n) { F.cr = (F.cr || 0) + n; G.log(S, `The Banking Clan vaults of Mygeeto pay ${FACN[o]} ${n} Credit${n > 1 ? 's' : ''}.`); } } }
+    return r; };
+  // clones shipped from Kamino to any Republic Base (+1 PP), while Tipoca City (the cloning base) is Republic
+  const kaminoOK = (S) => { const P = S.planets.kamino; return P && P.regions.some((rg) => rg.base && rg.owner === 'E') && !P.regions.some((rg) => rg.owner === 'R'); };
+  const bs = G.buildSites; G.buildSites = function (S, f, t, ...a) { const out = bs.call(this, S, f, t, ...a);
+    if (cw(S) && !S.purge && f === 'E' && t === 'storm' && kaminoOK(S)) for (const P of Object.values(S.planets)) P.regions.forEach((rg, i) => { if (rg.owner === 'E' && rg.base) { const k = G.structKey(P.id, i, 'base'); if (!out.includes(k)) out.push(k); } if (rg.owner === 'E' && rg.slot === 'df' && P.id === 'kamino') { const k = G.structKey(P.id, i, 'df'); if (!out.includes(k)) out.push(k); } });
+    return out; };
+  const bu = G.buildUnit; G.buildUnit = function (S, f, t, sk, pay) { const ship = cw(S) && !S.purge && f === 'E' && t === 'storm' && sk && G.skPid(S, sk) !== 'kamino';
+    const F = S.fac.E; if (ship) { if (pay === 'pp' ? G.ppAt(S, 'E', sk) < G.unitPP(S, 'E', t, sk) + 1 : (F.cr || 0) < 1) return pay === 'pp' ? 'Shipping clones from Kamino costs 1 PP more' : 'Shipping clones from Kamino costs 1 Credit'; }
+    const r = bu.apply(this, arguments);
+    if (ship && r && typeof r === 'object') { if (pay === 'pp') F.pp[sk] = Math.max(0, (F.pp[sk] || 0) - 1); else F.cr = Math.max(0, F.cr - 1); G.log(S, 'The clones were shipped from Kamino.'); } return r; };
+  if (G.CW_SKIN && G.CW_SKIN.storm) G.CW_SKIN.storm.text = (G.CW_SKIN.storm.text || '') + ' While Tipoca City is yours, clones can also be shipped to any Republic Base for 1 PP (or 1 Credit) more.';
+}
+
+// D194y: the First Light flies and lands with Dryden Vos like any hero ship (it was a parked emplacement with 0 AP).
+{ if (UT.firstlight) { Object.assign(UT.firstlight, { immobile: false, hship: 'drydenvos', cls: 'corvette', text: 'Dryden Vos’s yacht. It flies only with Vos aboard and lands with him. Crimson Dawn guards (2 Credits) and enforcers (3 Credits) are hired aboard it and land at his Base, or beside Vos when the yacht is down.' }); }
+  const sp = G.spawn; G.spawn = function (S, t, f, at) { const u = sp.apply(this, arguments); try { if (u && at && at.k === 'cargo' && G.isHeroShip && /^h_|^drydenvos$/.test(t)) { const sh = G.unit(S, at.c); if (sh && G.isHeroShip(sh) && sh.owner == null) { G.SCUR = S; if (G.pilotFits(sh, u)) sh.owner = u.id; } } } catch (e) {} return u; };
+}
+
+// D194y: the galaxy's other powers act. The Blackwing dead turn living locals on their world, and when a world has
+// nothing left to eat they stow away on freighters to the nearest living world. The Scourge spreads across its world,
+// grabs neutral droids, and when its world is spent Scourge Prime moves on aboard a hijacked droid ship. Wild beasts and
+// hostile locals attack outsiders on their own world when the odds are good.
+{
+  const isDead = (u) => u && UT[u.t] && (UT[u.t].infected || u.t === 'infected');
+  const living = (u) => u && u.hp > 0 && UT[u.t] && u.fac === 'G' && UT[u.t].cls === 'inf' && !G.mechanical(u) && !isDead(u) && !u.sc && !u.scourged && !UT[u.t].temp && !G.heroOf(u) && !u.tamed && !u.domination && u.at && u.at.k === 'reg';
+  const beast = (u) => u && u.hp > 0 && u.fac === 'G' && UT[u.t] && (UT[u.t].beast || UT[u.t].cls === 'beast') && !UT[u.t].caged && !u.sc && !u.domination && !u.tamed && !u.master && u.at && u.at.k === 'reg';
+  const sideUnits = (S, p, ri) => ['E', 'R'].flatMap((f) => G.unitsAtReg(S, p, ri, f));
+  const oddsW = (S, a, d) => { try { return AI.odds(S, a, d, 'g', null, 16).win; } catch (e) { return 0.5; } };
+  const near = (S, p, test, max = 3) => { const P0 = S.planets[p]; return Object.values(S.planets).filter((P) => P.id !== p && !P.dead && G.hexDist(P.hex, P0.hex) <= max && test(P)).sort((a, b) => G.hexDist(a.hex, P0.hex) - G.hexDist(b.hex, P0.hex))[0]; };
+  const pickets = (S, p) => G.orbit(S, p).some((h) => G.unitsAtHex(S, h, 'E').length || G.unitsAtHex(S, h, 'R').length);
+  const quietReg = (S, Q) => Q.regions.map((rg, i) => i).filter((i) => !Q.regions[i].dead).sort((a, b) => sideUnits(S, Q.id, a).length - sideUnits(S, Q.id, b).length)[0] || 0;
+  // ---- Blackwing ----
+  G.bwSpread = function (S) { if (S.dry) return; const dead = S.units.filter((u) => u.fac === 'G' && u.hp > 0 && isDead(u) && u.at && u.at.k === 'reg'); const worlds = [...new Set(dead.map((u) => u.at.p))]; let acts = 0;
+    for (const p of worlds) { if (acts >= 3) break; const P = S.planets[p]; const zs = dead.filter((u) => u.at.p === p && G.unit(S, u.id));
+      const prey = S.units.filter((u) => living(u) && u.at.p === p);
+      if (prey.length) { // turn the locals: one group of them a turn
+        const ri = prey[0].at.ri; const grp = prey.filter((u) => u.at.ri === ri); const n = Math.min(6, zs.length); let hit = 0, lost = 0;
+        for (let i = 0; i < n; i++) if (G.d6(S) >= 4) hit++;
+        for (let i = 0; i < Math.min(4, grp.length); i++) if (G.d6(S) >= 5 && lost < zs.length) lost++;
+        for (let i = 0; i < lost; i++) { const z = zs[zs.length - 1 - i]; if (z && G.unit(S, z.id)) S.units = S.units.filter((x) => x !== z); }
+        let turned = 0; for (const u of grp.slice(0, hit)) { if (G.d6(S) >= 6) continue; const k = G.infVariant(u.t) || 'infected'; if (!UT[k]) continue; u.t = k; u.hp = UT[k].hp; u.ap = 0; u.infectedFromType = UT[k].infOf; turned++; }
+        if (turned || lost) G.log(S, `The Blackwing dead fall on the people of ${P.regions[ri].name}, ${P.name}: ${G.pl(turned, 'local')} turned${lost ? `, ${G.pl(lost, 'of the dead', 'of the dead')} cut down` : ''}.`, 'warn');
+        acts++; continue; }
+      const side = P.regions.some((rg, i) => sideUnits(S, p, i).length); if (side || zs.length < 2) continue;
+      const to = near(S, p, (Q) => S.units.some((u) => u.at && u.at.k === 'reg' && u.at.p === Q.id && (living(u) || ((u.fac === 'E' || u.fac === 'R') && UT[u.t].cls === 'inf'))));
+      if (!to) continue; const go = zs.slice(0, 4);
+      if (pickets(S, to.id) && G.d6(S) >= 4) { S.units = S.units.filter((x) => !go.includes(x)); G.log(S, `A freighter full of the Blackwing dead runs for ${to.name} and is shot down in orbit.`, 'battle'); acts++; continue; }
+      const ri = quietReg(S, to); for (const z of go) { z.at = { k: 'reg', p: to.id, ri }; z.ap = 0; }
+      G.log(S, `${go.length} of the Blackwing dead stow away on a freighter from ${P.name} and spill out at ${to.regions[ri].name}, ${to.name}.`, 'warn'); acts++; } };
+  // ---- Scourge ----
+  G.scSpread = function (S) { const C = S.scourge; if (S.dry || !C || !C.on) return; const prime = G.unit(S, C.prime); if (!prime || prime.at.k !== 'reg') return; const p = prime.at.p, P = S.planets[p];
+    const dr = S.units.filter((u) => u.fac === 'G' && u.hp > 0 && u.at && u.at.k === 'reg' && u.at.p === p && G.scDroid && G.scDroid(u) && !u.scourged && u.t !== 'scdisc' && u.t !== 'scourgeprime');
+    let took = 0; for (const u of dr.slice(0, 3)) if (G.d6(S) >= 3) { u.scourged = { fac: 'G' }; u.ap = 0; took++; } if (took) G.log(S, `The Scourge reaches into ${G.pl(took, 'local droid')} on ${P.name} and makes them its own.`, 'warn');
+    P.regions.forEach((rg, ri) => { if (rg.dead || G.unitsAtReg(S, p, ri).some((u) => u.scourged || u.t === 'scourgeprime') || sideUnits(S, p, ri).length) return;
+      const spare = G.scBodies(S).filter((u) => u.at.k === 'reg' && u.at.p === p && u.t !== 'scourgeprime' && G.unitsAtReg(S, p, u.at.ri).filter((x) => x.scourged).length >= 3).slice(0, 2);
+      if (!spare.length) return; for (const u of spare) { u.at = { k: 'reg', p, ri }; u.ap = 0; } if (rg.owner === 'E' || rg.owner === 'R') rg.owner = null; G.log(S, `Scourge bodies spread into ${rg.name} on ${P.name}.`, 'warn'); });
+    const prey = (Q) => S.units.some((u) => u.at && u.at.k === 'reg' && u.at.p === Q.id && u.hp > 0 && G.scDroid && G.scDroid(u) && !u.scourged);
+    const left = S.units.some((u) => u.at && u.at.k === 'reg' && u.at.p === p && u.hp > 0 && (u.fac === 'E' || u.fac === 'R' || (u.fac === 'G' && G.scDroid && G.scDroid(u) && !u.scourged)));
+    if (left || (C.moved || -9) >= S.round - 2) return; const to = near(S, p, prey, 4); if (!to) return;
+    const esc = G.scBodies(S).filter((u) => u.at.k === 'reg' && u.at.p === p && u !== prime).slice(0, 4); C.moved = S.round; const ri = quietReg(S, to);
+    for (const u of [prime, ...esc]) { u.at = { k: 'reg', p: to.id, ri }; u.ap = 0; }
+    G.log(S, `Scourge Prime hijacks a droid freighter and leaves the spent world of ${P.name} with ${G.pl(esc.length, 'body', 'bodies')}: it lands at ${to.regions[ri].name}, ${to.name}.`, 'warn'); };
+  // ---- beasts and hostile locals ----
+  G.wildAggro = async function (S) { if (S.dry || S.phase === 'over' || S.training || S.tc9 || !S.ctl) return; let n = 0;
+    for (const P of Object.values(S.planets)) { if (n >= 4 || S.phase === 'over') break; if (P.dead) continue; const p = P.id;
+      for (let ri = 0; ri < P.regions.length && n < 4; ri++) { const here = G.unitsAtReg(S, p, ri, 'G').filter((u) => u.hp > 0);
+        const bs = here.filter(beast); const hostile = (f) => { const r = G.relation ? G.relation(S, f, p) : null; return r !== null && r !== undefined && r < 0; };
+        let done = false;
+        for (let to = 0; to < P.regions.length && !done; to++) { if (to === ri || P.regions[to].dead) continue;
+          for (const f of ['E', 'R']) { const foes = G.unitsAtReg(S, p, to, f); if (!foes.length) continue;
+            const locals = here.filter((u) => living(u) && UT[u.t].atk > 0);
+            let strike = bs.filter((u) => G.unit(S, u.id)); if (hostile(f)) strike = strike.concat(locals.slice(0, Math.max(0, locals.length - 1)));
+            if (!strike.length || oddsW(S, strike, foes) < 0.4) continue; n++; done = true; const wild = strike.every(beast);
+            G.log(S, `${wild ? 'Wild beasts' : 'Hostile locals'} of ${P.name} attack the ${FACN[f]} at ${P.regions[to].name}.`, 'battle');
+            for (const u of strike) u.at = { k: 'reg', p, ri: to };
+            try { await G.battle(S, { layer: 'g', fac: 'G', defFac: f, neutral: true, gname: P.name + (wild ? ' wildlife' : ' locals'), atk: strike.map((u) => u.id), def: foes.map((u) => u.id), where: { p, ri: to }, origin: { k: 'reg', p, ri } }); } catch (e) { console.warn('wild aggro', e); }
+            for (const u of strike) if (G.unit(S, u.id) && u.hp > 0 && G.unitsAtReg(S, p, to, f).length) u.at = { k: 'reg', p, ri };
+            break; } } } } };
+  const vt = G.virusTurns; G.virusTurns = async function (S) { await vt.apply(this, arguments); if (S.dry || S.phase === 'over') return; try { G.bwSpread(S); } catch (e) { console.warn('bw spread', e); } try { G.scSpread(S); } catch (e) { console.warn('sc spread', e); } try { await G.wildAggro(S); } catch (e) { console.warn('wild', e); } };
+}
+
+// D194y: creatures are worth having. A captured creature (anything but an imported exotic or a krayt) comes out tame and
+// ready, instead of a cage that needs an escort; handlers and Force bonds take one success, not two; a creature under
+// dark-side control stays bound anywhere on its master's world and only rarely breaks free when he leaves; and any cage
+// still sitting in one of your regions with a Base is tamed there at the end of the round.
+{
+  const tame = (S, c, t) => { c.t = t; c.hp = UT[t].hp; c.ap = 0; delete c.wildBond; };
+  const cw0 = G.captureWild; G.captureWild = function (S, f, p, ri, t, method, cageId) { const before = new Set(S.units.map((u) => u.id)); const r = cw0.apply(this, arguments);
+    try { if (r === true && method === 'capture' && P2BEAST[t] && P2BEAST[t][0] !== 'exotic' && t !== 'krayt') { const c = S.units.find((u) => !before.has(u.id) && u.t === 'cage_' + t && u.fac === f) || S.units.find((u) => u.t === 'cage_' + t && u.fac === f && u.at.k === 'reg' && u.at.p === p && u.at.ri === ri); if (c) { tame(S, c, t); G.log(S, `The ${UT[t].name} is broken in on the spot and fights for ${FACN[f]}.`, 'event'); } } } catch (e) { console.warn('tame', e); }
+    return r; };
+  const ep = G.endPhase; G.endPhase = function (S) { try { if (!S.dry) for (const c of S.units) { if (!UT[c.t] || !UT[c.t].caged || c.at.k !== 'reg' || (c.fac !== 'E' && c.fac !== 'R')) continue; const rg = S.planets[c.at.p] && S.planets[c.at.p].regions[c.at.ri]; const t = c.t.replace(/^cage_/, ''); if (rg && rg.owner === c.fac && rg.base && UT[t]) { tame(S, c, t); G.log(S, `Handlers at ${rg.name} tame the ${UT[t].name}.`, 'event'); } } } catch (e) {} return ep.apply(this, arguments); };
+}
+
+// D194y: Clone Wars loyalties instead of the Civil War's. Naboo, Kamino and Mon Cala lean to the Republic; Mygeeto (the
+// Banking Clan) and Skako (the Techno Union) to the Separatists; the Nightsisters of Dathomir trust neither side.
+{
+  const CW_REL = { naboo: [1, 0], kamino: [1, -1], moncala: [1, 0], malastare: [-1, 1], skako: [-1, 1], chandrila: [-1, -1], lothal: [0, 0], corellia: [0, 0], bespin: [0, 0], kessel: [0, 0], janix: [0, 0], concordia: [0, 0] };
+  const su = G.setup; G.setup = function (S) { const r = su.apply(this, arguments); if (S && S.era === 'cw') for (const [p, [e, rr]] of Object.entries(CW_REL)) { if (!S.planets[p]) continue; G.setRelation(S, 'E', p, e); G.setRelation(S, 'R', p, rr); } return r; };
 }
 
 boot();

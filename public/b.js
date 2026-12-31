@@ -9131,7 +9131,7 @@ BUILTIN_ART.h_anakin=BUILTIN_ART.h_vader||BUILTIN_ART.vader;
 // whole war: one plain instruction at a time, a "Show me" glow on the thing to tap, first-time tips, and a short
 // briefing each time something new unlocks. State lives in S.beg = { seen: {}, min: false, l0: log index }.
 
-var SCRWD_BUILD = 'v194y · 31 Dec 2026';
+var SCRWD_BUILD = 'v194z · 31 Dec 2026';
 var COACH = { marked: null, show: false, tip: null, lastKey: '', l0: 0 };
 
 function begStart(side) { // called from the title screen
@@ -11642,6 +11642,60 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
 {
   const CW_REL = { naboo: [1, 0], kamino: [1, -1], moncala: [1, 0], malastare: [-1, 1], skako: [-1, 1], chandrila: [-1, -1], lothal: [0, 0], corellia: [0, 0], bespin: [0, 0], kessel: [0, 0], janix: [0, 0], concordia: [0, 0] };
   const su = G.setup; G.setup = function (S) { const r = su.apply(this, arguments); if (S && S.era === 'cw') for (const [p, [e, rr]] of Object.entries(CW_REL)) { if (!S.planets[p]) continue; G.setRelation(S, 'E', p, e); G.setRelation(S, 'R', p, rr); } return r; };
+}
+
+// D194z: Clone Wars map rings, Padawan lightsabers, and Jedi Eta-2 interceptors with their hyperspace rings.
+// The galaxy's rings follow canon in the Clone Wars: Skako Minor is a Core World, Umbara sits in the Expansion Region,
+// Naboo in the Mid Rim, and Dathomir and Mygeeto out on the Outer Rim (planets still shuffle only within their ring).
+// Every Jedi general has an Eta-2 Actis interceptor that lands and takes off with them. It has no hyperdrive of its own:
+// it jumps along hyperlanes only from the sector where its hyperspace ring waits, and the ring jumps with it. Short
+// one-sector hops leave the ring behind in orbit, where it can be shot to pieces, and without it the fighter has the
+// range of a TIE.
+{
+  if (UT.cw_padawan) Object.assign(UT.cw_padawan, { col: 'x' });
+  // ---- rings of the galaxy ----
+  const POS = { skako: [-1, 1], chandrila: [3, -4], colla: [1, -3], umbara: [2, -2], naboo: [-1, -2], malastare: [2, 2], janix: [0, 2] };
+  const ns = G.newState; G.newState = function () { const S = ns.apply(this, arguments);
+    try { if (S && S.era === 'cw' && !S.units.length) { for (const [id, [q, r]] of Object.entries(POS)) { const P = S.planets[id]; if (!P || !S.hexes[G.key(q, r)]) continue; P.hex = G.key(q, r); P.band = G.dist(q, r); }
+        for (const h of Object.values(S.hexes)) h.planet = null; for (const P of Object.values(S.planets)) S.hexes[P.hex].planet = P.id; } } catch (e) { console.warn('cw rings', e); }
+    return S; };
+  // ---- Eta-2 interceptors and their rings ----
+  const JEDI = ['aayla', 'ahsoka', 'anakin', 'barriss', 'caleb', 'depa', 'imagundi', 'tapal', 'kimundi', 'kit', 'kkruhk', 'luminara', 'mace', 'vebb', 'obiwan', 'plo', 'quinlan', 'saesee', 'shaak', 'stass', 'tiplar', 'yoda'];
+  for (const k of JEDI) { const H = HEROES['cw_' + k]; if (!H) continue;
+    UT['cw_eta_' + k] = { name: `${H.name.split(' & ')[0].split(' ')[0]}’s Eta-2`, fac: 'X', cwfac: 'E', layer: 's', cls: 'fighter', hp: 2, sh: 1, atk: 3, def: 3, col: 'w', fast: true, pp: 0, res: {}, at: 'none', limit: 1, slots: 0, hship: 'cw_' + k, era: 'cw', ico: 'ETA', eta: true,
+      text: `${H.name}’s Eta-2 Actis interceptor: fast and agile, it lands and takes off with its Jedi. No hyperdrive of its own: it jumps along hyperlanes only from the sector where its hyperspace ring waits. Without the ring it can only fly within 2 sectors of a world you hold.` };
+    UT['cw_ring_' + k] = { name: `${H.name.split(' & ')[0].split(' ')[0]}’s hyperspace ring`, fac: 'X', cwfac: 'E', layer: 's', cls: 'transport', immobile: true, hp: 2, sh: 0, atk: 0, def: 1, col: 'w', pp: 0, res: {}, at: 'none', limit: 1, slots: 0, era: 'cw', ico: 'RING', ringOf: 'cw_eta_' + k,
+      text: `The TransGalMeg booster ring that gives ${H.name}’s Eta-2 its hyperdrive. It waits in orbit while the fighter fights or lands, and can be shot down.` }; }
+  const isRing = (u) => u && UT[u.t] && UT[u.t].ringOf;
+  const ringOf = (S, eta) => S.units.find((r) => r.hp > 0 && UT[r.t] && UT[r.t].ringOf === eta.t && r.fac === eta.fac);
+  const docked = (S, eta) => { const r = ringOf(S, eta); return !!(r && eta.at.k === 'hex' && r.at.k === 'hex' && r.at.h === eta.at.h); };
+  const withNoHyper = (S, us, fn) => { const set = []; for (const u of us) if (u && UT[u.t] && UT[u.t].eta && !docked(S, u) && !UT[u.t].nohyper) { UT[u.t].nohyper = true; set.push(u.t); } try { return fn(); } finally { for (const t of set) delete UT[t].nohyper; } };
+  const strip = (S, ids) => Array.isArray(ids) ? ids.filter((id) => !isRing(G.unit(S, id))) : ids;
+  const cm = G.canMoveShips; G.canMoveShips = function (S, fac, ids, to) { const a = strip(S, ids); if (Array.isArray(ids) && a.length !== ids.length) { if (!a.length) return 'A hyperspace ring can’t fly on its own'; ids.splice(0, ids.length, ...a); }
+    return withNoHyper(S, (ids || []).map((id) => G.unit(S, id)), () => cm.call(this, S, fac, ids, to)); };
+  const mv = G.moveShips; G.moveShips = async function (S, fac, ids, to) { if (Array.isArray(ids)) ids = strip(S, ids);
+    const us = (ids || []).map((id) => G.unit(S, id)).filter(Boolean); const from = us[0] && us[0].at.k === 'hex' ? us[0].at.h : null;
+    const dock = us.filter((u) => UT[u.t].eta && docked(S, u)).map((u) => [u, ringOf(S, u)]);
+    const set = []; for (const u of us) if (UT[u.t].eta && !docked(S, u) && !UT[u.t].nohyper) { UT[u.t].nohyper = true; set.push(u.t); }
+    let r; try { r = await mv.call(this, S, fac, ids, to); } finally { for (const t of set) delete UT[t].nohyper; }
+    try { for (const [u, ring] of dock) if (G.unit(S, u.id) && u.at.k === 'hex' && from && u.at.h !== from && G.hexDist(from, u.at.h) > 1 && G.unit(S, ring.id)) { ring.at = { k: 'hex', h: u.at.h }; G.log(S, `The ${UT[u.t].name} jumps to hyperspace in its ring.`); } } catch (e) {}
+    return r; };
+  const giveRing = (S, eta) => { if (!eta || ringOf(S, eta)) return; let hk = eta.at.k === 'hex' ? eta.at.h : null;
+    if (!hk && eta.at.k === 'stow') { const h = G.unit(S, eta.at.hero); if (h && h.at.k === 'reg') hk = (G.touchHexes(S, h.at.p, h.at.ri)[0]) || G.orbit(S, h.at.p)[0]; }
+    if (!hk) return; const t = UT[eta.t].hship && Object.keys(UT).find((k) => UT[k].ringOf === eta.t); if (t) { const r = G.spawn(S, t, eta.fac, { k: 'hex', h: hk }); r.ap = 0; } };
+  const gh = G.giveHeroShip; G.giveHeroShip = function (S, f, id, pid, ri) { const r = gh.apply(this, arguments); try { if (S.era === 'cw') { const t = G.heroShipType(id); const eta = t && UT[t].eta && S.units.find((u) => u.t === t && u.fac === f && u.hp > 0); if (eta) giveRing(S, eta); } } catch (e) { console.warn('ring', e); } return r; };
+  const cwShips = (S) => { if (!S || S.era !== 'cw' || S.purge) return;
+    for (const h of S.units.slice()) { const hid = G.heroOf(h); const t = hid && G.heroShipType(hid); if (!t || !UT[t].eta || h.fac !== 'E' || h.hp <= 0) continue; let eta = S.units.find((u) => u.t === t && u.fac === 'E' && u.hp > 0);
+      if (!eta && h.at.k === 'reg' && !S.etaGiven?.[t]) { eta = G.spawn(S, t, 'E', { k: 'stow', hero: h.id, p: h.at.p, ri: h.at.ri }); eta.ap = 0; eta.owner = h.id; }
+      if (eta) { (S.etaGiven = S.etaGiven || {})[t] = true; if (!S.ringGiven?.[t]) { giveRing(S, eta); (S.ringGiven = S.ringGiven || {})[t] = true; } } }
+    S.units = S.units.filter((r) => !isRing(r) || S.units.some((u) => u.t === UT[r.t].ringOf && u.fac === r.fac && u.hp > 0)); };
+  const su = G.setup; G.setup = function (S) { const r = su.apply(this, arguments); try { cwShips(S); } catch (e) { console.warn('eta', e); } return r; };
+  const rr = G.runRound; G.runRound = async function (S) { try { cwShips(S); } catch (e) {} return rr.apply(this, arguments); };
+  // take off straight into the ring's sector when it waits over the same world
+  const hl = G.heroLaunch; G.heroLaunch = function (S, f, hid) { const h = G.unit(S, hid); const p = h && h.at.k === 'reg' ? h.at.p : null; const r = hl.apply(this, arguments);
+    try { if (r === true && p) { const eta = S.units.find((u) => u.at.k === 'hex' && UT[u.t] && UT[u.t].eta && G.cargoOf(S, u.id).some((x) => x.id === hid)); const ring = eta && ringOf(S, eta);
+      if (ring && ring.at.k === 'hex' && G.orbit(S, p).includes(ring.at.h) && !G.unitsAtHex(S, ring.at.h, G.other(f)).length) eta.at = { k: 'hex', h: ring.at.h }; } } catch (e) {}
+    return r; };
 }
 
 boot();

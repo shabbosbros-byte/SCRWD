@@ -6039,6 +6039,7 @@ const artOf0 = (k) => k==='hs_kreel'?artOf('sentinel'):(['jawacrew','sandcrawler
 // Cosmetic pose variants are stable per unit ID; they never consume game RNG.
 const TC_DEATHWATCH_ART = ['deathwatch','deathwatch_flying','deathwatch_cape','deathwatch_sniper','deathwatch_slide'];
 const artKey = (u) => {
+  if (typeof S !== 'undefined' && S && S.era === 'cw' && S.purge) { if (u.cmdr && artOf('cmdg_' + u.cmdr)) return 'cmdg_' + u.cmdr; if (u.t === 'cw_cmdr' && artOf('cmdg_generic')) return 'cmdg_generic'; if (G.heroOf(u) === 'cw_rex' && artOf('h_cw_rex_grey')) return 'h_cw_rex_grey'; }
   if (typeof S !== 'undefined' && S && S.era === 'cw' && u.cmdr && artOf('cmd_' + u.cmdr)) return 'cmd_' + u.cmdr;
   if (typeof S !== 'undefined' && S && S.era === 'cw' && u.arc && artOf('arc_' + u.arc)) return 'arc_' + u.arc;
   if (typeof S !== 'undefined' && S && S.era === 'cw' && G.cwDroidArt && G.cwDroidArt(u)) return G.cwDroidArt(u);
@@ -9131,7 +9132,7 @@ BUILTIN_ART.h_anakin=BUILTIN_ART.h_vader||BUILTIN_ART.vader;
 // whole war: one plain instruction at a time, a "Show me" glow on the thing to tap, first-time tips, and a short
 // briefing each time something new unlocks. State lives in S.beg = { seen: {}, min: false, l0: log index }.
 
-var SCRWD_BUILD = 'v194z · 31 Dec 2026';
+var SCRWD_BUILD = 'v195a · 31 Dec 2026';
 var COACH = { marked: null, show: false, tip: null, lastKey: '', l0: 0 };
 
 function begStart(side) { // called from the title screen
@@ -11334,7 +11335,7 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
   for (const e of add) EVENTS.push({ ...e, cwn: e.n, n: 0 });
   if (G.CW_BAT) G.CW_BAT['332'] = { name: '332nd Company', jedi: null, cmd: [['vaughn', 'Captain Vaughn']], perk: '+1 attack die against Maul’s Shadow Collective and Mandalorians.' };
   const cb = G.cwBonus; G.cwBonus = (S, u, mode, units) => { let n = cb ? cb(S, u, mode, units) : 0; if (!cw(S) || u.bat !== '332' || mode !== 'atk' || u.t !== 'storm') return n; const bs = S._cwB; if (!bs) return n; const foes = ((bs.atk || []).includes(u.id) ? bs.def : bs.atk) || []; if (foes.some((id) => { const x = G.unit(S, id); return x && x.hp > 0 && (x.sc || /mandalor|super commando|death watch/i.test((UT[x.t] || {}).name || '')); })) n++; return n; };
-  const ahsokaUnit = (S) => S.units.find((u) => u.fac === 'E' && u.hp > 0 && (u.cmdr === 'ahsoka' || u.cmdr === 'ahsoka332'));
+  const ahsokaUnit = (S) => S.units.find((u) => u.fac === 'E' && u.hp > 0 && (u.cmdr === 'ahsoka' || u.cmdr === 'ahsoka332' || G.heroOf(u) === 'cw_ahsoka'));
   const ce = G.cwEvent; G.cwEvent = (S, id) => { const r = ce(S, id);
     if (id === 'cw_chip') { const jedi = S.units.filter((u) => u.fac === 'E' && u.hp > 0 && (HEROES[G.heroOf(u)] || {}).jedi && u.at.k === 'reg'); const pairs = []; for (const j of jedi) { const cl = S.units.filter((c) => c.fac === 'E' && c.t === 'storm' && c.hp > 0 && c.at.k === 'reg' && c.at.p === j.at.p && c.at.ri === j.at.ri && !c.chip); if (cl.length) pairs.push([j, cl[0]]); }
       if (!pairs.length) { G.log(S, 'No clone is near a Jedi when his chip misfires: the malfunction goes unnoticed.'); return r; } const [j, c] = pairs[Math.floor(G.rand(S) * pairs.length)]; j.hp -= 2; c.chip = true; c.ap = 0; const dead = j.hp <= 0; if (dead) S.units = S.units.filter((u) => u !== j);
@@ -11526,7 +11527,7 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
   if (BUILTIN_ART.jx_bankguard) BUILTIN_ART.myg_bankdroid = BUILTIN_ART.jx_bankguard;
   if (UT.hailfire) { UT.myg_hailfire = { ...UT.hailfire, fac: 'G', at: 'none' }; delete UT.myg_hailfire.proj; delete UT.myg_hailfire.planet; if (BUILTIN_ART.hailfire) BUILTIN_ART.myg_hailfire = BUILTIN_ART.hailfire; }
   if (UT.octuptarra) { UT.myg_octu = { ...UT.octuptarra, fac: 'G', at: 'none' }; delete UT.myg_octu.proj; delete UT.myg_octu.planet; if (BUILTIN_ART.octuptarra) BUILTIN_ART.myg_octu = BUILTIN_ART.octuptarra; }
-  const NAT = { naboo: ['nabsec', 'nabguard', 'gungan', 'kaadu', 'flashspeeder'], umbara: ['umbmil'], malastare: ['myg_bankdroid', 'myg_hailfire'], chandrila: ['nb_warrior', 'nb_archer'] };
+  const NAT = { naboo: ['nabsec', 'nabguard', 'gungan', 'kaadu', 'flashspeeder'], umbara: ['umbmil'], malastare: ['myg_bankdroid'], chandrila: ['nb_warrior', 'nb_archer'] };
   const G0 = { malastare: GARRISONS.malastare };
   const fix = () => { const on = G.ERA === 'cw';
     GARRISONS.malastare = on ? [[0, 'myg_bankdroid', 2], [1, 'myg_bankdroid', 1], [1, 'myg_hailfire', 1], [2, 'myg_octu', 1]] : G0.malastare;
@@ -11696,6 +11697,140 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
     try { if (r === true && p) { const eta = S.units.find((u) => u.at.k === 'hex' && UT[u.t] && UT[u.t].eta && G.cargoOf(S, u.id).some((x) => x.id === hid)); const ring = eta && ringOf(S, eta);
       if (ring && ring.at.k === 'hex' && G.orbit(S, p).includes(ring.at.h) && !G.unitsAtHex(S, ring.at.h, G.other(f)).length) eta.at = { k: 'hex', h: ring.at.h }; } } catch (e) {}
     return r; };
+}
+
+// D195a: events that need their character in play wait for them. Ahsoka can only leave the Order while she is on the
+// board, and only come back after she has left; the Grand Admiral only "returns" after Thrawn has been Eliminated.
+// A gated event that can't happen yet goes to the bottom of the deck and the next one is drawn instead.
+{
+  const ahsokaIn = (S) => S.units.some((u) => u.fac === 'E' && u.hp > 0 && (u.cmdr === 'ahsoka' || u.cmdr === 'ahsoka332' || G.heroOf(u) === 'cw_ahsoka'));
+  const OK = { cw_ahsoka: (S) => ahsokaIn(S) && !S.ahsokaGone, cw_ahsoka_back: (S) => S.ahsokaGone != null && !S.ahsokaBack, thrawnback: (S) => !!S.thrawnQueued && !S.thrawnBack };
+  const ge = G.galaxyEvent; G.galaxyEvent = async function (S, ...a) {
+    try { const ev = S.events; if (ev && ev.length > 1) for (let i = 0; i < ev.length; i++) { const top = ev[ev.length - 1]; if (!OK[top] || OK[top](S)) break; ev.unshift(ev.pop()); } } catch (e) {}
+    const top = S.events && S.events[S.events.length - 1];
+    if (top && OK[top] && !OK[top](S)) { S.events.pop(); S.event = null; return; }
+    return ge.call(this, S, ...a); };
+  const ce = G.cwEvent; if (ce) G.cwEvent = (S, id) => { if (OK[id] && !OK[id](S)) { (S.events = S.events || []).unshift(id); G.log(S, id === 'cw_ahsoka_back' ? 'Ahsoka has not left the Order, so there is nothing to return from (the card goes back in the deck).' : 'Ahsoka is not in play yet, so she cannot leave the Order (the card goes back in the deck).', 'event'); return; } return ce(S, id); };
+}
+
+// D195a: the batch-64 units. Republic specialists from Kamino (bomb squad, shadow troopers, Delta Squad, Clone Force 99),
+// Coruscant police and riot clones, artillery, swamp speeders, V-19 Torrents and the stealth ship; Yularen and Chewbacca.
+// Separatist B1/B2 variants, the super grappler, B3, the Techno Union's organic decimator, droid artillery, and Grievous's
+// IG-200 MagnaGuards, Gor and the Soulless One (all need Grievous in play). Geonosians (spear warriors, spies, the Brood
+// Alpha, Sun Fac, Queen Karina), Umbarans (snipers, vixus, flying creatures, spiders) and Karkarodons. Pre Vizsla and
+// Bo-Katan; Jango Fett and Aurra Sing hunt for hire in the Clone Wars. Dathomir's Mother Talzin, Old Daka (who raises
+// undead Nightsisters), witches; Skako's Poletecs and keeradaks; Death Watch on Mandalore. Commanders turn grey after Order 66.
+{
+  const cw = (S) => S && S.era === 'cw';
+  const U = (id, o) => { UT[id] = { fac: 'X', layer: 'g', cls: 'inf', col: 'w', size: 1, res: {}, era: 'cw', ...o }; };
+  const R = { ra: 1 };
+  // ---- Republic ----
+  U('cw_bombsquad', { cwfac: 'E', name: 'Clone Bomb Squad', hp: 2, atk: 2, def: 2, col: 'r', pp: 3, res: { te: 1 }, at: 'base', planet: 'kamino', limit: 4, ico: 'BMB', text: 'Demolition clones in blast armour: heavy (red) dice that crack walkers, tanks and fortifications. Trained on Kamino.' });
+  U('cw_shadowtrooper', { cwfac: 'E', name: 'Clone Shadow Trooper', hp: 2, atk: 2, def: 3, pp: 3, res: { te: 1 }, at: 'base', planet: 'kamino', limit: 4, ico: 'SHD', text: 'Clones in black stealth armour: hard to hit. Trained on Kamino.' });
+  U('cw_csf', { cwfac: 'E', name: 'Coruscant Security Officer', hp: 1, atk: 1, def: 2, pp: 1, at: 'base', planet: 'coruscant', limit: 6, ico: 'CSF', text: 'Coruscant Security Force police: cheap guards for the capital.' });
+  U('cw_riot', { cwfac: 'E', name: 'Coruscant Guard Riot Clone', hp: 2, atk: 1, def: 3, pp: 2, at: 'base', planet: 'coruscant', limit: 6, ico: 'RIOT', text: 'Coruscant Guard riot trooper with a shield and stun baton: built to hold a line, not to win a firefight.' });
+  const RC = { cwfac: 'E', hp: 3, atk: 3, def: 3, col: 'r', pp: 4, res: { te: 1, ra: 1 }, at: 'base', planet: 'kamino', limit: 1, elite: 'hardened' };
+  U('cw_delta_boss', { ...RC, name: 'Boss (RC-1138)', ico: 'DLT', text: 'Leader of Delta Squad, Republic commandos in Katarn armour.' });
+  U('cw_delta_fixer', { ...RC, name: 'Fixer (RC-1140)', ico: 'DLT', text: 'Delta Squad’s second in command and slicer.' });
+  U('cw_delta_scorch', { ...RC, name: 'Scorch (RC-1262)', ico: 'DLT', text: 'Delta Squad’s demolitions expert.' });
+  U('cw_delta_sev', { ...RC, name: 'Sev (RC-1207)', atk: 4, def: 2, ico: 'DLT', text: 'Delta Squad’s sniper.' });
+  const CF = { cwfac: 'E', col: 'r', pp: 4, res: { te: 1, ra: 1 }, at: 'base', planet: 'kamino', limit: 1, elite: 'hardened' };
+  U('cw_cf_hunter', { ...CF, name: 'Hunter (Clone Force 99)', hp: 3, atk: 3, def: 3, ico: '99', text: 'Sergeant of the Bad Batch, with enhanced senses.' });
+  U('cw_cf_wrecker', { ...CF, name: 'Wrecker (Clone Force 99)', hp: 4, atk: 3, def: 2, ico: '99', text: 'The Bad Batch’s enormously strong heavy gunner.' });
+  U('cw_cf_tech', { ...CF, name: 'Tech (Clone Force 99)', hp: 2, atk: 2, col: 'w', def: 3, ico: '99', text: 'The Bad Batch’s technical genius.' });
+  U('cw_cf_crosshair', { ...CF, name: 'Crosshair (Clone Force 99)', hp: 2, atk: 4, def: 2, ico: '99', text: 'The Bad Batch’s sharpshooter.' });
+  U('cw_cf_echo', { ...CF, name: 'Echo (Clone Force 99)', hp: 3, atk: 2, def: 3, ico: '99', text: 'The ARC trooper rescued from Skako Minor, now part machine, flying with the Bad Batch.' });
+  U('cw_repcannon', { cwfac: 'E', name: 'Republic Artillery Cannon', cls: 'veh', hp: 3, atk: 3, def: 1, col: 'r', pp: 4, res: { du: 2, te: 1 }, at: 'vf', size: 2, limit: 4, ico: 'ART', text: 'Towed clone artillery piece: heavy guns, thin armour.' });
+  U('cw_swamp', { cwfac: 'E', name: 'Swamp Speeder', cls: 'veh', hp: 2, atk: 2, def: 1, pp: 3, res: { du: 1, fu: 1 }, at: 'vf', size: 2, limit: 4, ico: 'ISP', text: 'Clone infantry support platform from the Battle of Kashyyyk: fast over water and swamp.' });
+  U('cw_v19', { cwfac: 'E', name: 'V-19 Torrent', layer: 's', cls: 'fighter', hp: 1, atk: 2, def: 2, pp: 2, res: { du: 1, ti: 1 }, at: 'sy', limit: 12, ico: 'V19', text: 'Early-war Republic starfighter with folding wings and concussion missiles.' });
+  U('cw_stealth', { cwfac: 'E', name: 'Republic Stealth Ship', layer: 's', cls: 'corvette', hp: 3, sh: 1, atk: 2, def: 3, col: 'r', pp: 5, res: { du: 2, te: 2, ti: 1 }, at: 'sy', limit: 1, slots: 2, ico: 'IPV', text: 'The IPV-2C prototype stealth corvette Anakin flew through Trench’s blockade of Christophsis.' });
+  if (G.FAST && !G.FAST.includes('cw_swamp')) G.FAST.push('cw_swamp');
+  // ---- Separatists ----
+  const DF = { cwfac: 'R', droid: true, at: 'df', res: { du: 1 } };
+  U('cw_b1staff', { ...DF, name: 'B1 Electrostaff Droid', hp: 1, atk: 2, def: 1, pp: 1, limit: 8, ico: 'B1', text: 'B1 battle droid with an electrostaff for close combat.' });
+  U('cw_b1flame', { ...DF, name: 'B1 Flamethrower Droid', hp: 1, atk: 2, def: 1, col: 'r', pp: 2, limit: 6, ico: 'B1', text: 'B1 with a flamethrower: heavy (red) dice.' });
+  U('cw_b1grap', { ...DF, name: 'B1 Grappler Droid', hp: 1, atk: 1, def: 1, pp: 1, limit: 6, ico: 'B1', text: 'B1 with grappling claws for boarding and climbing.' });
+  U('cw_b2grap', { ...DF, name: 'B2 Grappler Super Battle Droid', hp: 2, atk: 2, def: 2, pp: 3, limit: 6, ico: 'B2', text: 'B2 super battle droid with a grappling arm.' });
+  U('cw_supergrap', { ...DF, name: 'Super Grappler Droid', hp: 3, atk: 3, def: 2, col: 'r', pp: 4, res: { du: 2 }, limit: 4, ico: 'SG', text: 'Heavy grappling droid that tears into armour.' });
+  U('cw_b3', { ...DF, name: 'B3 Ultra Battle Droid', hp: 5, atk: 4, def: 3, col: 'r', pp: 6, res: { du: 2, te: 2 }, limit: 2, size: 2, ico: 'B3', text: 'The deadliest battle droid ever built, but costly and plagued by technical problems, so never mass-produced.' });
+  U('cw_decimator', { ...DF, name: 'S/D Decimator', hp: 2, atk: 4, def: 2, col: 'r', pp: 5, res: { du: 1, te: 2 }, planet: 'skako', limit: 1, ico: 'DEC', text: 'Wat Tambor’s prototype hunter of living things: energy tendrils that find and burn organics, and a laser cutter that goes through sealed doors. Only one, built on Skako Minor.' });
+  U('cw_ig200', { ...DF, name: 'IG-200 MagnaGuard', hp: 3, atk: 3, def: 3, col: 'r', pp: 4, res: { du: 1, te: 1 }, limit: 4, ico: 'IG', grievous: true, text: 'Upgraded MagnaGuard of General Grievous’s bodyguard. Needs Grievous in play.' });
+  U('cw_droidcannon', { cwfac: 'R', droid: true, name: 'Droid Artillery Cannon', cls: 'veh', hp: 3, atk: 3, def: 1, col: 'r', pp: 4, res: { du: 2, te: 1 }, at: 'vf', size: 2, limit: 4, ico: 'ART', text: 'Separatist artillery piece: heavy guns, thin armour.' });
+  U('cw_gor', { cwfac: 'R', name: 'Gor', cls: 'inf', hp: 6, atk: 4, def: 2, col: 'r', pp: 6, res: { ra: 2 }, at: 'base', limit: 1, size: 2, ico: 'GOR', grievous: true, text: 'Grievous’s armoured roggwart with four cybernetic arms. Needs Grievous in play.' });
+  U('cw_soulless', { cwfac: 'R', name: 'Soulless One', layer: 's', cls: 'fighter', hp: 2, sh: 1, atk: 3, def: 3, pp: 0, at: 'none', limit: 1, slots: 0, hship: 'cw_grievous', fast: true, ico: 'SO', text: 'General Grievous’s personal starfighter: it lands and takes off with him.' });
+  const GEO = { cwfac: 'R', at: 'base', planet: 'geonosis', res: R };
+  U('cw_geospy', { ...GEO, name: 'Geonosian Spy', hp: 1, atk: 1, def: 2, pp: 2, limit: 3, ico: 'GEO', text: 'Geonosian scout and spy, hard to pin down.' });
+  U('cw_broodalpha', { ...GEO, name: 'Geonosian Brood Alpha', hp: 3, atk: 3, def: 2, col: 'r', pp: 4, limit: 2, ico: 'GEO', text: 'A hive’s war leader.' });
+  U('cw_sunfac', { ...GEO, name: 'Sun Fac', hp: 3, atk: 2, def: 3, col: 'r', pp: 5, limit: 1, ico: 'GEO', text: 'Poggle the Lesser’s chief lieutenant.' });
+  U('cw_karina', { cwfac: 'R', name: 'Queen Karina the Great', hp: 6, atk: 2, def: 3, col: 'r', pp: 0, at: 'none', limit: 1, size: 3, immobile: true, ico: 'Q', text: 'The Geonosian queen in the hive beneath the Progenitor catacombs. She never leaves it.' });
+  const UMB = { cwfac: 'R', at: 'base', planet: 'umbara', res: R };
+  U('cw_umbsniper', { ...UMB, name: 'Umbaran Sniper', hp: 1, atk: 3, def: 1, col: 'r', pp: 2, limit: 4, ico: 'UMB', text: 'Umbaran militia marksman with an energy rifle.' });
+  U('cw_vixus', { ...UMB, name: 'Vixus', hp: 4, atk: 3, def: 1, col: 'r', pp: 3, limit: 2, size: 2, ico: 'VIX', text: 'Umbara’s carnivorous tentacled vixus, coaxed to fight for the Separatists.' });
+  U('cw_umbflyer', { ...UMB, name: 'Umbaran Flying Creature', hp: 2, atk: 2, def: 2, pp: 2, limit: 4, ico: 'UMB', text: 'A winged predator of Umbara’s dark skies.' });
+  U('cw_umbspiders', { ...UMB, name: 'Umbaran Spiders', hp: 1, atk: 2, def: 1, pp: 1, limit: 6, ico: 'UMB', text: 'A swarm of small Umbaran spiders.' });
+  U('cw_karkarodon', { cwfac: 'R', name: 'Karkarodon Warrior', hp: 2, atk: 3, def: 2, pp: 2, res: R, at: 'base', planet: 'moncala', limit: 6, ico: 'KRK', text: 'Riff Tamson’s shark-folk warriors from the invasion of Mon Cala.' });
+  // ---- native peoples (anyone holding a Base there can raise them) ----
+  const NAT = { cwfac: 'N', at: 'base', res: R };
+  U('cw_poletec', { ...NAT, planet: 'skako', name: 'Poletec Warrior', hp: 1, atk: 2, def: 1, pp: 1, limit: 6, ico: 'POL', text: 'Poletec of Skako Minor, who fought the Techno Union for their homeland.' });
+  U('cw_keeradak', { ...NAT, planet: 'skako', name: 'Keeradak Rider', hp: 2, atk: 2, def: 2, pp: 2, limit: 4, ico: 'KRD', text: 'Poletec rider on a winged keeradak.' });
+  U('cw_dwlt', { ...NAT, planet: 'concordia', name: 'Death Watch Lieutenant', hp: 2, atk: 3, def: 2, col: 'r', pp: 3, limit: 4, jet: true, ico: 'DW', text: 'Mandalorian Death Watch officer with a jetpack.' });
+  U('cw_nswitch', { ...NAT, planet: 'chandrila', name: 'Nightsister Witch', hp: 2, atk: 2, def: 2, pp: 2, limit: 4, ico: 'NS', text: 'Nightsister of Dathomir who wields green magick.' });
+  U('cw_nsundead', { cwfac: 'X', name: 'Undead Nightsister', hp: 1, atk: 2, def: 1, pp: 0, at: 'none', limit: 6, ico: 'UND', text: 'A dead Nightsister raised by Old Daka’s magick.' });
+  U('cw_talzin', { cwfac: 'X', name: 'Mother Talzin', hp: 5, atk: 4, def: 4, col: 'x', pp: 0, at: 'none', limit: 1, ico: 'MT', text: 'Leader of the Nightsisters and Maul’s mother.' });
+  U('cw_olddaka', { cwfac: 'X', name: 'Old Daka', hp: 3, atk: 1, def: 3, pp: 0, at: 'none', limit: 1, ico: 'OD', text: 'The oldest Nightsister. While she lives she raises one undead Nightsister in her region each round (up to 3).' });
+  // ---- heroes ----
+  const H = {
+    cw_yularen: { fac: 'X', cwfac: 'E', name: 'Admiral Wullf Yularen', hp: 2, dice: 2, cost: 3, col: 'w', era: 'cw', text: 'Republic admiral of the Open Circle Fleet, captain of the Resolute.' },
+    cw_chewie: { fac: 'X', cwfac: 'E', name: 'Chewbacca', hp: 4, dice: 3, cost: 4, col: 'r', era: 'cw', text: 'Wookiee warrior with a bowcaster who fought for Kashyyyk alongside the Republic.' },
+    cw_previzsla: { fac: 'X', cwfac: 'R', name: 'Pre Vizsla', hp: 3, dice: 3, cost: 4, col: 'x', era: 'cw', text: 'Leader of Death Watch, wielding the Darksaber.' },
+    cw_bokatan: { fac: 'X', cwfac: 'R', name: 'Bo-Katan Kryze', hp: 3, dice: 3, cost: 4, col: 'r', era: 'cw', text: 'Death Watch lieutenant and leader of the Nite Owls.' },
+  };
+  for (const [id, h] of Object.entries(H)) { HEROES[id] = h; UT['h_' + id] = { name: h.name, fac: 'X', cwfac: h.cwfac, layer: 'g', cls: 'hero', hero: id, hp: h.hp, atk: h.dice, def: h.dice, col: h.col, pp: Math.max(5, h.cost * 2), res: {}, at: 'none', size: 1, limit: 1, ico: '★', era: 'cw', jet: id === 'cw_previzsla' || id === 'cw_bokatan' }; }
+  // ---- Clone Wars bounty hunters ----
+  const HU = { jango: { name: 'Jango Fett', cr: 7, hp: 3, dice: 3, col: 'r', cap: 3, ship: 'slave1', text: 'The clones’ template, with a jetpack and twin WESTAR-34 blasters.' },
+    aurra: { name: 'Aurra Sing', cr: 5, hp: 2, dice: 3, col: 'r', cap: 2, ship: 'hship', text: 'Chalk-skinned sniper and assassin with a long rifle.' } };
+  for (const [id, h] of Object.entries(HU)) { HUNTERS[id] = h; HEROES[id] = { ...h, fac: 'N', hunter: true, cost: 0 }; UT['h_' + id] = { name: h.name, fac: 'N', layer: 'g', cls: 'hero', hero: id, hunter: true, hp: h.hp, atk: h.dice, def: h.dice, col: h.col, pp: 6, res: {}, at: 'none', size: 1, limit: 1, jet: id === 'jango' }; }
+  const ih = G.initHunters; G.initHunters = function (S) { const r = ih.apply(this, arguments); if (S && S.hunt && !cw(S)) { S.hunt.pool = (S.hunt.pool || []).filter((k) => !HU[k]); S.hunt.row = (S.hunt.row || []).filter((k) => !HU[k]); } return r; };
+  // ---- Grievous's own units need him in play ----
+  const grievousIn = (S, f) => S.units.some((u) => u.fac === f && u.hp > 0 && G.heroOf(u) === 'cw_grievous');
+  const bs = G.buildSites; G.buildSites = function (S, f, t, ...a) { if (UT[t] && UT[t].grievous && cw(S) && !grievousIn(S, f)) return []; return bs.call(this, S, f, t, ...a); };
+  // ---- Dathomir's Nightsisters hold their world in the Clone Wars ----
+  const G0 = GARRISONS.chandrila;
+  const fix = () => { GARRISONS.chandrila = G.ERA === 'cw' ? [[0, 'cw_talzin', 1], [0, 'cw_nswitch', 2], [1, 'nb_warrior', 2], [2, 'nb_archer', 1], [2, 'cw_olddaka', 1]].filter(([, t]) => UT[t]) : G0; };
+  const ae = G.applyEra; G.applyEra = function () { const r = ae.apply(this, arguments); fix(); return r; }; fix();
+  // ---- setup: Queen Karina, Grievous's ship ----
+  const su = G.setup; G.setup = function (S) { const r = su.apply(this, arguments); try { if (cw(S)) { const P = S.planets.geonosis; const ri = P ? P.regions.findIndex((rg) => rg.owner === 'R') : -1; if (ri >= 0 && !S.units.some((u) => u.t === 'cw_karina')) G.spawn(S, 'cw_karina', 'R', { k: 'reg', p: 'geonosis', ri }).ap = 0; } } catch (e) { console.warn('karina', e); } return r; };
+  const rr = G.runRound; G.runRound = async function (S) {
+    try { if (cw(S) && !S.purge) { const g = S.units.find((u) => G.heroOf(u) === 'cw_grievous' && u.hp > 0 && u.at.k === 'reg'); if (g && !S.units.some((u) => u.t === 'cw_soulless' && u.hp > 0) && !S.soullessGiven) { S.soullessGiven = true; const sh = G.spawn(S, 'cw_soulless', g.fac, { k: 'stow', hero: g.id, p: g.at.p, ri: g.at.ri }); sh.ap = 0; sh.owner = g.id; } } } catch (e) {}
+    const r = await rr.apply(this, arguments);
+    try { if (cw(S) && !S.dry && S.phase !== 'over') for (const d of S.units.filter((u) => u.t === 'cw_olddaka' && u.hp > 0 && u.at.k === 'reg')) { const here = G.unitsAtReg(S, d.at.p, d.at.ri).filter((u) => u.t === 'cw_nsundead' && u.hp > 0).length; if (here < 3) { const z = G.spawn(S, 'cw_nsundead', d.fac, { k: 'reg', p: d.at.p, ri: d.at.ri }); z.ap = 0; G.log(S, `Old Daka chants over the dead of ${S.planets[d.at.p].name}: an undead Nightsister rises.`, 'warn'); } } } catch (e) {}
+    return r; };
+}
+
+// D195b: Separatist hero ships and the Scarab. Dooku's solar sailer, Ventress's Ginivex fanblade and Grievous's Soulless
+// One land and take off with them; Wat Tambor's Techno Union flagship and Admiral Trench's flagship wait in orbit; Jango
+// flies a Slave I in his own colours. The Scarab is an armoured, shielded Separatist droid starfighter that needs no
+// control ship. MagnaGuards give way to Grievous's IG-200s while he is in play, and the Geonosian warrior wears the new art.
+{
+  const cw = (S) => S && S.era === 'cw';
+  const SH = (id, o) => { UT[id] = { fac: 'X', cwfac: 'R', layer: 's', res: {}, pp: 0, at: 'none', limit: 1, slots: 0, era: 'cw', ...o }; };
+  SH('cw_sailer', { name: 'Dooku’s Solar Sailer', cls: 'transport', hp: 3, sh: 2, atk: 1, def: 3, col: 'w', slots: 1, fast: true, hship: 'cw_dooku', ico: 'SAIL', text: 'Count Dooku’s Punworcca 116 sloop with its Geonosian solar sail. It lands and takes off with him.' });
+  SH('cw_ginivex', { name: 'Ventress’s Ginivex', cls: 'fighter', hp: 2, sh: 1, atk: 3, def: 3, col: 'w', fast: true, hship: 'cw_ventress', ico: 'GNX', text: 'Asajj Ventress’s Ginivex-class fanblade starfighter. It lands and takes off with her.' });
+  SH('cw_tuflag', { name: 'Techno Union Flagship', cls: 'capital', hp: 6, sh: 3, atk: 3, def: 3, col: 'r', slots: 4, hship: 'cw_tambor', ico: 'TU', text: 'Wat Tambor’s Techno Union starship. It waits in orbit while he is on the ground.' });
+  SH('cw_trenchflag', { name: 'Trench’s Flagship', cls: 'capital', hp: 8, sh: 3, atk: 4, def: 3, col: 'r', slots: 4, hship: 'cw_trench', ico: 'TRN', text: 'Admiral Trench’s dreadnought. It waits in orbit while he is on the ground.' });
+  UT.cw_scarab = { fac: 'X', cwfac: 'R', name: 'Scarab Droid Starfighter', layer: 's', cls: 'fighter', hp: 2, sh: 1, atk: 2, def: 2, col: 'w', droid: true, pp: 3, res: { du: 1, te: 1 }, at: 'sy', limit: 8, era: 'cw', ico: 'SCB', text: 'The Vulture’s predecessor: slower, but armoured and shielded, and it needs no droid control ship.' };
+  // Jango's Slave I keeps its own id (it is the hunters' Slave I) and takes Jango's colours in the Clone Wars
+  const ae = G.applyEra; G.applyEra = function (era) { const r = ae.apply(this, arguments); if (era === 'cw' && window.CW_ARTMAP) { const M = window.CW_ARTMAP; if (BUILTIN_ART.cw_slave1) M.slave1 = 'cw_slave1'; if (BUILTIN_ART.cw_geospear) M.geonosian = 'cw_geospear'; } return r; };
+  // MagnaGuards are replaced by IG-200s while Grievous is in play
+  const grievousIn = (S, f) => S.units.some((u) => u.fac === f && u.hp > 0 && G.heroOf(u) === 'cw_grievous');
+  const bs = G.buildSites; G.buildSites = function (S, f, t, ...a) { if (t === 'magna' && cw(S) && grievousIn(S, f)) return []; return bs.call(this, S, f, t, ...a); };
+  // heroes already on the board get their ship once (bought heroes get it on arrival through the usual hero-ship rule)
+  const give = (S) => { if (!cw(S) || S.purge) return; S.sepShip = S.sepShip || {};
+    for (const h of S.units) { const hid = G.heroOf(h); if (!hid || h.fac !== 'R' || h.hp <= 0 || h.at.k !== 'reg') continue; const t = G.heroShipType(hid); if (!t || S.sepShip[t] || UT[t].era !== 'cw') continue; S.sepShip[t] = true; if (S.units.some((u) => u.t === t && u.hp > 0)) continue;
+      if (UT[t].cls === 'capital') { const hk = G.freeNear(S, 'R', h.at.p); if (hk) { const u = G.spawn(S, t, 'R', { k: 'hex', h: hk }); u.ap = 0; u.owner = h.id; } }
+      else { const u = G.spawn(S, t, 'R', { k: 'stow', hero: h.id, p: h.at.p, ri: h.at.ri }); u.ap = 0; u.owner = h.id; } } };
+  const su = G.setup; G.setup = function (S) { const r = su.apply(this, arguments); try { give(S); } catch (e) { console.warn('sep ships', e); } return r; };
+  const rr = G.runRound; G.runRound = async function (S) { try { give(S); } catch (e) {} return rr.apply(this, arguments); };
 }
 
 boot();

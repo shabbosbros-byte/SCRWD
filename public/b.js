@@ -9133,7 +9133,7 @@ BUILTIN_ART.h_anakin=BUILTIN_ART.h_vader||BUILTIN_ART.vader;
 // whole war: one plain instruction at a time, a "Show me" glow on the thing to tap, first-time tips, and a short
 // briefing each time something new unlocks. State lives in S.beg = { seen: {}, min: false, l0: log index }.
 
-var SCRWD_BUILD = 'v195c · 31 Dec 2026';
+var SCRWD_BUILD = 'v195d · 31 Dec 2026';
 var COACH = { marked: null, show: false, tip: null, lastKey: '', l0: 0 };
 
 function begStart(side) { // called from the title screen
@@ -11837,7 +11837,7 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
 // D195c: space creatures, escape pods, three structures, and the Empire's own troopers after Order 66.
 // Purrgil herds drift across open space and now and then jump through hyperspace; ships caught in their path can be
 // battered (a 6 on a die: 1 damage). Gas gulper swarms drift too and siphon 1 Fuel from a side whose ships share their
-// sector. When a ship is destroyed in space, the troops aboard get away in an escape pod: a friendly ship in that sector
+// sector [now: neebray mantas living in the nebulas]. When a ship is destroyed in space, the troops aboard get away in an escape pod: a friendly ship in that sector
 // picks them up at the end of the round, enemy ships shoot it down (Separatist buzz droids tear it open), and a pod
 // nobody reaches by the end of the next round is lost. The Citadel is the Separatists' fortress prison (+1 defence die
 // for Separatists defending its region, +1 more with Osi Sobeck). Grievous's lair, once built, is where Gor is raised,
@@ -11849,7 +11849,7 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
   const cw = (S) => S && S.era === 'cw';
   const SPACE = { fac: 'G', layer: 's', res: {}, pp: 0, at: 'none', col: 'w', immobile: true, era: 'cw' };
   UT.cw_purrgil = { ...SPACE, name: 'Purrgil Herd', cls: 'transport', hp: 8, sh: 0, atk: 0, def: 3, limit: 9, slots: 0, purrgil: true, ico: 'PUR', text: 'Space-whales that swim between the stars and jump through hyperspace. They drift across open space; a ship caught in their path takes 1 damage on a 6.' };
-  UT.cw_gulper = { ...SPACE, name: 'Gas Gulper Swarm', cls: 'transport', hp: 1, sh: 0, atk: 0, def: 1, limit: 9, slots: 0, gulper: true, ico: 'GUL', text: 'A drifting swarm of gas-eating creatures. A side with ships in its sector at the end of the round loses 1 Fuel. Shoot it to clear it.' };
+  UT.cw_gulper = { ...SPACE, name: 'Neebray Mantas', cls: 'transport', hp: 2, sh: 0, atk: 0, def: 2, limit: 9, slots: 0, gulper: true, ico: 'NEE', text: 'Gas-eating neebray mantas, the giants of the Kaliida Nebula. They live in nebulas and drift between them; a starfighter, bomber or transport threading through the herd hits one on a 6 (1 damage).' };
   UT.cw_pod = { ...SPACE, fac: 'X', name: 'Escape Pod', cls: 'transport', hp: 1, sh: 0, atk: 0, def: 1, limit: 99, slots: 12, pod: true, ico: 'POD', text: 'Survivors of a destroyed ship. A friendly ship in this sector picks them up at the end of the round; enemy ships shoot it down. Lost if nobody reaches it by the end of next round.' };
   UT.cw_citadel = { fac: 'X', cwfac: 'R', name: 'The Citadel', layer: 'g', cls: 'inf', hp: 8, atk: 3, def: 4, col: 'r', pp: 10, res: { du: 3, te: 2 }, at: 'base', limit: 1, size: 3, immobile: true, era: 'cw', ico: 'CIT', text: 'The Separatists’ fortress prison. Separatists defending its region roll +1 defence die (+1 more with Osi Sobeck there). It never moves.' };
   UT.cw_lair = { fac: 'X', cwfac: 'R', name: 'Grievous’s Lair', layer: 'g', cls: 'inf', hp: 6, atk: 2, def: 4, col: 'r', pp: 8, res: { du: 2, te: 2 }, at: 'base', limit: 1, size: 3, immobile: true, era: 'cw', grievous: true, ico: 'LAIR', text: 'General Grievous’s fortress. Gor is raised only here, and Grievous heals fully at the start of each round he spends in it. Needs Grievous in play; it can be rebuilt if destroyed.' };
@@ -11883,8 +11883,11 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
       if (G.d6(S) === 6) { const far = Object.keys(S.hexes).filter((h) => openHex(S, h) && G.hexDist(h, pg.at.h) >= 4); if (far.length) { pg.at.h = far[Math.floor(G.rand(S) * far.length)]; G.log(S, 'A purrgil herd leaps into hyperspace and reappears across the galaxy.', 'event'); continue; } }
       for (const off of [0, 1, 5, 3]) { const di = (pg.drift + off) % 6; const nx = G.slide(S, pg.at.h, di, 1, null); if (nx !== pg.at.h && openHex(S, nx)) { if (off === 3) pg.drift = di; pg.at.h = nx; break; } }
       for (const f of ['E', 'R']) for (const c of ships(S, pg.at.h, f)) if (UT[c.t].cls !== 'capital' && G.d6(S) === 6) { G.damage(c); G.log(S, `The ${G.uname(S, c)} is caught in a purrgil herd’s wake (1 damage).`, 'warn'); if (c.hp <= 0) G.kill(S, c, null); } }
-    for (const gl of S.units.filter((u) => u.t === 'cw_gulper' && u.hp > 0 && u.at.k === 'hex')) { const nb = G.neighbors(S, gl.at.h).filter((h) => openHex(S, h)); if (nb.length && G.d6(S) >= 3) gl.at.h = nb[Math.floor(G.rand(S) * nb.length)];
-      for (const f of ['E', 'R']) if (ships(S, gl.at.h, f).length && (S.fac[f].res.fu || 0) > 0) { S.fac[f].res.fu--; G.log(S, `Gas gulpers swarm the ${FACN[f]} ships at ${G.hexName(S, gl.at.h)} and siphon off 1 Fuel.`, 'warn'); } }
+    const neb = (h) => S.hexes[h] && S.hexes[h].haz === 'nebula'; const nebs = Object.keys(S.hexes).filter(neb);
+    for (const gl of S.units.filter((u) => u.t === 'cw_gulper' && u.hp > 0 && u.at.k === 'hex')) {
+      if (!neb(gl.at.h) && nebs.length) { gl.at.h = nebs.sort((a, b) => G.hexDist(a, gl.at.h) - G.hexDist(b, gl.at.h))[0]; }
+      else if (G.d6(S) === 6 && nebs.length > 1) { const to = nebs.filter((h) => h !== gl.at.h); gl.at.h = to[Math.floor(G.rand(S) * to.length)]; G.log(S, 'A herd of neebray mantas drifts off to another nebula.', 'event'); }
+      for (const f of ['E', 'R']) for (const c of ships(S, gl.at.h, f)) if (['fighter', 'bomber', 'transport'].includes(UT[c.t].cls) && G.d6(S) === 6) { G.damage(c); G.log(S, `The ${G.uname(S, c)} clips a neebray manta in the nebula (1 damage).`, 'warn'); if (c.hp <= 0) G.kill(S, c, null); } }
     for (const pod of S.units.filter((u) => u.t === 'cw_pod' && u.hp > 0)) { const h = pod.at.h, f = pod.fac, foe = G.other(f); const crew = G.cargoOf(S, pod.id);
       const friend = ships(S, h, f).filter((x) => x.id !== pod.id && (UT[x.t].slots || 0) > 0).sort((a, b) => (UT[b.t].slots || 0) - (UT[a.t].slots || 0))[0];
       if (friend) { for (const x of crew) x.at = { k: 'cargo', c: friend.id }; S.units = S.units.filter((x) => x !== pod); G.log(S, `The ${G.uname(S, friend)} picks up ${G.pl(crew.length, 'survivor')} from an escape pod.`, 'event'); continue; }
@@ -11910,7 +11913,7 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
   const su = G.setup; G.setup = function (S) { const r = su.apply(this, arguments); try { if (cw(S) && !S.units.some((u) => u.t === 'cw_purrgil')) { const starts = Object.values(S.planets).filter((P) => P.regions.some((rg) => rg.owner === 'E' || rg.owner === 'R')).map((P) => P.hex);
       const open = G.shuffle(S, Object.keys(S.hexes).filter((h) => openHex(S, h) && starts.every((x) => G.hexDist(x, h) >= 2)));
       for (let i = 0; i < 2 && open.length; i++) { const u = G.spawn(S, 'cw_purrgil', 'G', { k: 'hex', h: open.pop() }); u.ap = 0; }
-      for (let i = 0; i < 3 && open.length; i++) { const u = G.spawn(S, 'cw_gulper', 'G', { k: 'hex', h: open.pop() }); u.ap = 0; } } } catch (e) { console.warn('creatures', e); } return r; };
+      for (const h of Object.keys(S.hexes).filter((x) => S.hexes[x].haz === 'nebula')) { const u = G.spawn(S, 'cw_gulper', 'G', { k: 'hex', h }); u.ap = 0; } } } catch (e) { console.warn('creatures', e); } return r; };
 }
 
 // D195d: seven CX clone assassins, each its own unit with its own stats and ability (training a CX on Kamino gives you

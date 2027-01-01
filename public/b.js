@@ -6025,7 +6025,8 @@ const artOf0 = (k) => k==='hs_kreel'?artOf('sentinel'):(['jawacrew','sandcrawler
 // a class squad (Heavy Trooper Team…) shows its own picture when there is one: art key <type>_<class> (D61)
 // Cosmetic pose variants are stable per unit ID; they never consume game RNG.
 const TC_DEATHWATCH_ART = ['deathwatch','deathwatch_flying','deathwatch_cape','deathwatch_sniper','deathwatch_slide'];
-const artKey = (u) => {
+const artKey = (u) => { const k = artKey0(u); try { if (u && u.p1 && typeof S !== 'undefined' && S && S.era === 'cw' && !S.purge && artOf('p1_' + k)) return 'p1_' + k; } catch (e) {} return k; };
+const artKey0 = (u) => {
   { const MYG = { myg_bankdroid: 'jx_bankguard', myg_octu: 'octuptarra', myg_hailfire: 'hailfire' }; if (u && MYG[u.t] && artOf(MYG[u.t])) return MYG[u.t]; }
   if (u && u.cmdr === 'ahsoka332' && artOf('h_ahsoka')) return 'h_ahsoka';
   if (typeof S !== 'undefined' && S && S.era === 'cw' && S.purge && u.fac === 'E' && artOf('imp_' + u.t)) return 'imp_' + u.t;
@@ -8393,7 +8394,7 @@ async function hostUI() {
   const m = modal(`<h2>Host an online game</h2><p class="sub">Your friend opens S.C.R.W.D on their phone, taps Play online → Join a game, and types your code.</p><p>Play as</p><div class="acts"><button id="hE">Empire</button><button id="hR" class="ghost">Rebels</button></div><div class="acts end"><button class="ghost" id="mclose">Cancel</button></div>`);
   $('#mclose').onclick = closeModal; const go = async (fac) => {
     const code = Array.from({ length: 4 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.floor(Math.random() * 24)]).join('');
-    ME = fac; FOE = G.other(fac); modal(`<h2>Connecting…</h2>`); NET.db = NET.db || (await cap('db')); if (NET.db && NET.db.reset) { try { await NET.db.reset(code); } catch (e) {} } const err = await netConnect(code, 'H'); if (err) { modal(`<h2>Online play</h2><p>${esc(err)}</p><div class="acts end"><button id="mclose">OK</button></div>`); $('#mclose').onclick = closeModal; NET.on = false; return; }
+    ME = fac; FOE = G.other(fac); NET.swapN = 0; modal(`<h2>Connecting…</h2>`); NET.db = NET.db || (await cap('db')); if (NET.db && NET.db.reset) { try { await NET.db.reset(code); } catch (e) {} } const err = await netConnect(code, 'H'); if (err) { modal(`<h2>Online play</h2><p>${esc(err)}</p><div class="acts end"><button id="mclose">OK</button></div>`); $('#mclose').onclick = closeModal; NET.on = false; return; }
     NET.onJoin = () => { newOnlineGame(); }; await send({ k: 'open', hostFac: fac });
     modal(`<h2>Game code: <span class="code">${code}</span></h2><p>Tell your friend this code. You are the <b>${YOU()}</b>; they will be the <b>${THEM()}</b>.</p><p class="sub">Waiting for them to join… Keep this screen open.</p><div class="acts end"><button class="ghost" id="mclose">Cancel</button></div>`);
     $('#mclose').onclick = () => location.reload(); };
@@ -8406,7 +8407,7 @@ function joinUI() {
     modal(`<h2>Connecting…</h2>`); NET.db = NET.db || (await cap('db')); if (!NET.db) { modal(`<h2>Online play</h2><p>${netFail()}</p><div class="acts end"><button id="mclose">OK</button></div>`); $('#mclose').onclick = closeModal; return; }
     let g; try { g = await NET.db.doc('games/' + code).get(); } catch (e) { g = null; }
     if (!g || !g.exists || g.data().k !== 'open'||g.data().wire!==NETWIRE) { modal(`<h2>No game ${esc(code)}</h2><p class="sub">Check the code and that both devices use this same Multiplayer Update.</p><div class="acts end"><button id="mclose">OK</button></div>`); $('#mclose').onclick = closeModal; return; }
-    const d = g.data(); FOE = d.hostFac === 'R' ? 'R' : 'E'; ME = G.other(FOE); NET.seen = d.seq; S = null;
+    const d = g.data(); FOE = d.hostFac === 'R' ? 'R' : 'E'; ME = G.other(FOE); NET.seen = d.seq; S = null; NET.swapN = 0;
     const err = await netConnect(code, 'G'); if (err) { toast(err); return; } await send({ k: 'join' });
     modal(`<h2>Joined game ${esc(code)}</h2><p>You are the <b>${YOU()}</b>. Waiting for the host to start…</p>`); };
 }
@@ -8419,7 +8420,7 @@ function newOnlineGame() {
 }
 async function onlineLoop(){try{save();directCheckpoint();if(!NET.resume)await send({k:'sync',st:await zip(stateCopy())});while(S.phase!=='over'){await G.runRound(S);wait=null;chatApply(true);render();save();directCheckpoint();await send({k:'sync',st:await zip(stateCopy())});}await send({k:'over',st:await zip(stateCopy())});gameOverUI();}catch(e){console.error(e);netStatus('game paused · connection error');toast('Online game paused. Reconnect from the last completed round. '+e.message);}}
 async function resumeOnline(info, saved, fresh) {
-  ME = info.fac; FOE = G.other(ME); modal(`<h2>Reconnecting to game ${esc(info.code)}…</h2>`);
+  ME = info.fac; FOE = G.other(ME); NET.swapN = info.swapN || 0; modal(`<h2>Reconnecting to game ${esc(info.code)}…</h2>`);
   NET.holding = true; NET.held = []; const release = () => { NET.holding = false; const q = NET.held || []; NET.held = []; for (const x of q) onNet(x); };
   const err = await netConnect(info.code, info.me); if (err) NET.holding = false; if (err) { modal(`<h2>Online play</h2><p>${esc(err)}</p><div class="acts end"><button id="mclose">OK</button></div>`); $('#mclose').onclick = closeModal; return; }
   let d = null; try { const g = await NET.ref.get(); d = g.exists ? g.data() : null; } catch (e) {}
@@ -9123,7 +9124,7 @@ BUILTIN_ART.h_anakin=BUILTIN_ART.h_vader||BUILTIN_ART.vader;
 // whole war: one plain instruction at a time, a "Show me" glow on the thing to tap, first-time tips, and a short
 // briefing each time something new unlocks. State lives in S.beg = { seen: {}, min: false, l0: log index }.
 
-var SCRWD_BUILD = 'v195o · 1 Jan 2027';
+var SCRWD_BUILD = 'v195p · 1 Jan 2027';
 var COACH = { marked: null, show: false, tip: null, lastKey: '', l0: 0 };
 
 function begStart(side) { // called from the title screen
@@ -10897,7 +10898,7 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
     const ri = corRegion(S); const emp = G.spawn(S, 'h_cw_sidious', 'E', { k: 'reg', p: 'coruscant', ri: ri || 0 }); emp.ap = 0;
     S.heroDeck = { E: [], R: [] }; S.heroRow = { E: [], R: [] }; S.winVP = 0;
     // the players change seats: the Separatist player takes the Empire, the Republic player the Jedi
-    if (S.ctl) { const e = S.ctl.E; S.ctl.E = S.ctl.R; S.ctl.R = e; } try { if (typeof ME !== 'undefined' && !S.online) { ME = ME === 'E' ? 'R' : 'E'; FOE = ME === 'E' ? 'R' : 'E'; if (S.ctl && S.ctl.view) S.ctl.view = ME; } } catch (e) {}
+    if (S.ctl) { const e = S.ctl.E; S.ctl.E = S.ctl.R; S.ctl.R = e; } S.seatSwap = (S.seatSwap || 0) + 1; try { if (typeof NET !== 'undefined' && S.online) NET.swapN = S.seatSwap; } catch (e) {} try { if (typeof ME !== 'undefined') { ME = ME === 'E' ? 'R' : 'E'; FOE = ME === 'E' ? 'R' : 'E'; if (S.ctl && S.ctl.view) S.ctl.view = ME; } } catch (e) {}
     // survivors flee into hiding, each group to a far world with no clones on it
     { const groups = {}; for (const u of S.units.filter((x) => x.fac === 'R')) (groups[locOf(u)] = groups[locOf(u)] || []).push(u); const used = new Set();
       const spots = []; for (const P of Object.values(S.planets)) { if (P.dead || P.id === 'coruscant') continue; P.regions.forEach((rg, i) => { if (!S.units.some((x) => (x.fac === 'E' || x.fac === 'G') && x.hp > 0 && x.at.k === 'reg' && x.at.p === P.id)) spots.push({ p: P.id, ri: i, d: S.planets.coruscant ? G.hexDist(P.hex, S.planets.coruscant.hex) : 0 }); }); }
@@ -11101,7 +11102,7 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
 // D194k: Clone Wars screens: no start-world pick (the Separatists hold their four worlds), Clone Wars side picker, and clone/droid
 // pictures for unit types (build lists, info cards, class cards).
 {
-  const cwNow = () => { try { return (typeof S !== 'undefined' && S && S.era === 'cw') || (typeof PREF !== 'undefined' && PREF.era === 'cw'); } catch (e) { return false; } };
+  const cwNow = () => { try { if (typeof S !== 'undefined' && S && S.era) return S.era === 'cw'; return typeof PREF !== 'undefined' && PREF.era === 'cw'; } catch (e) { return false; } };
   if (typeof rebelStartUI === 'function') { const r0 = rebelStartUI; rebelStartUI = function (best) { if (typeof S !== 'undefined' && S && S.era === 'cw') return Promise.resolve(best); return r0.apply(this, arguments); }; }
   if (typeof modal === 'function') { const m0 = modal; modal = function (h, ...a) { if (typeof h === 'string' && cwNow()) {
       if (/id="spE"/.test(h)) h = h.replace(/<button id="spE">[\s\S]*?<\/button>/, '<button id="spE">Galactic Republic<small> · Coruscant, Naboo, Kamino and Kuat: Jedi generals, clone battalions and the Chancellor</small></button>').replace(/<button id="spR">[\s\S]*?<\/button>/, '<button id="spR">Separatist Alliance<small> · Geonosis, Umbara, Skako Minor and Colla: the droid army, Count Dooku and Darth Sidious in secret</small></button>');
@@ -12453,6 +12454,50 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
     const CW_AS = { sec_R: 'B1 Battle Droid', sec_E: 'Clone Trooper', cw_tk: 'Stormtrooper', cw_cx: 'Stormtrooper', cw_partisan: 'Rebel Trooper', cw_rebclone: 'Clone Trooper', cw_rcomm: 'Clone Trooper', cw_delta: 'Clone Trooper', cw_badbatch: 'Clone Trooper', cw_b3: 'B2 Super Battle Droid', cw_e4: 'B2 Super Battle Droid', cw_bxdip: 'BX Commando Droid', myg_bankdroid: 'B1 Battle Droid', cw_b1fire: 'B1 Battle Droid', cw_b1grap: 'B1 Battle Droid', cw_b1flame: 'B1 Battle Droid', cw_b1staff: 'B1 Battle Droid', cw_geospy: 'Geonosian', cw_broodalpha: 'Geonosian', cw_sunfac: 'Geonosian' };
     ssUnitNames = function (units) { let out; const S0 = typeof S !== 'undefined' ? S : null; if (S0 && S0.era === 'cw' && typeof SS_VOICE_AS === 'object') { const saved = {}; for (const [k, v] of Object.entries(CW_AS)) { saved[k] = SS_VOICE_AS[k]; SS_VOICE_AS[k] = k === 'sec_E' && S0.purge ? 'Stormtrooper' : v; } try { out = un.apply(this, arguments); } finally { for (const [k, v] of Object.entries(saved)) { if (v === undefined) delete SS_VOICE_AS[k]; else SS_VOICE_AS[k] = v; } } } else out = un.apply(this, arguments);
       return [...new Set(out.map((n) => NAME_AS[n] || n))]; }; }
+}
+// ---- D195p: Order 66 seat swap in online games. The host swaps in G.order66 (its S.ctl swap moves the
+// remote controller to the other faction); the guest swaps when it adopts a state with a newer seatSwap.
+{ const oAdopt = adopt; adopt = function (st) { oAdopt(st); try { if (S && S.online && NET.on && NET.me !== 'H') { const n = S.seatSwap || 0, m = NET.swapN || 0; if (n !== m) { if ((n - m) % 2) { ME = ME === 'E' ? 'R' : 'E'; FOE = G.other(ME); } NET.swapN = n; netSave(); toast(ME === 'E' ? 'Order 66: you now command the Galactic Empire.' : 'Order 66: you now lead the survivors.'); } } } catch (e) { console.error(e); } };
+  const oSave = netSave; netSave = function () { oSave(); try { const i = JSON.parse(localStorage.getItem(NETINFO) || '{}'); i.swapN = NET.swapN || 0; localStorage.setItem(NETINFO, JSON.stringify(i)); } catch (e) {} };
+  const oStart = netStart; netStart = function () { try { if (NET.swapN == null) { const i = JSON.parse(localStorage.getItem(NETINFO) || '{}'); NET.swapN = (i.code === NET.code && i.swapN) || 0; } } catch (e) {} if (S && NET.me === 'H' && (S.seatSwap || 0) !== (NET.swapN || 0)) NET.swapN = S.seatSwap || 0; return oStart.apply(this, arguments); };
+  const oo66 = G.order66; if (oo66) G.order66 = function (s, ...r) { const out = oo66.call(this, s, ...r); try { if (s.online && NET.on && NET.me === 'H') { NET.swapN = s.seatSwap || 0; netSave(); toast(ME === 'E' ? 'Order 66: you now command the Galactic Empire.' : 'Order 66: you now lead the survivors.'); } } catch (e) {} return out; };
+}
+// ---- D195p: Phase I → Phase II clone armour; clones retire for TK recruits in the Early Empire; the war continues
+// into the Galactic Civil War with a legacy from the Purge.
+{
+  const cw = (S) => S && S.era === 'cw';
+  const isClone = (u) => u && (u.t === 'storm' || u.t === 'cw_cmdr');
+  PROJECTS.cw_ph2 = { name: 'Phase II Clone Armour', planet: 'kamino', where: 'Kamino', cost: 4, only: 'X', text: 'Kamino’s improved armour: lighter, tougher plates and better helmet systems. Clones refit at a Republic base (everyone has it by 3 rounds after). Phase II clones roll +1 defence die. Every clone switches to Phase II by round 10 anyway.' };
+  const ae = G.applyEra; G.applyEra = function (era) { const r = ae.apply(this, arguments); PROJECTS.cw_ph2.only = era === 'cw' ? 'E' : 'X'; return r; };
+  PROJECTS.cw_ph2.only = G.ERA === 'cw' ? 'E' : 'X';
+  const sp = G.spawn; G.spawn = function (S, t, f) { const u = sp.apply(this, arguments); try { if (u && cw(S) && !S.purge && !S.ph2 && isClone(u)) u.p1 = true; } catch (e) {} return u; };
+  const su = G.setup; G.setup = function (S) { const r = su.apply(this, arguments); try { if (cw(S) && !S.ph2) for (const u of S.units) if (isClone(u)) u.p1 = true; } catch (e) {} return r; };
+  const atBase = (S, u) => { if (u.at.k !== 'reg') return false; const P = S.planets[u.at.p]; if (!P) return false; const rg = P.regions[u.at.ri]; return P.id === 'kamino' || (rg && rg.base && rg.owner === u.fac); };
+  const phase = (S) => { if (!cw(S) || S.purge) return;
+    if (!S.ph2 && ((G.researched && G.researched(S, 'E', 'cw_ph2')) || S.round >= 10)) { S.ph2 = S.round; G.log(S, G.researched(S, 'E', 'cw_ph2') ? 'Phase II clone armour is ready on Kamino. Clones refit at Republic bases; every new clone wears it (+1 defence die).' : 'Kamino switches the whole army to Phase II armour. Clones refit over the next rounds (+1 defence die).', 'event'); }
+    if (!S.ph2) return; let n = 0; for (const u of S.units) if (u.p1 && u.hp > 0 && (atBase(S, u) || S.round >= S.ph2 + 3)) { u.p1 = false; n++; } if (n) G.log(S, `${n} clone unit${n === 1 ? '' : 's'} refit in Phase II armour.`, 'build'); };
+  // the Early Empire: up to 2 clone units a round are retired and TK recruits take their post
+  const retire = (S) => { if (!cw(S) || !S.purge || S.round <= S.purge.end || !UT.cw_tk) return; const cand = S.units.filter((u) => u.fac === 'E' && u.hp > 0 && u.t === 'storm' && u.at.k === 'reg' && !G.heroOf(u)).sort((a, b) => (a.nick ? 1 : 0) - (b.nick ? 1 : 0)); let n = 0;
+    for (const u of cand.slice(0, 2)) { const at = { ...u.at }; S.units = S.units.filter((x) => x !== u); const t = G.spawn(S, 'cw_tk', 'E', at); if (t) t.ap = 0; n++; }
+    if (n) G.log(S, `The Empire retires ${n} clone unit${n === 1 ? '' : 's'}: TK recruits take their posts.`, 'build'); };
+  const rr = G.runRound; G.runRound = async function (S) { try { phase(S); } catch (e) { console.error(e); } const r = await rr.apply(this, arguments); try { retire(S); } catch (e) { console.error(e); } return r; };
+  const cb = G.cwBonus; G.cwBonus = (S, u, mode, units) => (cb ? cb(S, u, mode, units) : 0) + (cw(S) && S.ph2 && isClone(u) && !u.p1 && mode === 'def' ? 1 : 0);
+  const ua = G.unitAbilities; if (ua) G.unitAbilities = function (S, u) { const out = ua.apply(this, arguments) || []; try { if (cw(S) && isClone(u) && !S.purge) out.push(['Armour', u.p1 ? (S.ph2 ? 'Phase I: refits to Phase II at a Republic base.' : 'Phase I. Research Phase II Clone Armour on Kamino (all clones switch by round 10).') : 'Phase II: +1 defence die.']); } catch (e) {} return out; };
+  // AI: the Republic researches Phase II early
+  try { if (AI && AI.controller) { const ac = AI.controller; AI.controller = function (f) { const c = ac.apply(this, arguments); const oc = c.construction; if (oc) c.construction = async function (S) { try { if (cw(S) && f === 'E' && !S.purge && !S.ph2 && S.round >= 3) { const F = S.fac.E, need = G.projCost('E', 'cw_ph2') - (F.research.cw_ph2 || 0), k = 'cw_ph2@' + S.round, n = Math.min(2 - (F.resRound[k] || 0), need, F.res.te); if (n > 0 && G.projOpen(S, 'E').includes('cw_ph2')) { F.res.te -= n; F.research.cw_ph2 = (F.research.cw_ph2 || 0) + n; F.resRound[k] = (F.resRound[k] || 0) + n; } } } catch (e) {} return oc.apply(this, arguments); }; return c; }; } } catch (e) {}
+  // ---- into the Galactic Civil War ----
+  const legacyKey = 'scrwd.legacy';
+  window.TCgameOver = () => gameOverUI();
+  const og = gameOverUI; gameOverUI = function () { const r = og.apply(this, arguments); try { if (cw(S) && S.purge && !NET.on && !S.mPlayer) { const acts = document.querySelector('#modal .acts.end'); if (acts && !document.getElementById('bgcw')) { const b = document.createElement('button'); b.id = 'bgcw'; b.textContent = 'Continue: the Galactic Civil War'; acts.appendChild(b);
+      const p = document.createElement('p'); p.className = 'sub'; p.innerHTML = 'Nineteen years later, the survivors’ cells have grown into the Rebellion. You keep your side: ' + (ME === 'E' ? '<b>the Empire</b>' : '<b>the Rebels</b>') + '. What you achieved carries over.'; acts.parentNode.insertBefore(p, acts);
+      b.onclick = () => { const L = { side: ME, alliance: S.log.some((l) => /Alliance to Restore the Republic is declared/.test(l.m)), cells: (S.cells || []).length, ps: { ...(S.pscore || {}) }, winner: S.winner, jedi: S.units.filter((u) => u.fac === 'R' && u.hp > 0 && G.heroOf(u) && /jedi|padawan/i.test((UT[u.t] || {}).text || '')).map((u) => G.dname(u)).slice(0, 4) };
+        try { localStorage.setItem(legacyKey, JSON.stringify(L)); localStorage.removeItem(SAVE); } catch (e) {} PREF.era = 'gcw'; savePref(); closeModal(); ME = L.side; FOE = G.other(ME); newGame(false, L.side); }; } } } catch (e) { console.error(e); } return r; };
+  const su2 = G.setup; G.setup = function (S) { const r = su2.apply(this, arguments); try { if (S.era !== 'cw') { const L = JSON.parse(localStorage.getItem(legacyKey) || 'null'); if (L) { localStorage.removeItem(legacyKey); const E = S.fac.E, R = S.fac.R;
+      G.log(S, 'The Galactic Civil War: nineteen years after Order 66. The clones are gone; the Empire’s stormtroopers hold the galaxy.', 'event');
+      if (L.alliance) { R.banked += 2; R.hope = (R.hope || 0) + Math.min(4, L.cells); R.cr += 2; G.log(S, `Legacy: the Alliance to Restore the Republic was founded in time (+2 VP, +${Math.min(4, L.cells)} Hope, +2 credits for the Rebels).`, 'vp'); }
+      else { E.banked += 2; E.fear = (E.fear || 0) + 2; G.log(S, 'Legacy: the Empire crushed the early resistance (+2 VP, +2 Fear for the Empire).', 'vp'); }
+      if ((L.ps.R || 0) > (L.ps.E || 0)) { R.cr += 1; } else if ((L.ps.E || 0) > (L.ps.R || 0)) { E.cr += 1; }
+      if (L.jedi && L.jedi.length) G.log(S, `Jedi who survived the Purge: ${L.jedi.join(', ')}. They stay in hiding.`, 'event'); } } } catch (e) { console.error(e); } return r; };
 }
 
 boot();

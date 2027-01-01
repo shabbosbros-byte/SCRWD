@@ -695,6 +695,8 @@ G.assignHits = function (S, hits, side, layer, killer, ctx) {
     // screens (D62): light fire must go through the fighter screen before reaching bigger ships, and heroes can't be
     // picked out while a bodyguard stands; the attacker's chosen targets (ctx.focus) come first within what's allowed
     const scr = G.screened(S, el, col, layer); if (scr.length) { el.length = 0; el.push(...scr); }
+    // heroes stand behind their troops: ordinary fire hits the rank and file first, unless the attacker picks a target, a hero hunts a hero, or a bounty hunter goes for his mark
+    if (!h.heroHit && !h.huid && !(ctx.focus && ctx.focus.length) && !(ctx.assign && ctx.assign[ctx.hitN || 0] != null)) { const nh = el.filter((u) => !G.heroOf(u)); if (nh.length && nh.length < el.length) { el.length = 0; el.push(...nh); } }
     const hi = (ctx.hitN = (ctx.hitN || 0) + 1) - 1;
     if (ctx.rec) ctx.rec.push({ i: hi, col, dmg: h.dmg || 1, by: h.by || null, els: el.map((u) => u.id), auto: (ctx.focus && ctx.focus.length ? el.slice().sort((a, b) => { const fa = ctx.focus.indexOf(a.id), fb = ctx.focus.indexOf(b.id); return (fa < 0 ? 1e9 : fa) - (fb < 0 ? 1e9 : fb); })[0] : el[0]).id });
     if (ctx.assign && ctx.assign[hi] != null && el.some((u) => u.id === ctx.assign[hi])) { const pick = el.find((u) => u.id === ctx.assign[hi]); el.splice(el.indexOf(pick), 1); el.unshift(pick); }
@@ -734,7 +736,7 @@ G.assignHits = function (S, hits, side, layer, killer, ctx) {
     for (let i = 0; i < (h.dmg || 1); i++) { if (col === 'x') t.hp--; else G.damage(t); }
     if (t.hp <= 0 && H && H.tough && t.toughB !== (bs.bid || 'sim')) { t.hp = 1; t.toughB = bs.bid || 'sim'; notes.push('Dengar refuses to go down (1 HP).'); }
     if (t.hp <= 0 && h.huid && H && !H.hunter && S.hunt) t.captured = h.huid;
-    if (t.hp <= 0 && ctx.air && hid) { t.hp = 1; notes.push(`${G.dname(t)} dives clear of the blast and survives at 1 HP.`); }
+    if (t.hp <= 0 && ctx.air && hid && (t.diveR !== S.round || ['mothma', 'cw_bail'].includes(hid))) { const again = t.diveR === S.round; t.hp = 1; t.diveR = S.round; if (!again) notes.push(`${G.dname(t)} dives clear of the blast and survives at 1 HP.`); }
     if (t.hp <= 0 && hid === 'rex' && !t.vet) { t.hp = 1; t.vet = true; notes.push('Captain Rex survives a lethal hit at 1 HP (Veteran).'); }
     if (t.hp <= 0 && layer === 's' && ctx.hanSave === t.fac && !bs.hanUsed) { t.hp = 1; bs.hanUsed = true; notes.push(`Han Solo pulls the ${G.dname(t)} out at 1 hull.`); }
     res.push({ col, t: G.uname(S, t), killed: t.hp <= 0, by: h.by, hp: Math.max(0, t.hp), sh: t.sh || 0, dmg: h.dmg || 1 });
@@ -9135,7 +9137,7 @@ BUILTIN_ART.h_anakin=BUILTIN_ART.h_vader||BUILTIN_ART.vader;
 // whole war: one plain instruction at a time, a "Show me" glow on the thing to tap, first-time tips, and a short
 // briefing each time something new unlocks. State lives in S.beg = { seen: {}, min: false, l0: log index }.
 
-var SCRWD_BUILD = 'v195f · 1 Jan 2027';
+var SCRWD_BUILD = 'v195g · 1 Jan 2027';
 var COACH = { marked: null, show: false, tip: null, lastKey: '', l0: 0 };
 
 function begStart(side) { // called from the title screen
@@ -12074,7 +12076,7 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
     return r; };
 }
 
-// ===== D195f: hero ships land again; a stowed ship follows its hero's side; Imperial paint after Order 66; Dathomir art;
+// ===== D195f/g: hero ships land again; a stowed ship follows its hero's side; Imperial paint after Order 66; Dathomir art;
 // Umbara's creatures are wild natives; BX commandos; Ahsoka returns older; prisoners; Palpatine for both sides; clone names.
 {
   const cw = (S) => S && S.era === 'cw';
@@ -12180,13 +12182,38 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
         if (f === 'R' && p.order !== S.round) { if (p.auth >= G.PAL_REVEAL - 3 && dooku(S) && !p.dookuGone) G.palOrder(S, 'R', 'dooku'); else if (G.palProof(S) >= G.PAL_PROOF - 2 && p.clue >= 1) G.palOrder(S, 'R', 'frame'); else if (onCor(anakin(S)) && S.round % 3 === 0) G.palOrder(S, 'R', 'whisper'); }
         if (f === 'E') { if (p.auth >= G.PAL_REVEAL - 6 && (S.fac.E.fear || 0) >= 2) G.palPower(S, 'E', 'petition'); if (onCor(anakin(S)) && G.palProof(S) < G.PAL_PROOF && (p.pull || 0) < 3) G.palPower(S, 'E', 'rep'); } } } catch (e) {} return op.apply(this, arguments); }; c._pal2 = true; } return c; }; }
 }
-// ---- clone names: every Republic clone squad is led by a named trooper ----
+// ---- clone names are earned: a clone is a number until he does something his brothers name him for ----
 {
   const cw = (S) => S && S.era === 'cw';
-  const NAMES = ['Jesse', 'Kix', 'Hardcase', 'Tup', 'Dogma', 'Denal', 'Coric', 'Ringo', 'Oddball', 'Boil', 'Waxer', 'Wooley', 'Trapper', 'Sinker', 'Boost', 'Warthog', 'Comet', 'Hevy', 'Cutup', 'Droidbait', 'Stone', 'Lock', 'Punch', 'Jek', 'Chopper', 'Crasher', 'Lug', 'Gus', 'Sketch', 'Hawk', 'Broadside', 'Matchstick', 'Axe', 'Longshot', 'Gearshift', 'Rys', 'Jester', 'Tucker', 'Niner', 'Catch', 'Redeye', 'Chatter', 'Fil', 'Del', 'Jet', 'Pilot', 'Hound', 'Razor', 'Stak', 'Keeli', 'Tox', 'Kano', 'Bly', 'Chip', 'Deviss', 'Dice', 'Ace', 'Tiplar', 'Sergeant Slick'].filter((n) => !['Tiplar', 'Sergeant Slick', 'Keeli', 'Bly'].includes(n));
-  const sp = G.spawn; G.spawn = function (S, t, f) { const u = sp.apply(this, arguments); try { if (u && cw(S) && !S.purge && f === 'E' && t === 'storm' && !u.nick) { const used = new Set(S.units.filter((x) => x.nick && x.hp > 0).map((x) => x.nick)); const free = NAMES.filter((n) => !used.has(n)); u.nick = free.length ? free[Math.floor(G.rand(S) * free.length)] : 'CT-' + (1000 + Math.floor(G.rand(S) * 9000)); } } catch (e) {} return u; };
-  const dn = G.dname; G.dname = (u) => { const b = dn(u); return u && u.nick && u.t === 'storm' && S_cw() ? `${u.nick} · ${b}` : b; };
-  const S_cw = () => { try { return typeof S !== 'undefined' && S && S.era === 'cw'; } catch (e) { return false; } };
+  const POOL = { lucky: ['Lucky', 'Sinker', 'Stitch', 'Patch', 'Scar', 'Lug'], wreck: ['Boomer', 'Crasher', 'Matchstick', 'Axe', 'Boost', 'Broadside', 'Hardcase'], hunt: ['Hawk', 'Razor', 'Hound', 'Longshot', 'Punch', 'Jek'],
+    brave: ['Jesse', 'Tup', 'Kix', 'Hevy', 'Cutup', 'Droidbait', 'Ringo', 'Denal', 'Coric', 'Boil', 'Waxer', 'Oddball'], vet: ['Wooley', 'Trapper', 'Comet', 'Warthog', 'Stone', 'Lock', 'Chopper', 'Gus', 'Sketch', 'Gearshift', 'Jester', 'Tucker', 'Redeye', 'Chatter', 'Del', 'Dice', 'Ace', 'Tox', 'Kano', 'Deviss', 'Catch', 'Niner', 'Rys', 'Fil', 'Stak'] };
+  const WHY = { lucky: 'for walking away from a fight that should have killed him', wreck: 'for taking on enemy armour and living', hunt: 'for standing his ground against a deadly foe', brave: 'for winning against the odds', vet: 'after three battles' };
+  const give = (S, u, k) => { const used = new Set(S.units.filter((x) => x.nick).map((x) => x.nick).concat(S.deadNicks || [])); const pool = POOL[k].filter((n) => !used.has(n)); const all = Object.values(POOL).flat().filter((n) => !used.has(n)); const n = (pool.length ? pool : all)[0]; if (!n) return;
+    const num = u.ct || ('CT-' + (1000 + (u.id * 7919) % 9000)); u.nick = n; G.log(S, `${num} earns the name “${n}” ${WHY[k]}. Named veterans roll +1 defence die.`, 'vp'); };
+  const clone = (u) => u && u.fac === 'E' && u.t === 'storm' && u.hp > 0;
+  const bt = G.battle; G.battle = async function (S, bs) { if (!cw(S) || !bs || bs.layer !== 'g') return bt.apply(this, arguments);
+    const A = (bs.atk || []).map((id) => G.unit(S, id)).filter(Boolean), D = (bs.def || []).map((id) => G.unit(S, id)).filter(Boolean);
+    const mineSide = A.some((u) => u.fac === 'E') ? A : D.some((u) => u.fac === 'E') ? D : null; const r = await bt.apply(this, arguments); if (!mineSide) return r;
+    try { const foes = (mineSide === A ? D : A); const cl = mineSide.filter(clone).filter((u) => G.unit(S, u.id)); if (!cl.length) return r;
+      const alive = (x) => G.unit(S, x.id) && x.hp > 0; const won = !foes.some(alive); const armour = foes.some((x) => UT[x.t] && (UT[x.t].heavy || ['veh', 'walker'].includes(UT[x.t].cls)));
+      const deadly = foes.some((x) => G.heroOf(x) || (UT[x.t] && /magna|commando|bx|destroyer|droideka|ig-?100/i.test(UT[x.t].name + ' ' + x.t))); const odds = foes.length >= 2 * mineSide.length;
+      for (const u of cl) { u.cwBt = (u.cwBt || 0) + 1; if (u.nick) continue; const max = G.maxHp ? G.maxHp(u) : (UT[u.t].hp || 2);
+        const k = u.hp === 1 && max > 1 ? 'lucky' : won && odds ? 'brave' : armour ? 'wreck' : deadly ? 'hunt' : u.cwBt >= 3 ? 'vet' : null; if (k && (k === 'vet' || G.d6(S) >= 4)) give(S, u, k); } } catch (e) { console.error(e); }
+    return r; };
+  const sp = G.spawn; G.spawn = function (S, t, f) { const u = sp.apply(this, arguments); try { if (u && cw(S) && f === 'E' && t === 'storm' && !u.ct) u.ct = 'CT-' + (1000 + Math.floor(G.rand(S) * 9000)); } catch (e) {} return u; };
+  const live = () => { try { return typeof S !== 'undefined' && S && S.era === 'cw'; } catch (e) { return false; } };
+  const dn = G.dname; G.dname = (u) => { const b = dn(u); return u && u.nick && u.t === 'storm' && live() ? `${u.nick} (${b})` : b; };
+  const cb = G.cwBonus; G.cwBonus = (S, u, mode, units) => (cb ? cb(S, u, mode, units) : 0) + (cw(S) && u && u.nick && u.t === 'storm' && mode === 'def' ? 1 : 0);
+  const kl = G.kill; G.kill = function (S, u) { try { if (cw(S) && u && u.nick) (S.deadNicks = S.deadNicks || []).push(u.nick); } catch (e) {} return kl.apply(this, arguments); };
+}
+// ---- more wildlife and natives you can actually meet: the Poletec village on Skako, the Petranaki arena beasts on Geonosis,
+// Dathomir's rancors, Felucia's jungle and Lothal's plains. Kamino's abandoned-lab Tech belongs to the Civil War, not the Clone Wars. ----
+{
+  const cw = (S) => S && S.era === 'cw';
+  const kr = G.kamRecoverTech; if (kr) G.kamRecoverTech = function (S) { if (cw(S)) return false; return kr.apply(this, arguments); };
+  const W = { skako: [[0, 'cw_poletec', 2], [0, 'cw_keeradak', 2]], geonosis: [[2, 'acklay', 1], [2, 'reek', 1], [2, 'nexu', 1]], chandrila: [[1, 'rancorG', 1]], felucia: [[1, 'felrancor', 1], [0, 'gelagrub', 2]], lothal: [[0, 'lothcat', 2], [1, 'lothwolf', 1]] };
+  const su = G.setup; G.setup = function (S) { const r = su.apply(this, arguments); try { if (cw(S)) for (const [p, list] of Object.entries(W)) { const P = S.planets[p]; if (!P) continue; for (const [ri, t, n] of list) { if (!UT[t]) continue; for (let i = 0; i < n; i++) { const u = G.spawn(S, t, 'G', { k: 'reg', p, ri: ri % P.regions.length }); if (u) u.ap = 0; } } } } catch (e) { console.error(e); } return r; };
+  if (UT.cw_poletec) UT.cw_poletec.text = (UT.cw_poletec.text || '') + ' Their village on Skako Minor defends itself against anyone who comes.';
 }
 // ---- the war's event cards leave the deck once the Purge begins ----
 {
@@ -12196,6 +12223,41 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
   const o = G.order66; G.order66 = async function (S) { const r = await o.apply(this, arguments); strip(S); return r; };
   const ce = G.cwEvent; if (ce) G.cwEvent = function (S, id) { if (cw(S) && S.purge && /^cw_/.test(id || '')) return; return ce.apply(this, arguments); };
 }
+// ---- Clone Wars ship names (no Tydirium or Relentless in the Republic Navy), and no passenger left aboard a ship that no longer exists ----
+{
+  const cw = (S) => S && S.era === 'cw';
+  const N0 = {}; for (const k of Object.keys(G.NAMES || {})) N0[k] = G.NAMES[k];
+  const CWN = { isd: ['Resolute', 'Negotiator', 'Vigilance', 'Tranquility', 'Guarantor', 'Steadfast'], lambda: [], zeta: [], gozanti: [], arq: [], raider: [], cr90: [], hammer: [], neb: [], gr75: [], mc80: ['Invisible Hand', 'Lucid Voice'] };
+  const setN = (era) => { if (!G.NAMES) return; for (const k of Object.keys(CWN)) G.NAMES[k] = era === 'cw' ? CWN[k] : N0[k]; };
+  const ae = G.applyEra; G.applyEra = function (era) { const r = ae.apply(this, arguments); setN(era); return r; };
+  const rr = G.runRound; G.runRound = async function (S) { try { for (const u of S.units.slice()) if (u.at && u.at.k === 'cargo' && !G.unit(S, u.at.c)) { const P = Object.values(S.planets).find((P) => !P.dead && P.regions.some((rg) => rg.owner === u.fac)) || S.planets.tatooine || Object.values(S.planets)[0]; const ri = Math.max(0, P.regions.findIndex((rg) => rg.owner === u.fac)); u.at = { k: 'reg', p: P.id, ri }; u.ap = 0; G.log(S, `${G.dname(u)}, stranded when the ship carrying them was lost, turns up on ${P.name}.`, 'event'); } } catch (e) {} return rr.apply(this, arguments); };
+}
+// ---- no safari droids in the Clone Wars ----
+{ let at0 = null; const ae = G.applyEra; G.applyEra = function (era) { const r = ae.apply(this, arguments); const u = UT.safaridroid; if (u) { if (at0 === null) at0 = u.at; u.at = era === 'cw' ? 'none' : at0; } return r; }; }
+// ---- hyperspace rings: the ring follows its Eta-2's side (the survivors keep theirs after Order 66), a ring left behind
+// flies itself back toward its fighter (2 sectors a round, astromech-guided), a lost ring is replaced after 2 rounds at a
+// friendly base, and the fighter's card shows where its ring is. ----
+{
+  const cw = (S) => S && S.era === 'cw';
+  const isRing = (u) => u && UT[u.t] && UT[u.t].ringOf;
+  const ringOf = (S, eta) => S.units.find((r) => r.hp > 0 && isRing(r) && UT[r.t].ringOf === eta.t);
+  const etaHex = (S, eta) => { if (eta.at.k === 'hex') return eta.at.h; if (eta.at.k === 'stow') { const h = G.unit(S, eta.at.hero); if (h && h.at.k === 'reg') return (G.touchHexes(S, h.at.p, h.at.ri) || [])[0] || G.orbit(S, h.at.p)[0]; } return null; };
+  const step = (S, from, to, foe) => { const ns = G.neighbors(S, from).filter((h) => S.hexes[h] && !S.hexes[h].haz && !G.unitsAtHex(S, h, foe).length); ns.sort((a, b) => G.hexDist(a, to) - G.hexDist(b, to)); return ns[0] && G.hexDist(ns[0], to) < G.hexDist(from, to) ? ns[0] : null; };
+  const tick = (S) => { if (!cw(S)) return;
+    for (const eta of S.units.filter((u) => u.hp > 0 && UT[u.t] && UT[u.t].eta)) { let r = ringOf(S, eta);
+      if (r && r.fac !== eta.fac) r.fac = eta.fac;
+      if (!r) { eta.ringLost = eta.ringLost == null ? S.round : eta.ringLost; const h = eta.at.k === 'stow' ? G.unit(S, eta.at.hero) : null; const P = h && h.at.k === 'reg' ? S.planets[h.at.p] : null;
+        if (S.round - eta.ringLost >= 2 && P && P.regions.some((rg) => rg.owner === eta.fac && rg.base)) { const t = Object.keys(UT).find((k) => UT[k].ringOf === eta.t); const hk = etaHex(S, eta); if (t && hk) { const n = G.spawn(S, t, eta.fac, { k: 'hex', h: hk }); n.ap = 0; eta.ringLost = null; G.log(S, `A new hyperspace ring is delivered over ${P.name} for the ${UT[eta.t].name}.`, 'event'); } } continue; }
+      eta.ringLost = null; const to = etaHex(S, eta); if (!to || r.at.k !== 'hex' || r.at.h === to) continue;
+      let h = r.at.h; for (let i = 0; i < 2; i++) { const n = step(S, h, to, G.other(r.fac)); if (!n) break; h = n; } if (h !== r.at.h) { r.at = { k: 'hex', h }; G.log(S, `${UT[r.t].name[0].toUpperCase() + UT[r.t].name.slice(1)} flies itself to its Eta-2 (${G.hexDist(h, to) ? G.hexDist(h, to) + ' sector' + (G.hexDist(h, to) > 1 ? 's' : '') + ' to go' : 'docked'}).`); } } };
+  const rr = G.runRound; G.runRound = async function (S) { const r = await rr.apply(this, arguments); try { tick(S); } catch (e) { console.error(e); } return r; };
+  const ua = G.unitAbilities; if (ua) G.unitAbilities = function (S, u) { const out = ua.apply(this, arguments) || []; try { if (u && UT[u.t] && UT[u.t].eta) { const r = ringOf(S, u); const to = etaHex(S, u);
+      const st = !r ? 'lost: a new ring arrives 2 rounds after the hero is at a friendly Base' : r.at.k === 'hex' && to && r.at.h === to ? 'docked: can make hyperspace jumps' : `waiting ${to && r.at.k === 'hex' ? G.hexDist(r.at.h, to) + ' sectors' : ''} away and flying back (2 sectors a round); no hyperspace jumps until it docks`;
+      out.push(['Hyperspace ring', 'Ring ' + st + '. Short hops leave the ring behind; jumps take it along.']); } } catch (e) {} return out; };
+}
+// ---- every Clone Wars warship can be boarded (the Separatist hulls had no security rating, so nobody could board them) ----
+{ const set = {}; const ae = G.applyEra; G.applyEra = function (era) { const r = ae.apply(this, arguments);
+    for (const [t, u] of Object.entries(UT)) { if (!u || u.layer !== 's' || ['fighter', 'bomber'].includes(u.cls)) continue; if (era === 'cw') { if (u.sec == null) { set[t] = true; u.sec = u.cls === 'capital' ? 3 : 1; } } else if (set[t]) { delete u.sec; delete set[t]; } } return r; }; }
 
 boot();
 }

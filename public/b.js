@@ -9123,7 +9123,7 @@ BUILTIN_ART.h_anakin=BUILTIN_ART.h_vader||BUILTIN_ART.vader;
 // whole war: one plain instruction at a time, a "Show me" glow on the thing to tap, first-time tips, and a short
 // briefing each time something new unlocks. State lives in S.beg = { seen: {}, min: false, l0: log index }.
 
-var SCRWD_BUILD = 'v195k · 1 Jan 2027';
+var SCRWD_BUILD = 'v195l · 1 Jan 2027';
 var COACH = { marked: null, show: false, tip: null, lastKey: '', l0: 0 };
 
 function begStart(side) { // called from the title screen
@@ -12355,6 +12355,13 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
       a.style.left = (r.left + r.width / 2) + 'px'; a.style.top = (r.top + 4) + 'px'; };
     setInterval(() => { try { place(); } catch (e) {} }, 250);
   }
+}
+// ---- when the window or the map area changes size (browser zoom, resizing, rotating a phone), redraw everything so the
+// planet labels and pieces stay on their planets ----
+{
+  if (typeof window !== 'undefined') { let t = null; const redo = () => { clearTimeout(t); t = setTimeout(() => { try { if (typeof S !== 'undefined' && S) { if (typeof applyView === 'function') applyView(); if (typeof render === 'function') render(); if (typeof queueStand === 'function') queueStand(); } } catch (e) {} }, 180); };
+    window.addEventListener('resize', redo); try { let lastW = 0, lastH = 0; const ro = new ResizeObserver((es) => { for (const e of es) { const r = e.contentRect; if (Math.abs(r.width - lastW) > 2 || Math.abs(r.height - lastH) > 2) { lastW = r.width; lastH = r.height; redo(); } } }); const go = () => { const b = document.getElementById('board'); if (b) ro.observe(b); else setTimeout(go, 500); }; go(); } catch (e) {}
+    try { let dpr = window.devicePixelRatio; setInterval(() => { if (window.devicePixelRatio !== dpr) { dpr = window.devicePixelRatio; redo(); } }, 700); } catch (e) {} }
 }
 
 boot();

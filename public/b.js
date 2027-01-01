@@ -9133,7 +9133,7 @@ BUILTIN_ART.h_anakin=BUILTIN_ART.h_vader||BUILTIN_ART.vader;
 // whole war: one plain instruction at a time, a "Show me" glow on the thing to tap, first-time tips, and a short
 // briefing each time something new unlocks. State lives in S.beg = { seen: {}, min: false, l0: log index }.
 
-var SCRWD_BUILD = 'v195d · 31 Dec 2026';
+var SCRWD_BUILD = 'v195e · 31 Dec 2026';
 var COACH = { marked: null, show: false, tip: null, lastKey: '', l0: 0 };
 
 function begStart(side) { // called from the title screen
@@ -10914,7 +10914,7 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
       spots.sort((a, b) => b.d - a.d);
       for (const g of Object.values(groups)) { const sp = spots.find((x) => !used.has(x.p)) || spots[0]; if (!sp) continue; used.add(sp.p); for (const u of g) { u.at = { k: 'reg', p: sp.p, ri: sp.ri }; u.ap = 0; } G.log(S, `${g.map(G.dname).join(', ')} flee${g.length === 1 ? 's' : ''} into hiding on ${S.planets[sp.p].name}.`, 'event'); } }
     S.purge = { start: S.round, end: S.round + 6 }; FACN.E = 'Empire'; FACN.R = 'Jedi';
-    G.log(S, `The clone army now serves the first Galactic Empire. ${G.pl(surv.length, 'Jedi survivor')} go into hiding. The Purge: the Jedi win by surviving until round ${S.purge.end} or by killing Darth Sidious; the Empire wins by wiping them out.`, 'vp');
+    G.log(S, `The clone army now serves the first Galactic Empire. ${G.pl(surv.length, 'Jedi survivor')} go into hiding. Killing Darth Sidious wins the game for the survivors; wiping them all out wins it for the Empire.`, 'vp');
     try { if (typeof render === 'function' && typeof S !== 'undefined') render(); } catch (e) {} };
   const BATOF = { cw_anakin: '501', cw_ahsoka: '501', ahsoka: '501', cw_obiwan: '212', cw_plo: '104', cw_kimundi: '21', cw_aayla: '327', cw_luminara: '41', barriss: '41', cw_stass: '91', cw_mace: '187', cw_tiplar: 'doom', cw_tapal: '13', cal: '13', cw_kit: 'scuba', cw_depa: 'grey', caleb: 'grey', cw_shaak: 'kamino', cw_imagundi: 'keeli' };
   // the Jedi have no factories after the Purge begins
@@ -10927,8 +10927,7 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
     if (cw(S) && !S.purge && S.phase !== 'over') { const p = G.pal(S); if (p && !p.revealed && !p.caught && p.grew !== S.round) { p.grew = S.round; p.auth += 1; G.log(S, `The war drags on and the Senate hands the Chancellor more power. Authority ${p.auth}/${G.PAL_REVEAL}.`, 'event'); } }
     if (cw(S) && S.purge && S.phase !== 'over') { G.purgeClean(S); FACN.E = 'Empire'; FACN.R = 'Jedi'; const js = jediOf(S, 'R'); const sid = S.units.find((u) => G.heroOf(u) === 'cw_sidious' && u.hp > 0);
       if (!sid) { S.winner = 'R'; S.phase = 'over'; G.log(S, 'Darth Sidious is dead. The Jedi win!', 'vp'); }
-      else if (!js.length) { S.winner = 'E'; S.phase = 'over'; G.log(S, 'The last Jedi has fallen. The Empire wins!', 'vp'); }
-      else if (S.round >= S.purge.end) { S.winner = 'R'; S.phase = 'over'; G.log(S, `${G.pl(js.length, 'Jedi')} survived the Purge. The Jedi win!`, 'vp'); } }
+      else if (!js.length && !S.units.some((u) => u.fac === 'R' && u.hp > 0)) { S.winner = 'E'; S.phase = 'over'; G.log(S, 'The last of the survivors has fallen. The Empire wins!', 'vp'); } }
     return r; };
   if (typeof AI !== 'undefined' && AI.controller) { const ac = AI.controller; AI.controller = function (f) { const c = ac.apply(this, arguments); if (c && c.operate && !c._palWrap) { const op = c.operate; c.operate = async function (S) { try { G.purgeClean(S); const p = G.pal(S); if (p && !p.revealed && !p.caught && S.phase !== 'over') {
           if (f === 'E') { if (S.round % 3 === 0) G.palPower(S, 'E', 'emergency'); if (S.round >= 5 && !p.guard) G.palPower(S, 'E', 'guard'); if (S.fac.E.cr < 4 && S.round % 2 === 1) G.palPower(S, 'E', 'credits');
@@ -11961,6 +11960,116 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
     if (u.chip) add('Status', 'Inhibitor chip malfunctioning: get him alive to the Jedi Temple or Kamino.');
     if (ut.text && !(h && HEROES[h] && HEROES[h].text) && ut.cx == null) add('Unit', ut.text);
     return out; };
+}
+
+// ===== D195e: after Order 66. Droids shut down (tactical-droid holdouts and organic Separatist allies fight on),
+// the Bad Batch and Rex defect, rebel cells become the survivors' bases, the Purge runs into the Early Empire and
+// ends when the Alliance to Restore the Republic is declared. Delta Squad and the Bad Batch are one piece each.
+// SPHA-T (Rothana research) and UT-AT added.
+{
+  const cw = (S) => S && S.era === 'cw';
+  const U = (id, o) => { UT[id] = { fac: 'X', layer: 'g', cls: 'inf', col: 'w', size: 1, res: {}, era: 'cw', ...o }; };
+  // ---- squads as single pieces ----
+  for (const k of ['cw_delta_boss', 'cw_delta_fixer', 'cw_delta_scorch', 'cw_delta_sev', 'cw_cf_hunter', 'cw_cf_wrecker', 'cw_cf_tech', 'cw_cf_echo', 'cw_cf_crosshair']) if (UT[k]) UT[k].at = 'none';
+  U('cw_delta', { cwfac: 'E', name: 'Delta Squad', hp: 8, atk: 5, def: 3, col: 'r', pp: 10, res: { te: 1, ra: 1 }, at: 'base', planet: 'kamino', limit: 1, ico: 'DLT', text: 'Republic commandos Boss, Fixer, Scorch and Sev in Katarn armour, fighting as one squad. Trained on Kamino.' });
+  U('cw_badbatch', { cwfac: 'E', name: 'The Bad Batch (Clone Force 99)', hp: 9, atk: 5, def: 3, col: 'r', pp: 12, res: { te: 1, ra: 1 }, at: 'base', planet: 'kamino', limit: 1, ico: '99', text: 'Hunter, Wrecker, Tech, Crosshair and Echo: defective clones with enhanced abilities, fighting as one squad. At Order 66 only Crosshair’s chip takes hold: he stays with the Empire and the rest defect, taking Omega with them. Trained on Kamino.' });
+  if (UT.cw_cf_crosshair) UT.cw_cf_crosshair.text = 'The Bad Batch’s sharpshooter. His inhibitor chip worked at Order 66 and he now serves the Empire.';
+  // ---- vehicles ----
+  UT.cw_spha = { name: 'SPHA-T', fac: 'X', cwfac: 'E', layer: 'g', cls: 'walker', col: 'r', at: 'vf', size: 3, era: 'cw', heavy: true, hp: 5, atk: 5, def: 1, pp: 8, res: { du: 3, te: 2 }, limit: 2, proj: 'cw_rothana', ico: 'SPHA', text: 'Self-Propelled Heavy Artillery: Rothana’s twelve-legged siege walker with a huge turbolaser. Devastating firepower, thin protection up close. Needs Rothana research.' };
+  UT.cw_utat = { name: 'UT-AT', fac: 'X', cwfac: 'E', layer: 'g', cls: 'veh', col: 'r', at: 'vf', size: 2, era: 'cw', heavy: true, hp: 6, atk: 4, def: 2, pp: 6, res: { du: 2, fu: 1, te: 1 }, limit: 3, ico: 'UTAT', text: 'Unstable Terrain Artillery Transport, the “Trident”, built by Kuat Drive Yards and Mekuun: a heavy repulsor assault vehicle that carried clones across Mygeeto’s ice.' };
+  // ---- the survivors' units, built only at rebel cells ----
+  U('cw_partisan', { cwfac: 'X', name: 'Rebel Partisan', hp: 2, atk: 2, def: 2, pp: 2, at: 'base', limit: 12, cellU: true, purgeOnly: true, ico: 'PRT', text: 'Local fighters raised by a rebel cell. Built only at a rebel cell after Order 66.' });
+  U('cw_rebclone', { cwfac: 'X', name: 'Clone Deserter', hp: 2, atk: 2, def: 2, col: 'r', pp: 3, at: 'base', limit: 6, cellU: true, needLoyal: true, purgeOnly: true, ico: 'CLN', text: 'A clone who has fought off his chip and left the Empire. Built at a rebel cell while a defecting clone (Rex or the Bad Batch) is alive.' });
+  HEROES.cw_bail = { fac: 'X', cwfac: 'X', name: 'Bail Organa', hp: 2, dice: 1, cost: 4, col: 'w', era: 'cw', text: 'Senator of Alderaan. After Order 66 he hides Leia and quietly backs the first rebel cells.' };
+  UT.h_cw_bail = { name: 'Bail Organa', fac: 'X', cwfac: 'X', layer: 'g', cls: 'hero', hero: 'cw_bail', hp: 2, atk: 1, def: 1, col: 'w', pp: 8, res: {}, at: 'none', size: 1, limit: 1, ico: 'BO', era: 'cw' };
+  const CELLU = ['cw_partisan', 'cw_rebclone'];
+  const setCellFac = (S) => { for (const t of CELLU) UT[t].fac = cw(S) && S.purge ? 'R' : 'X'; };
+  const nsr = G.newState; G.newState = function () { const r = nsr.apply(this, arguments); for (const t of CELLU) UT[t].fac = 'X'; return r; };
+  if (window.CW_ARTMAP) Object.assign(window.CW_ARTMAP, { cw_partisan: 'partisan' });
+  const ae = G.applyEra; G.applyEra = function (era) { const r = ae.apply(this, arguments); if (era === 'cw' && window.CW_ARTMAP) { window.CW_ARTMAP.cw_partisan = 'partisan'; window.CW_ARTMAP.cw_rebclone = 'cmdg_generic'; window.CW_ARTMAP.h_cw_bail = 'h_cw_bail'; } for (const t of CELLU) if (UT[t]) UT[t].fac = 'X'; return r; };
+  // ---- helpers ----
+  const TACT = ['tacdroid', 'stacdroid'], TACH = ['cw_kalani', 'cw_kraken', 'cw_tx20'];
+  const isTac = (u) => TACT.includes(u.t) || TACH.includes(G.heroOf(u));
+  const ORG = /geonos|umbar|vixus|karkarodon|brood|karina/i;
+  const organic = (u) => { if (G.heroOf(u)) return false; if (G.isDroid && G.isDroid(u)) return false; return ORG.test((UT[u.t] || {}).name || '') || ORG.test(u.t); };
+  const isJedi = (u) => ((HEROES[G.heroOf(u)] || {}).jedi || u.t === 'cw_padawan') && G.heroOf(u) !== 'cw_sidious';
+  const leader = (u) => isJedi(u) || ['mothma', 'cw_bail'].includes(G.heroOf(u)) || u.cwLoyal;
+  const foeAt = (S, p) => S.units.some((x) => (x.fac === 'E' || x.fac === 'G' || x.fac === 'N') && x.hp > 0 && x.at.k === 'reg' && x.at.p === p);
+  const safeSpot = (S, used) => { const out = []; for (const P of Object.values(S.planets)) { if (P.dead || P.id === 'coruscant' || used.has(P.id) || foeAt(S, P.id)) continue; P.regions.forEach((rg, i) => { if (rg.owner !== 'E') out.push({ p: P.id, ri: i, d: S.planets.coruscant ? G.hexDist(P.hex, S.planets.coruscant.hex) : 0 }); }); } out.sort((a, b) => b.d - a.d); if (out[0]) return out[0];
+    for (const P of Object.values(S.planets)) { if (P.dead || P.id === 'coruscant' || used.has(P.id)) continue; const i = P.regions.findIndex((rg, i) => !S.units.some((x) => x.fac === 'E' && x.hp > 0 && x.at.k === 'reg' && x.at.p === P.id && x.at.ri === i)); if (i >= 0) return { p: P.id, ri: i }; }
+    const f = S.units.find((u) => u.fac === 'R' && u.hp > 0 && u.at.k === 'reg'); return f ? { p: f.at.p, ri: f.at.ri } : null; };
+  const score = (S, f, n, why) => { S.pscore = S.pscore || { E: 0, R: 0 }; S.pscore[f] += n; };
+  // ---- Order 66 ----
+  const o66 = G.order66; G.order66 = async function (S) {
+    const p = G.pal(S); if (!cw(S) || !p || p.revealed) return o66.apply(this, arguments);
+    const bb = S.units.filter((u) => u.t === 'cw_badbatch' && u.fac === 'E' && u.hp > 0); for (const u of bb) u.fac = 'Q';
+    const groups = {}; for (const u of S.units) if (u.fac === 'R' && u.hp > 0 && u.at.k === 'reg') (groups[u.at.p + ':' + u.at.ri] = groups[u.at.p + ':' + u.at.ri] || []).push(u);
+    const hold = [];
+    for (const [k, g] of Object.entries(groups)) {
+      const tac = g.find(isTac);
+      if (tac) { const d = G.d6(S); if (d <= 2) { const keep = g.filter((u) => isTac(u) || (!G.heroOf(u) && G.isDroid && G.isDroid(u))); for (const u of keep) { u.fac = 'N'; u.cwHold = 'droid'; } hold.push([k, 'droid', keep, tac, d]); } else hold.push([k, 'off', [], tac, d]); }
+      const org = g.filter((u) => u.fac === 'R' && organic(u)); if (org.length) { for (const u of org) { u.fac = 'N'; u.cwHold = 'org'; } hold.push([k, 'org', org]); }
+    }
+    const r = await o66.apply(this, arguments);
+    S.pscore = { E: 0, R: 0 }; S.cells = [];
+    for (const [k, kind, us, tac, d] of hold) { const P = S.planets[k.split(':')[0]]; if (!P) continue;
+      if (kind === 'droid') G.log(S, `${G.dname(tac)} ignores the shutdown signal (rolled ${d}): ${G.pl(us.length, 'droid')} on ${P.name} fight on as a Separatist holdout.`, 'battle');
+      else if (kind === 'off') G.log(S, `${G.dname(tac)} on ${P.name} obeys the shutdown signal (rolled ${d}).`, 'event');
+      else G.log(S, `The ${UT[us[0].t].name}s on ${P.name} refuse to surrender and fight on against the Empire.`, 'event'); }
+    const used = new Set(S.units.filter((u) => u.fac === 'R' && u.at.k === 'reg').map((u) => u.at.p));
+    for (const u of bb) { const x = UT.cw_cf_crosshair ? G.spawn(S, 'cw_cf_crosshair', 'E', { ...u.at }) : null; if (x) x.ap = 0;
+      const sp = safeSpot(S, used); u.fac = 'R'; u.cwLoyal = true; u.cwBB = true; u.hp = Math.min(u.hp, 7); if (sp) { used.add(sp.p); u.at = { k: 'reg', p: sp.p, ri: sp.ri }; } u.ap = 0;
+      G.log(S, `Crosshair’s inhibitor chip takes hold and he stays with the Empire. Hunter, Wrecker, Tech and Echo desert with Omega${sp ? ' and hide on ' + S.planets[sp.p].name : ''}.`, 'event'); }
+    const pad = S.units.find((u) => G.heroOf(u) === 'cw_padme'); if (pad) { S.units = S.units.filter((x) => x !== pad); G.log(S, 'Padmé Amidala dies after giving birth to twins, Luke and Leia, who are hidden from the Emperor.', 'event'); }
+    for (const [t, nm] of [['h_mothma', 'Mon Mothma'], ['h_cw_bail', 'Bail Organa']]) { if (!UT[t]) continue; const sp = safeSpot(S, used); if (!sp) continue; used.add(sp.p); const s = G.spawn(S, t, 'R', { k: 'reg', p: sp.p, ri: sp.ri }); s.ap = 0; G.log(S, `${nm} survives in the new Imperial Senate and secretly joins the survivors on ${S.planets[sp.p].name}.`, 'event'); }
+    const def = S.units.filter((u) => u.fac === 'R' && u.cwLoyal).length; score(S, 'R', 2 * def);
+    setCellFac(S);
+    G.log(S, `The Purge: survivors found rebel cells on worlds with no Imperial troops. Cells train partisans and raise Influence. After round ${S.purge.end} the Early Empire begins; with 4 cells and Mon Mothma alive the survivors declare the Alliance to Restore the Republic. Highest score wins.`, 'vp');
+    return r; };
+  // ---- survivors keep cell-built units, defectors and heroes ----
+  G.purgeClean = (S) => { if (!S || !S.purge) return; S.units = S.units.filter((u) => u.fac !== 'R' || u.cwLoyal || (UT[u.t] || {}).cellU || G.heroOf(u) || isJedi(u)); };
+  // ---- building at cells ----
+  const cellSites = (S) => (S.cells || []).filter((c) => S.planets[c.p].regions[c.ri].owner === 'R').map((c) => G.structKey(c.p, c.ri, 'base'));
+  const bs = G.buildSites; G.buildSites = function (S, f, t) { if (cw(S) && S.purge && f === 'R') { const ut = UT[t]; if (!ut || !ut.cellU) return []; if (ut.needLoyal && !S.units.some((u) => u.fac === 'R' && u.cwLoyal && u.hp > 0)) return []; return cellSites(S); } return bs.apply(this, arguments); };
+  const bu = G.buildUnit; G.buildUnit = function (S, f, t, sk) { if (!(cw(S) && S.purge && f === 'R' && UT[t] && UT[t].cellU)) return bu.apply(this, arguments);
+    const ut = UT[t]; if (G.countType(S, f, t) >= ut.limit) return 'Piece limit reached'; if (!G.buildSites(S, f, t).includes(sk)) return 'Cannot build there';
+    const F = S.fac[f]; if ((F.pp[sk] || 0) < ut.pp) return 'Not enough PP'; F.pp[sk] -= ut.pp; const [pid, ri] = sk.split(':');
+    const u = G.spawn(S, t, f, { k: 'reg', p: pid, ri: +ri }); u.ap = 0; G.log(S, `The rebel cell on ${S.planets[pid].name} trains a ${ut.name}.`); return u; };
+  // ---- scoring kills ----
+  const kl = G.kill; G.kill = function (S, u) { try { if (cw(S) && S.purge && u && S.pscore) { if (u.fac === 'R' && isJedi(u)) score(S, 'E', 2); else if (u.cwHold) score(S, 'E', 1); } } catch (e) {} return kl.apply(this, arguments); };
+  // ---- each round of the Purge and the Early Empire ----
+  const finish = (S, why) => { const js = S.units.filter((u) => u.fac === 'R' && u.hp > 0 && isJedi(u)).length; score(S, 'R', 2 * js); const s = S.pscore;
+    S.winner = s.R > s.E ? 'R' : 'E'; S.phase = 'over';
+    G.log(S, `${why} Final score: Empire ${s.E}, survivors ${s.R} (${js} Jedi alive, +${2 * js}). ${S.winner === 'R' ? 'The survivors win: the Rebellion is born.' : 'The Empire wins: the galaxy is under the Emperor’s control.'}`, 'vp'); };
+  const rr = G.runRound; G.runRound = async function (S) {
+    if (cw(S) && S.purge) setCellFac(S);
+    const r = await rr.apply(this, arguments);
+    if (!cw(S) || !S.purge || S.phase === 'over') return r;
+    S.pscore = S.pscore || { E: 0, R: 0 }; S.cells = S.cells || []; setCellFac(S);
+    // cells lost to occupation or found by Imperial searches
+    for (const c of S.cells.slice()) { const P = S.planets[c.p], rg = P.regions[c.ri]; let lost = rg.owner !== 'R';
+      if (!lost && G.orbit(S, c.p).some((h) => G.unitsAtHex(S, h, 'E').length) && G.d6(S) === 6) { lost = true; const gone = G.unitsAtReg(S, c.p, c.ri, 'R').filter((u) => (UT[u.t] || {}).cellU); S.units = S.units.filter((u) => !gone.includes(u)); if (rg.owner === 'R') rg.owner = null; G.log(S, `Imperial patrols in orbit find the rebel cell on ${P.name}${gone.length ? ' and wipe out ' + G.pl(gone.length, 'partisan') : ''}.`, 'battle'); }
+      if (lost) { rg.base = c.base0; S.cells.splice(S.cells.indexOf(c), 1); score(S, 'E', 2); if (rg.owner !== null) G.log(S, `The rebel cell on ${P.name} is destroyed.`, 'battle'); } }
+    // found one new cell a round: by a leader on a free world, or a cell spreading to a nearby world
+    let founded = false;
+    for (const u of S.units.filter((x) => x.fac === 'R' && x.hp > 0 && x.at.k === 'reg' && leader(x))) { const P = S.planets[u.at.p]; if (!P || P.dead || P.id === 'coruscant' || S.cells.some((c) => c.p === P.id) || foeAt(S, P.id)) continue; const rg = P.regions[u.at.ri]; if (rg.owner === 'E') continue;
+      S.cells.push({ p: P.id, ri: u.at.ri, r: S.round, base0: !!rg.base }); rg.owner = 'R'; rg.base = true; score(S, 'R', 2); founded = true; G.log(S, `${G.dname(u)} founds a rebel cell on ${P.name}. It trains partisans and raises Influence each round.`, 'vp'); break; }
+    if (!founded) for (const c of S.cells.slice()) { const ps = G.unitsAtReg(S, c.p, c.ri, 'R').filter((u) => u.t === 'cw_partisan'); if (ps.length < 2 || G.d6(S) < 5) continue; const from = S.planets[c.p];
+      const P = Object.values(S.planets).find((P) => !P.dead && P.id !== 'coruscant' && G.hexDist(P.hex, from.hex) <= 3 && !S.cells.some((x) => x.p === P.id) && !foeAt(S, P.id) && P.regions[0].owner !== 'E'); if (!P) continue;
+      const rg = P.regions[0]; S.cells.push({ p: P.id, ri: 0, r: S.round, base0: !!rg.base }); rg.owner = 'R'; rg.base = true; ps[0].at = { k: 'reg', p: P.id, ri: 0 }; ps[0].ap = 0; score(S, 'R', 2); G.log(S, `Partisans from ${from.name} spread the rebellion: a new cell forms on ${P.name}.`, 'vp'); break; }
+    // cells raise Influence and partisans
+    for (const c of S.cells) { S.fac.R.hope = (S.fac.R.hope || 0) + 1; if (G.unitsAtReg(S, c.p, c.ri, 'R').filter((u) => u.t === 'cw_partisan').length < 2 && G.countType(S, 'R', 'cw_partisan') < UT.cw_partisan.limit) { const u = G.spawn(S, 'cw_partisan', 'R', { k: 'reg', p: c.p, ri: c.ri }); u.ap = 0; } }
+    // a clone squad sometimes deserts
+    if (G.d6(S) === 6) { const cand = S.units.filter((u) => u.fac === 'E' && u.hp > 0 && u.at.k === 'reg' && u.t === 'storm' && !G.heroOf(u)); const c = S.cells[Math.floor(G.rand(S) * S.cells.length)];
+      if (cand.length && c) { const u = cand[Math.floor(G.rand(S) * cand.length)]; u.fac = 'R'; u.cwLoyal = true; u.at = { k: 'reg', p: c.p, ri: c.ri }; u.ap = 0; score(S, 'R', 1); G.log(S, `A clone trooper fights off his chip and deserts to the rebel cell on ${S.planets[c.p].name}.`, 'event'); } }
+    const s = S.pscore; const mm = S.units.some((u) => u.fac === 'R' && u.hp > 0 && G.heroOf(u) === 'mothma');
+    if (S.round > S.purge.end) score(S, 'E', 1);
+    if (S.round === S.purge.end) G.log(S, 'The Purge is over and the Early Empire begins. The Emperor tightens his grip (+1 Empire score each round) while scattered cells start to resist.', 'vp');
+    if (!S.units.some((u) => u.fac === 'R' && u.hp > 0)) { S.winner = 'E'; S.phase = 'over'; G.log(S, 'The last of the survivors has fallen. The Empire wins!', 'vp'); return r; }
+    if (S.round >= S.purge.end && S.cells.length >= 4 && mm) { score(S, 'R', 5); finish(S, 'Mon Mothma and Bail Organa unite the cells: the Alliance to Restore the Republic is declared (+5).'); return r; }
+    if (S.round >= S.purge.end + 6) { finish(S, 'The Early Empire ends without an Alliance.'); return r; }
+    G.log(S, `Score: Empire ${s.E}, survivors ${s.R}. Rebel cells ${S.cells.length}/4${mm ? '' : ' (Mon Mothma is lost: no Alliance)'}.`, 'vp');
+    return r; };
 }
 
 boot();

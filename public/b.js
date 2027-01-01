@@ -9137,7 +9137,7 @@ BUILTIN_ART.h_anakin=BUILTIN_ART.h_vader||BUILTIN_ART.vader;
 // whole war: one plain instruction at a time, a "Show me" glow on the thing to tap, first-time tips, and a short
 // briefing each time something new unlocks. State lives in S.beg = { seen: {}, min: false, l0: log index }.
 
-var SCRWD_BUILD = 'v195g · 1 Jan 2027';
+var SCRWD_BUILD = 'v195h · 1 Jan 2027';
 var COACH = { marked: null, show: false, tip: null, lastKey: '', l0: 0 };
 
 function begStart(side) { // called from the title screen
@@ -12258,6 +12258,13 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
 // ---- every Clone Wars warship can be boarded (the Separatist hulls had no security rating, so nobody could board them) ----
 { const set = {}; const ae = G.applyEra; G.applyEra = function (era) { const r = ae.apply(this, arguments);
     for (const [t, u] of Object.entries(UT)) { if (!u || u.layer !== 's' || ['fighter', 'bomber'].includes(u.cls)) continue; if (era === 'cw') { if (u.sec == null) { set[t] = true; u.sec = u.cls === 'capital' ? 3 : 1; } } else if (set[t]) { delete u.sec; delete set[t]; } } return r; }; }
+// ---- no Secret Base in the Clone Wars: that is the Rebellion's trick, not the Separatists' ----
+{
+  const cw = (S) => S && S.era === 'cw';
+  const nb0 = G.NOSB; const ae = G.applyEra; G.applyEra = function (era) { const r = ae.apply(this, arguments); G.NOSB = era === 'cw' ? true : nb0; return r; };
+  const rb = G.relocateBase; G.relocateBase = function (S) { if (cw(S)) return 'There is no Secret Base in the Clone Wars'; return rb.apply(this, arguments); };
+  const su = G.setup; G.setup = function (S) { const r = su.apply(this, arguments); if (cw(S)) { S.sb = null; S.units = S.units.filter((u) => !(u.at && u.at.k === 'reserve')); } return r; };
+}
 
 boot();
 }

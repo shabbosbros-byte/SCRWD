@@ -6025,7 +6025,7 @@ const artOf0 = (k) => k==='hs_kreel'?artOf('sentinel'):(['jawacrew','sandcrawler
 // a class squad (Heavy Trooper Team…) shows its own picture when there is one: art key <type>_<class> (D61)
 // Cosmetic pose variants are stable per unit ID; they never consume game RNG.
 const TC_DEATHWATCH_ART = ['deathwatch','deathwatch_flying','deathwatch_cape','deathwatch_sniper','deathwatch_slide'];
-const artKey = (u) => { if (u && (u.t === 'cw_pow' || u.t === 'myg_bankdroid') && artOf(u.t)) return u.t; if (u && u.t === 'h_cw_bail' && artOf('cw_envoy')) return 'cw_envoy'; const k = artKey0(u); try { if (u && u.p1 && typeof S !== 'undefined' && S && S.era === 'cw' && !S.purge && artOf('p1_' + k)) return 'p1_' + k; } catch (e) {} return k; };
+const artKey = (u) => { if (u && (u.t === 'cw_pow' || u.t === 'myg_bankdroid') && artOf(u.t)) return u.t; if (u && u.t === 'h_cw_bail' && artOf('cw_envoy')) return 'cw_envoy'; const k = artKey0(u); try { if (u && u.p1 && typeof S !== 'undefined' && S && S.era === 'cw' && !S.purge && !S.ph2 && artOf('p1_' + k)) return 'p1_' + k; } catch (e) {} return k; };
 const artKey0 = (u) => {
   { const MYG = { myg_bankdroid: 'jx_bankguard', myg_octu: 'octuptarra', myg_hailfire: 'hailfire' }; if (u && MYG[u.t] && artOf(MYG[u.t])) return MYG[u.t]; }
   if (u && u.cmdr === 'ahsoka332' && artOf('h_ahsoka')) return 'h_ahsoka';
@@ -9125,7 +9125,7 @@ BUILTIN_ART.h_anakin=BUILTIN_ART.h_vader||BUILTIN_ART.vader;
 // whole war: one plain instruction at a time, a "Show me" glow on the thing to tap, first-time tips, and a short
 // briefing each time something new unlocks. State lives in S.beg = { seen: {}, min: false, l0: log index }.
 
-var SCRWD_BUILD = 'v195r · 1 Jan 2027';
+var SCRWD_BUILD = 'v195s · 1 Jan 2027';
 var COACH = { marked: null, show: false, tip: null, lastKey: '', l0: 0 };
 
 function begStart(side) { // called from the title screen

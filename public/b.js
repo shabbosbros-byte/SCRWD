@@ -9123,7 +9123,7 @@ BUILTIN_ART.h_anakin=BUILTIN_ART.h_vader||BUILTIN_ART.vader;
 // whole war: one plain instruction at a time, a "Show me" glow on the thing to tap, first-time tips, and a short
 // briefing each time something new unlocks. State lives in S.beg = { seen: {}, min: false, l0: log index }.
 
-var SCRWD_BUILD = 'v195n · 1 Jan 2027';
+var SCRWD_BUILD = 'v195o · 1 Jan 2027';
 var COACH = { marked: null, show: false, tip: null, lastKey: '', l0: 0 };
 
 function begStart(side) { // called from the title screen
@@ -12435,6 +12435,25 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
 // ---- beginner game: in a battle or an "Attack?" window, the button to press glows too ----
 { if (typeof document !== 'undefined') setInterval(() => { try { if (!(typeof S !== 'undefined' && S && S.beg && !S.tc9)) return; const m = document.querySelector('#modal.on'); if (!m || m.querySelector('.tc9glow')) return;
     const b = [...m.querySelectorAll('button')].find((x) => x.offsetParent && /^(Attack|Press on|Roll|See result|Close)\b/i.test(x.textContent.trim()) && (m.querySelector('.dio.battle, #bnext') || /^Attack/.test(x.textContent.trim()))); if (b) b.classList.add('tc9glow'); } catch (e) {} }, 400); }
+// ---- music and sound: Clone Wars hero themes (from your files or the matching character's existing theme), the Emperor's
+// theme when Order 66 is given, "The Imperial Advance" on the map during the Purge, Maul's theme, and Clone Wars voices
+// for the right units (droid security crews, TKs, Sidious) ----
+{
+  if (typeof TC_TRACKS === 'object') for (const k of ['cw_grievous_spawn', 'cw_grievous_defeat', 'cw_previzsla_spawn', 'cw_previzsla_defeat', 'cw_bokatan_spawn', 'cw_bokatan_defeat', 'o66_cue', 'purge_map', 'maul_spawn', 'maul_defeat']) TC_TRACKS[k] = 1;
+  const THEME_AS = { cw_obiwan: 'obiwan', cw_ahsoka: 'ahsoka', ahsoka332: 'ahsoka', cw_rex: 'rex', cw_sidious: 'palpatine', cw_palpatine: 'palpatine', cw_chewie: 'chewie', cw_jango: 'boba' };
+  if (typeof tcPlay === 'function') { const tp = tcPlay; tcPlay = function (id, kind) { const a = THEME_AS[id]; return tp.call(this, a && typeof TC_TRACKS === 'object' && TC_TRACKS[a + '_' + kind] && !TC_TRACKS[id + '_' + kind] ? a : id, kind); }; }
+  if (typeof tcLog === 'function') { const tl = tcLog; tcLog = function (m) { try { const S0 = typeof S !== 'undefined' ? S : null;
+        if (S0 && typeof m === 'string') { if (/^Maul is dead/.test(m)) { tcPlay('maul', 'defeat'); } else if (/^Maul\b/.test(m) && !S0.maulThemed) { S0.maulThemed = true; tcPlay('maul', 'spawn'); }
+          if (/^Darth Sidious: “Execute Order 66/.test(m)) tcPlay('o66', 'cue'); } } catch (e) {} return tl.apply(this, arguments); }; }
+  // the map music changes with the era: during the Purge and the Early Empire it is "The Imperial Advance"
+  if (typeof tcRefresh === 'function' && typeof TC_MUSIC !== 'undefined') { let want = 'menu'; const tr = tcRefresh; tcRefresh = function () { try { const S0 = typeof S !== 'undefined' ? S : null; const title = document.getElementById('title'); const onTitle = title && title.classList.contains('on');
+        const k = !onTitle && S0 && S0.era === 'cw' && S0.purge ? 'purge_map' : 'menu'; if (k !== want) { want = k; tcLoad(k).then((u) => { if (!u || want !== k) return; const was = !TC_MUSIC.paused; TC_MUSIC.src = u; TC_MUSIC.currentTime = 0; if (was) TC_MUSIC.play().catch(() => {}); tr(); }); } } catch (e) {} return tr.apply(this, arguments); }; }
+  // voices: in the Clone Wars a Separatist ship's security team are droids, TKs sound like stormtroopers, Sidious is Palpatine
+  if (typeof ssUnitNames === 'function') { const un = ssUnitNames; const NAME_AS = { 'Darth Sidious': 'Emperor Palpatine', 'Chancellor Palpatine': 'Emperor Palpatine', 'Supreme Chancellor Palpatine': 'Emperor Palpatine' };
+    const CW_AS = { sec_R: 'B1 Battle Droid', sec_E: 'Clone Trooper', cw_tk: 'Stormtrooper', cw_cx: 'Stormtrooper', cw_partisan: 'Rebel Trooper', cw_rebclone: 'Clone Trooper', cw_rcomm: 'Clone Trooper', cw_delta: 'Clone Trooper', cw_badbatch: 'Clone Trooper', cw_b3: 'B2 Super Battle Droid', cw_e4: 'B2 Super Battle Droid', cw_bxdip: 'BX Commando Droid', myg_bankdroid: 'B1 Battle Droid', cw_b1fire: 'B1 Battle Droid', cw_b1grap: 'B1 Battle Droid', cw_b1flame: 'B1 Battle Droid', cw_b1staff: 'B1 Battle Droid', cw_geospy: 'Geonosian', cw_broodalpha: 'Geonosian', cw_sunfac: 'Geonosian' };
+    ssUnitNames = function (units) { let out; const S0 = typeof S !== 'undefined' ? S : null; if (S0 && S0.era === 'cw' && typeof SS_VOICE_AS === 'object') { const saved = {}; for (const [k, v] of Object.entries(CW_AS)) { saved[k] = SS_VOICE_AS[k]; SS_VOICE_AS[k] = k === 'sec_E' && S0.purge ? 'Stormtrooper' : v; } try { out = un.apply(this, arguments); } finally { for (const [k, v] of Object.entries(saved)) { if (v === undefined) delete SS_VOICE_AS[k]; else SS_VOICE_AS[k] = v; } } } else out = un.apply(this, arguments);
+      return [...new Set(out.map((n) => NAME_AS[n] || n))]; }; }
+}
 
 boot();
 }

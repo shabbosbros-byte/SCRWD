@@ -9137,7 +9137,7 @@ BUILTIN_ART.h_anakin=BUILTIN_ART.h_vader||BUILTIN_ART.vader;
 // whole war: one plain instruction at a time, a "Show me" glow on the thing to tap, first-time tips, and a short
 // briefing each time something new unlocks. State lives in S.beg = { seen: {}, min: false, l0: log index }.
 
-var SCRWD_BUILD = 'v195h · 1 Jan 2027';
+var SCRWD_BUILD = 'v195i · 1 Jan 2027';
 var COACH = { marked: null, show: false, tip: null, lastKey: '', l0: 0 };
 
 function begStart(side) { // called from the title screen
@@ -12127,7 +12127,7 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
   const cw = (S) => S && S.era === 'cw';
   if (UT.cw_pow) UT.cw_pow.text = 'A clone taken alive. Held on a Separatist world he is interrogated (his legion’s plans leak: droids get +1 defence die against it for 3 rounds), and after 2 rounds he is shipped to Skako Minor and wired into the droid network for good. Unguarded he escapes; guarded he still breaks out on a 6 (5+ if Republic troops are on the planet). Win the fight where he is held to free him.';
   const breakOut = (S, pw, why) => { const { p, ri } = pw.at; const P = S.planets[p]; S.units = S.units.filter((u) => u !== pw); const safe = P.regions.findIndex((rg, i) => rg.owner === 'E' || G.unitsAtReg(S, p, i, 'E').length) ; const at = { k: 'reg', p, ri: safe >= 0 ? safe : ri };
-    const of = pw.of || {}; const s = G.spawn(S, of.arc ? 'cw_arc' : 'storm', 'E', at); if (of.arc) s.arc = of.arc; if (of.bat) s.bat = of.bat; s.hp = 1; s.ap = 0; G.log(S, `${of.name || 'A captured clone'} ${why} on ${P.name}${safe >= 0 && safe !== ri ? ' and reaches Republic lines' : ''}.`, 'event'); };
+    const of = pw.of || {}; const s = G.spawn(S, of.arc ? 'cw_arc' : 'storm', 'E', at); if (of.arc) s.arc = of.arc; if (of.bat) s.bat = of.bat; s.hp = 1; s.ap = 0; if (G.cwNameClone && !of.arc) G.cwNameClone(S, s, 'escape', `for escaping from the droids on ${P.name}`); G.log(S, `${of.name || 'A captured clone'} ${why} on ${P.name}${safe >= 0 && safe !== ri ? ' and reaches Republic lines' : ''}.`, 'event'); };
   G.cwWorkshop = (S) => { if (!cw(S)) return; S.algo = (S.algo || []).filter((a) => !a.until || a.until >= S.round); if (S.purge) return; const K = S.planets.skako;
     for (const pw of S.units.filter((u) => u.t === 'cw_pow' && u.fac === 'R' && u.hp > 0 && u.at.k === 'reg')) { const { p, ri } = pw.at;
       const guards = G.unitsAtReg(S, p, ri, 'R').filter((u) => u.hp > 0 && u.t !== 'cw_pow');
@@ -12182,29 +12182,61 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
         if (f === 'R' && p.order !== S.round) { if (p.auth >= G.PAL_REVEAL - 3 && dooku(S) && !p.dookuGone) G.palOrder(S, 'R', 'dooku'); else if (G.palProof(S) >= G.PAL_PROOF - 2 && p.clue >= 1) G.palOrder(S, 'R', 'frame'); else if (onCor(anakin(S)) && S.round % 3 === 0) G.palOrder(S, 'R', 'whisper'); }
         if (f === 'E') { if (p.auth >= G.PAL_REVEAL - 6 && (S.fac.E.fear || 0) >= 2) G.palPower(S, 'E', 'petition'); if (onCor(anakin(S)) && G.palProof(S) < G.PAL_PROOF && (p.pull || 0) < 3) G.palPower(S, 'E', 'rep'); } } } catch (e) {} return op.apply(this, arguments); }; c._pal2 = true; } return c; }; }
 }
-// ---- clone names are earned: a clone is a number until he does something his brothers name him for ----
+// ---- clone names are earned for exact deeds: each name says what he did ----
 {
   const cw = (S) => S && S.era === 'cw';
-  const POOL = { lucky: ['Lucky', 'Sinker', 'Stitch', 'Patch', 'Scar', 'Lug'], wreck: ['Boomer', 'Crasher', 'Matchstick', 'Axe', 'Boost', 'Broadside', 'Hardcase'], hunt: ['Hawk', 'Razor', 'Hound', 'Longshot', 'Punch', 'Jek'],
-    brave: ['Jesse', 'Tup', 'Kix', 'Hevy', 'Cutup', 'Droidbait', 'Ringo', 'Denal', 'Coric', 'Boil', 'Waxer', 'Oddball'], vet: ['Wooley', 'Trapper', 'Comet', 'Warthog', 'Stone', 'Lock', 'Chopper', 'Gus', 'Sketch', 'Gearshift', 'Jester', 'Tucker', 'Redeye', 'Chatter', 'Del', 'Dice', 'Ace', 'Tox', 'Kano', 'Deviss', 'Catch', 'Niner', 'Rys', 'Fil', 'Stak'] };
-  const WHY = { lucky: 'for walking away from a fight that should have killed him', wreck: 'for taking on enemy armour and living', hunt: 'for standing his ground against a deadly foe', brave: 'for winning against the odds', vet: 'after three battles' };
-  const give = (S, u, k) => { const used = new Set(S.units.filter((x) => x.nick).map((x) => x.nick).concat(S.deadNicks || [])); const pool = POOL[k].filter((n) => !used.has(n)); const all = Object.values(POOL).flat().filter((n) => !used.has(n)); const n = (pool.length ? pool : all)[0]; if (!n) return;
-    const num = u.ct || ('CT-' + (1000 + (u.id * 7919) % 9000)); u.nick = n; G.log(S, `${num} earns the name “${n}” ${WHY[k]}. Named veterans roll +1 defence die.`, 'vp'); };
+  const POOL = { wreck: ['Boomer', 'Crasher', 'Matchstick', 'Axe', 'Broadside', 'Hardcase'], hunt: ['Razor', 'Hawk', 'Hound', 'Jek', 'Punch'], snipe: ['Longshot', 'Hawkeye', 'Sharp'], lucky: ['Lucky', 'Stitch', 'Scar', 'Sinker'],
+    hold: ['Stone', 'Lock', 'Wall', 'Anvil'], brave: ['Jesse', 'Tup', 'Hevy', 'Cutup', 'Ringo', 'Denal', 'Coric', 'Boil', 'Waxer'], medic: ['Kix', 'Patch', 'Doc'], escape: ['Breaker', 'Slip', 'Runner'], first: ['Droidbait', 'Oddball'],
+    vet: ['Wooley', 'Trapper', 'Comet', 'Warthog', 'Chopper', 'Gus', 'Sketch', 'Gearshift', 'Jester', 'Tucker', 'Redeye', 'Chatter', 'Del', 'Dice', 'Ace', 'Tox', 'Kano', 'Deviss', 'Catch', 'Niner', 'Rys', 'Fil', 'Stak', 'Lug', 'Boost'] };
+  const usedN = (S) => new Set(S.units.filter((x) => x.nick).map((x) => x.nick).concat(S.deadNicks || []));
+  G.cwNameClone = (S, u, k, why) => { if (!u || u.nick || u.t !== 'storm' || u.fac !== 'E') return; const used = usedN(S); const pool = POOL[k].filter((n) => !used.has(n)); const any = Object.values(POOL).flat().filter((n) => !used.has(n)); const n = (pool.length ? pool : any)[0]; if (!n) return;
+    const num = u.ct || ('CT-' + (1000 + (u.id * 7919) % 9000)); u.nick = n; u.nickWhy = why; G.log(S, `${num} earns the name “${n}” ${why}. Named veterans roll +1 defence die.`, 'vp'); };
   const clone = (u) => u && u.fac === 'E' && u.t === 'storm' && u.hp > 0;
   const bt = G.battle; G.battle = async function (S, bs) { if (!cw(S) || !bs || bs.layer !== 'g') return bt.apply(this, arguments);
     const A = (bs.atk || []).map((id) => G.unit(S, id)).filter(Boolean), D = (bs.def || []).map((id) => G.unit(S, id)).filter(Boolean);
-    const mineSide = A.some((u) => u.fac === 'E') ? A : D.some((u) => u.fac === 'E') ? D : null; const r = await bt.apply(this, arguments); if (!mineSide) return r;
-    try { const foes = (mineSide === A ? D : A); const cl = mineSide.filter(clone).filter((u) => G.unit(S, u.id)); if (!cl.length) return r;
-      const alive = (x) => G.unit(S, x.id) && x.hp > 0; const won = !foes.some(alive); const armour = foes.some((x) => UT[x.t] && (UT[x.t].heavy || ['veh', 'walker'].includes(UT[x.t].cls)));
-      const deadly = foes.some((x) => G.heroOf(x) || (UT[x.t] && /magna|commando|bx|destroyer|droideka|ig-?100/i.test(UT[x.t].name + ' ' + x.t))); const odds = foes.length >= 2 * mineSide.length;
-      for (const u of cl) { u.cwBt = (u.cwBt || 0) + 1; if (u.nick) continue; const max = G.maxHp ? G.maxHp(u) : (UT[u.t].hp || 2);
-        const k = u.hp === 1 && max > 1 ? 'lucky' : won && odds ? 'brave' : armour ? 'wreck' : deadly ? 'hunt' : u.cwBt >= 3 ? 'vet' : null; if (k && (k === 'vet' || G.d6(S) >= 4)) give(S, u, k); } } catch (e) { console.error(e); }
+    const mine = A.some((u) => u.fac === 'E') ? A : D.some((u) => u.fac === 'E') ? D : null; const defending = mine === D;
+    const foes0 = mine ? (mine === A ? D : A).map((u) => ({ id: u.id, name: G.dname(u), hero: !!G.heroOf(u), armour: !!(UT[u.t] && (UT[u.t].heavy || ['veh', 'walker'].includes(UT[u.t].cls))) })) : [];
+    const hp0 = {}; if (mine) for (const u of mine) hp0[u.id] = u.hp; const r = await bt.apply(this, arguments); if (!mine) return r;
+    try { const cl = mine.filter(clone).filter((u) => G.unit(S, u.id)); if (!cl.length) return r; const P = bs.where && S.planets[bs.where.p]; const where = P ? ' on ' + P.name : '';
+      const dead = foes0.filter((f) => { const x = G.unit(S, f.id); return !x || x.hp <= 0; }); const won = dead.length === foes0.length; const deadHero = dead.find((f) => f.hero); const deadArm = dead.find((f) => f.armour);
+      const mineAlive = mine.filter((u) => G.unit(S, u.id) && u.hp > 0); const lone = won && mineAlive.length === 1 && mine.length >= 3;
+      const saved = mine.filter((u) => u !== null && G.unit(S, u.id) && u.hp === 1 && (hp0[u.id] || 0) > 1 && !cl.includes(u)).length;
+      for (const u of cl) { u.cwBt = (u.cwBt || 0) + 1; if (u.nick) continue; const cc = u.cc || ''; const max = G.maxHp ? G.maxHp(u) : 2;
+        if (lone && mineAlive[0] === u) G.cwNameClone(S, u, 'lucky', `as the only one of his squad to walk out of the fight${where}`);
+        else if (deadHero && (cc === 'sniper' || G.d6(S) >= 5)) G.cwNameClone(S, u, cc === 'sniper' ? 'snipe' : 'hunt', `for bringing down ${deadHero.name}${where}`);
+        else if (deadArm && (['rocket', 'heavy', 'eweb', 'flame'].includes(cc) || G.d6(S) >= 5)) G.cwNameClone(S, u, 'wreck', `for destroying the ${deadArm.name}${where}`);
+        else if (cc === 'medic' && saved && won) G.cwNameClone(S, u, 'medic', `for keeping his wounded brothers alive${where}`);
+        else if (won && defending && foes0.length >= 2 * mine.length) G.cwNameClone(S, u, 'hold', `for holding the line${where} against ${foes0.length} attackers`);
+        else if (won && !defending && foes0.length >= 2 * mine.length) G.cwNameClone(S, u, 'brave', `for winning against ${foes0.length} enemies${where}`);
+        else if (u.hp === 1 && max > 1 && (hp0[u.id] || 0) > 1 && G.d6(S) >= 4) G.cwNameClone(S, u, 'lucky', `for surviving a hit that should have killed him${where}`);
+        else if (u.cwBt === 1 && !defending && won && S.units.filter((x) => x.nick && x.nickWhy && /first/.test(x.nickWhy)).length < 2 && G.d6(S) === 6) G.cwNameClone(S, u, 'first', `for being first off the gunship${where}`);
+        else if (u.cwBt >= 4) G.cwNameClone(S, u, 'vet', `after ${u.cwBt} battles`); } } catch (e) { console.error(e); }
     return r; };
   const sp = G.spawn; G.spawn = function (S, t, f) { const u = sp.apply(this, arguments); try { if (u && cw(S) && f === 'E' && t === 'storm' && !u.ct) u.ct = 'CT-' + (1000 + Math.floor(G.rand(S) * 9000)); } catch (e) {} return u; };
   const live = () => { try { return typeof S !== 'undefined' && S && S.era === 'cw'; } catch (e) { return false; } };
   const dn = G.dname; G.dname = (u) => { const b = dn(u); return u && u.nick && u.t === 'storm' && live() ? `${u.nick} (${b})` : b; };
   const cb = G.cwBonus; G.cwBonus = (S, u, mode, units) => (cb ? cb(S, u, mode, units) : 0) + (cw(S) && u && u.nick && u.t === 'storm' && mode === 'def' ? 1 : 0);
   const kl = G.kill; G.kill = function (S, u) { try { if (cw(S) && u && u.nick) (S.deadNicks = S.deadNicks || []).push(u.nick); } catch (e) {} return kl.apply(this, arguments); };
+  const ua = G.unitAbilities; if (ua) G.unitAbilities = function (S, u) { const out = ua.apply(this, arguments) || []; if (u && u.nick && u.nickWhy) out.push(['Name', `${u.nick}: earned ${u.nickWhy}. +1 defence die.`]); else if (u && u.t === 'storm' && u.ct && cw(S)) out.push(['Name', `${u.ct}. Clones earn names for deeds: destroying armour, bringing down a leader, holding against the odds, walking out alone, escaping capture…`]); return out; };
+}
+// ---- malfunctioning clones: the Republic evacuates him to the Jedi Temple unless Sidious has him sent to Kamino first ----
+{
+  const cw = (S) => S && S.era === 'cw';
+  const moveTo = (S, c, p) => { const P = S.planets[p]; if (!P) return false; const i = Math.max(0, P.regions.findIndex((rg) => rg.owner === 'E')); c.at = { k: 'reg', p, ri: i }; return true; };
+  const evac = (S) => { if (!cw(S) || S.purge) return; const p = G.pal(S);
+    for (const c of S.units.filter((u) => u.chip && u.hp > 0 && u.fac === 'E' && u.at.k === 'reg' && !['coruscant', 'kamino'].includes(u.at.p))) { if (c.chipR == null) { c.chipR = S.round; continue; } if (S.round <= c.chipR) continue;
+      const ship = G.orbit(S, c.at.p).some((h) => G.unitsAtHex(S, h, 'E').length) || S.planets[c.at.p].regions.some((rg) => rg.owner === 'E'); if (!ship) continue;
+      const jedi = S.units.some((j) => j.fac === 'E' && j.hp > 0 && (HEROES[G.heroOf(j)] || {}).jedi && j.at.k === 'reg' && j.at.p === c.at.p && j.at.ri === c.at.ri);
+      if (p && p.chipKamino && !jedi) { moveTo(S, c, 'kamino'); p.chipKamino = false; G.log(S, `On orders from the Chancellor’s office, ${G.dname(c)} is sent to Kamino for “examination” instead of the Temple.`, 'event'); }
+      else { moveTo(S, c, 'coruscant'); G.log(S, `A Republic medical frigate evacuates ${G.dname(c)} to the Jedi Temple${jedi ? ': his Jedi general insists on it' : ''}.`, 'event'); } } };
+  const rr = G.runRound; G.runRound = async function (S) { try { evac(S); if (G.chipCheck) G.chipCheck(S); } catch (e) {} return rr.apply(this, arguments); };
+  const po = G.palOrder; G.palOrder = function (S, f, k) { if (k !== 'kamino') return po.apply(this, arguments); const p = G.pal(S); if (!p || p.revealed || p.caught || f !== 'R') return 'Not available'; if (p.order === S.round) return 'Sidious has already given an order this round';
+    if (!S.units.some((u) => u.chip && u.hp > 0 && u.fac === 'E')) return 'No clone is malfunctioning'; p.chipKamino = true; p.susp += 1; p.order = S.round; G.log(S, 'The Chancellor’s office quietly asks the Kaminoans to take charge of the malfunctioning clone.', 'event'); return true; };
+  const pnl = G.palPanel; G.palPanel = (S, f, P, button, section, op) => { let h = pnl(S, f, P, button, section, op); const p = G.pal(S); if (f === 'R' && p && !p.revealed && !p.caught && P && P.id === 'coruscant' && S.units.some((u) => u.chip && u.hp > 0 && u.fac === 'E')) h += section('The malfunctioning clone', `<p class="sub">A clone’s chip has misfired. If he reaches the Jedi Temple the Jedi get +4 evidence. Have him sent to Kamino instead (unless a Jedi stays with him): Suspicion +1.</p>${button('Send him to Kamino', () => G.palOrder(S, f, 'kamino'), op && p.order !== S.round && !p.chipKamino)}`); return h; };
+  if (typeof AI !== 'undefined' && AI.controller) { const ac = AI.controller; AI.controller = function (f) { const c = ac.apply(this, arguments); if (c && c.operate && !c._chipW) { const op = c.operate; c.operate = async function (S) { try { if (f === 'R' && cw(S) && S.units.some((u) => u.chip && u.hp > 0 && u.fac === 'E')) G.palOrder(S, 'R', 'kamino'); } catch (e) {} return op.apply(this, arguments); }; c._chipW = true; } return c; }; }
+  // the aiwha: Kamino's winged whale, ridden by Kaminoans
+  UT.cw_aiwha = { name: 'Aiwha Rider', fac: 'X', cwfac: 'N', layer: 'g', cls: 'beast', col: 'w', hp: 3, atk: 1, def: 2, pp: 2, res: { ra: 1 }, at: 'base', planet: 'kamino', limit: 3, size: 2, era: 'cw', ico: 'AIW', text: 'A Kaminoan riding an aiwha, the winged whale that swims Kamino’s oceans and flies its storms. A fast scout for whoever holds Kamino.' };
+  if (G.FAST && !G.FAST.includes('cw_aiwha')) G.FAST.push('cw_aiwha');
 }
 // ---- more wildlife and natives you can actually meet: the Poletec village on Skako, the Petranaki arena beasts on Geonosis,
 // Dathomir's rancors, Felucia's jungle and Lothal's plains. Kamino's abandoned-lab Tech belongs to the Civil War, not the Clone Wars. ----

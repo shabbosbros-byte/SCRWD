@@ -5881,7 +5881,7 @@ function tc9Setup(S) {
   else { const mc = S.units.find((u) => u.fac === 'R' && (u.t === 'mc80' || u.t === 'providence') && u.at.k === 'hex'); if (!mc) return null; anchor = G.spawn(S, 'gr75', 'R', { k: 'hex', h: mc.at.h }); }
   if (!anchor) return null; let fh = anchor.at.h;
   const okHex = (h) => S.hexes[h] && !S.hexes[h].haz && !S.hexes[h].planet && !S.units.some((u) => u.at.k === 'hex' && u.at.h === h);
-  const find = (near) => { for (const P of Object.values(S.planets)) { if (['coruscant', 'kuat', 'tatooine'].includes(P.id) || P.regions.some((r) => r.owner) || P.dead) continue; try { if (G.localGuard && G.localGuard(S, P.id, me).length) continue; } catch (e) {}
+  const find = (near) => { for (const P of Object.values(S.planets)) { if (['coruscant', 'kuat', 'tatooine'].includes(P.id) || P.regions.some((r) => r.owner) || P.dead || (S._tcStrict && typeof GARRISONS !== 'undefined' && (GARRISONS[P.id] || []).length) || (S._tcStrict && S.units.some((u) => u.fac === 'G' && u.at.k === 'reg' && u.at.p === P.id))) continue; try { if (G.localGuard && G.localGuard(S, P.id, me).length) continue; } catch (e) {}
       for (const h of G.orbit(S, P.id)) { if (h === fh || S.hexes[h].haz || G.unitsAtHex(S, h, foe).length) continue; try { if (G.localFleet && G.localFleet(S, h, me).length) continue; } catch (e) {}
         const rs = [0, 1, 2].filter((ri) => G.touches(S, h, P.id, ri) && !(G.AQUA && G.AQUA[P.id] === ri) && !P.regions[ri].dead); if (rs.length < 2) continue;
         const from = near ? (G.neighbors(S, fh).includes(h) ? fh : null) : G.neighbors(S, h).find((n) => okHex(n)); if (!from) continue;
@@ -9123,7 +9123,7 @@ BUILTIN_ART.h_anakin=BUILTIN_ART.h_vader||BUILTIN_ART.vader;
 // whole war: one plain instruction at a time, a "Show me" glow on the thing to tap, first-time tips, and a short
 // briefing each time something new unlocks. State lives in S.beg = { seen: {}, min: false, l0: log index }.
 
-var SCRWD_BUILD = 'v195l · 1 Jan 2027';
+var SCRWD_BUILD = 'v195m · 1 Jan 2027';
 var COACH = { marked: null, show: false, tip: null, lastKey: '', l0: 0 };
 
 function begStart(side) { // called from the title screen
@@ -12229,8 +12229,8 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
 {
   const cw = (S) => S && S.era === 'cw';
   const kr = G.kamRecoverTech; if (kr) G.kamRecoverTech = function (S) { if (cw(S)) return false; return kr.apply(this, arguments); };
-  const W = { skako: [[0, 'cw_poletec', 2], [0, 'cw_keeradak', 2]], geonosis: [[2, 'acklay', 1], [2, 'reek', 1], [2, 'nexu', 1]], chandrila: [[1, 'rancorG', 1]], felucia: [[1, 'felrancor', 1], [0, 'gelagrub', 2]], lothal: [[0, 'lothcat', 2], [1, 'lothwolf', 1]] };
-  const W_GCW = { skako: [[0, 'cw_poletec', 2], [0, 'cw_keeradak', 2]], chandrila: [[1, 'rancorG', 1]], felucia: [[1, 'felrancor', 1], [0, 'gelagrub', 2]], lothal: [[0, 'lothcat', 2], [1, 'lothwolf', 1]], umbara: [[1, 'cw_vixus', 1], [2, 'cw_vixus', 1]] };
+  const W = { skako: [[2, 'cw_poletec', 2], [2, 'cw_keeradak', 2]], geonosis: [[2, 'acklay', 1], [2, 'reek', 1], [2, 'nexu', 1]], chandrila: [[1, 'rancorG', 1]], felucia: [[1, 'felrancor', 1], [0, 'gelagrub', 2]], lothal: [[0, 'lothcat', 2], [1, 'lothwolf', 1]] };
+  const W_GCW = { skako: [[2, 'cw_poletec', 2], [2, 'cw_keeradak', 2]], chandrila: [[1, 'rancorG', 1]], felucia: [[1, 'felrancor', 1], [0, 'gelagrub', 2]], lothal: [[0, 'lothcat', 2], [1, 'lothwolf', 1]], umbara: [[1, 'cw_vixus', 1], [2, 'cw_vixus', 1]] };
   const su = G.setup; G.setup = function (S) { const r = su.apply(this, arguments); try { if (S && !S.dry) for (const [p, list] of Object.entries(cw(S) ? W : W_GCW)) { const P = S.planets[p]; if (!P) continue; for (const [ri, t, n] of list) { if (!UT[t]) continue; for (let i = 0; i < n; i++) { const u = G.spawn(S, t, 'G', { k: 'reg', p, ri: ri % P.regions.length }); if (u) u.ap = 0; } } } } catch (e) { console.error(e); } return r; };
   if (UT.cw_poletec) UT.cw_poletec.text = (UT.cw_poletec.text || '') + ' Their village on Skako Minor defends itself against anyone who comes.';
 }
@@ -12362,6 +12362,51 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
   if (typeof window !== 'undefined') { let t = null; const redo = () => { clearTimeout(t); t = setTimeout(() => { try { if (typeof S !== 'undefined' && S) { if (typeof applyView === 'function') applyView(); if (typeof render === 'function') render(); if (typeof queueStand === 'function') queueStand(); } } catch (e) {} }, 180); };
     window.addEventListener('resize', redo); try { let lastW = 0, lastH = 0; const ro = new ResizeObserver((es) => { for (const e of es) { const r = e.contentRect; if (Math.abs(r.width - lastW) > 2 || Math.abs(r.height - lastH) > 2) { lastW = r.width; lastH = r.height; redo(); } } }); const go = () => { const b = document.getElementById('board'); if (b) ro.observe(b); else setTimeout(go, 500); }; go(); } catch (e) {}
     try { let dpr = window.devicePixelRatio; setInterval(() => { if (window.devicePixelRatio !== dpr) { dpr = window.devicePixelRatio; redo(); } }, 700); } catch (e) {} }
+}
+// ---- Mygeeto is the Banking Clan's vault world in both eras: no Dug brawlers (they belong to Malastare) ----
+{ const set = () => { if (G.ERA !== 'cw' && UT.myg_bankdroid) GARRISONS.malastare = [[0, 'myg_bankdroid', 2], [1, 'myg_bankdroid', 2], [2, 'myg_bankdroid', 1]]; };
+  set(); const ae = G.applyEra; G.applyEra = function () { const r = ae.apply(this, arguments); set(); return r; }; }
+// ---- the Poletec village is its own: no Techno Union droids stand guard in it, and it belongs to no army at the start ----
+{ const g0 = GARRISONS.skako; const set = () => { if (Array.isArray(g0)) GARRISONS.skako = g0.filter(([ri, t]) => !(ri === 2 && /dwing/.test(t))); };
+  set(); const ae = G.applyEra; G.applyEra = function () { const r = ae.apply(this, arguments); set(); return r; };
+  const su = G.setup; G.setup = function (S) { const r = su.apply(this, arguments); try { const P = S.planets.skako; if (P && P.regions[2]) { S.units = S.units.filter((u) => !(u.at.k === 'reg' && u.at.p === 'skako' && u.at.ri === 2 && /dwing/.test(u.t) && u.fac === 'G'));
+        if (!P.regions[2].base && P.regions[2].owner && S.units.some((u) => u.t === 'cw_poletec' && u.at.k === 'reg' && u.at.p === 'skako' && u.at.ri === 2)) { const f = P.regions[2].owner; P.regions[2].owner = null; for (const u of S.units.filter((u) => u.fac === f && u.at.k === 'reg' && u.at.p === 'skako' && u.at.ri === 2)) u.at = { k: 'reg', p: 'skako', ri: 0 }; } } } catch (e) {} return r; }; }
+// ---- TC-9 fixes found by playing the whole tutorial: a glowing tab scrolled out of sight (Shipyard), no glow on the
+// "Attack?" confirmation or the battle buttons, and only one trooper sent into the tutorial battle (a 23% fight). ----
+{
+  if (typeof document !== 'undefined') {
+    let scrolled = null;
+    const tick = () => { if (!(typeof S !== 'undefined' && S && S.tc9)) return; const st = TC9[S.tc9.i]; if (!st) return; let txt = ''; try { txt = String(st.say()); } catch (e) {}
+      // 1. bring the glowing thing into view, sideways too
+      const t = typeof tc9Marked !== 'undefined' ? tc9Marked : null;
+      if (t && !t.closest('svg') && t !== scrolled) { const r = t.getBoundingClientRect(); let p = t.parentElement, hidden = false; while (p && p !== document.body) { const cs = getComputedStyle(p); if (/(auto|scroll|hidden)/.test(cs.overflowX + cs.overflowY)) { const pr = p.getBoundingClientRect(); if (r.right > pr.right + 1 || r.left < pr.left - 1 || r.bottom > pr.bottom + 1 || r.top < pr.top - 1) hidden = true; break; } p = p.parentElement; }
+        if (hidden || r.right > innerWidth || r.left < 0) { try { t.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }); } catch (e) {} } scrolled = t; }
+      // 2. in a confirmation or battle window, make the button to press glow
+      const m = document.querySelector('#modal.on');
+      // 2a. a window is in the way of the next step: make its Close button glow
+      if (m && !m.querySelector('.tc9glow') && !(t && m.contains(t))) { const c = [...m.querySelectorAll('button')].find((x) => x.offsetParent && /^(Close|Done|OK|Continue)$/i.test(x.textContent.trim())) || m.querySelector('#mclose'); if (c && !/^(Attack|Roll|Press on|See result)/.test(([...m.querySelectorAll('button')].find((x) => x.offsetParent && /^(Attack|Roll|Press on|See result)/i.test(x.textContent.trim())) || {}).textContent || '')) c.classList.add('tc9glow'); }
+      if (m && !m.querySelector('.tc9glow')) { const b = [...m.querySelectorAll('button')].find((x) => x.offsetParent && /^(Attack|Press on|Fight on|Keep fighting|Roll|See result)\b/i.test(x.textContent.trim())); if (b) { b.classList.add('tc9glow'); } }
+      // 2b. only one thing glows at a time: inside an open window, nothing behind it
+      if (m && m.querySelector('.tc9glow')) for (const x of document.querySelectorAll('.tc9glow')) if (!m.contains(x) && !x.closest('#tc9')) x.classList.remove('tc9glow');
+      // 3. the tutorial battle: send every trooper, not just one
+      if (/send your troops in/.test(txt) && typeof mode !== 'undefined' && mode && Array.isArray(mode.off) && mode.off.length && !mode.tcAll) { mode.off = []; mode.tcAll = true; try { render(); } catch (e) {} } };
+    // missions instead of "step 15 of 36": each chapter is a small mission with its own goal and a short step count
+    const MIS = { 'The war': 'Know the board', 'Rounds and resources': 'How a round works', 'Building': 'Build an army', 'Moving': 'Move and land', 'Battle': 'Win a fight', 'Running the war': 'Run the war' };
+    const head = () => { if (!(typeof S !== 'undefined' && S && S.tc9)) return; const h = document.querySelector('#tc9 .tch'); if (!h) return; const i = S.tc9.i; let start = 0, name = ''; const chaps = [];
+      TC9.forEach((st, k) => { if (st.c) chaps.push([k, st.c]); }); for (const [k, c] of chaps) if (k <= i) { start = k; name = c; } const ci = chaps.findIndex(([k]) => k === start); const next = chaps[ci + 1] ? chaps[ci + 1][0] : TC9.length;
+      const m = MIS[name]; if (!m) return; const txt = `TC-9 · Mission ${ci + 1} of ${Object.keys(MIS).length}: ${m} · step ${i - start + 1} of ${next - start}`; if (h.textContent !== txt) h.textContent = txt; };
+    setInterval(() => { try { tick(); head(); } catch (e) {} }, 300);
+    // the "send your troops in" step is done as soon as the battle window opens
+    try { for (const st of TC9) { let s0 = ''; try { s0 = String(st.say0 || st.say); } catch (e) {} if (/Fight it out/.test(s0) && st.done && !st._w) { const d0 = st.done; st.done = (c) => d0(c) || (!document.querySelector('#modal.on') && S.log.slice(c.l0 || 0).some((x) => /Battle at|battle at/.test(x.m))); st._w = 1; continue; }
+        if (/send your troops in/.test(s0) && st.done && !st._w) { const d0 = st.done; st.done = (c) => d0(c) || !!document.querySelector('#modal.on #bnext, #modal.on .dio.battle'); st._w = 1; } } } catch (e) {}
+  }
+}
+// ---- tutorial: the Gozanti lands all its troops at once (one trooper alone had a 1-in-4 chance in the practice battle);
+// on short laptop screens, pictures in pop-ups shrink so the Roll / Attack buttons stay on screen ----
+{
+  const lu = G.landUnits; G.landUnits = async function (S, fac, ids, ...a) { try { if (S && S.tc9 && Array.isArray(ids)) { const u = G.unit(S, ids[0]); if (u && u.at.k === 'cargo' && u.at.c === S.tc9.goz) ids = G.cargoOf(S, S.tc9.goz).filter((x) => x.fac === fac && UT[x.t].layer !== 's').map((x) => x.id); } } catch (e) {} return lu.call(this, S, fac, ids, ...a); };
+  const ts = tc9Setup; tc9Setup = function (S) { S._tcStrict = true; let r = ts.apply(this, arguments); S._tcStrict = false; if (!r) r = ts.apply(this, arguments); try { if (r && r.goz) { const myT = ME === 'E' ? 'storm' : 'trooper'; G.spawn(S, myT, ME, { k: 'cargo', c: r.goz }); } } catch (e) {} return r; };
+  if (typeof document !== 'undefined') { const st = document.createElement('style'); st.textContent = '@media (max-height:920px){#modal.on #mbody img{max-height:36vh;object-fit:contain}#modal.on #mbody canvas{max-height:36vh}#modal.on .dio.battle{height:34vh!important;min-height:0!important;aspect-ratio:auto!important;background-size:cover}}#modal.on *:has(> #bnext){position:sticky;bottom:0;z-index:3;background:linear-gradient(transparent,#0b1622 30%);padding-top:10px}'; document.head.appendChild(st); }
 }
 
 boot();

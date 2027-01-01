@@ -9123,7 +9123,7 @@ BUILTIN_ART.h_anakin=BUILTIN_ART.h_vader||BUILTIN_ART.vader;
 // whole war: one plain instruction at a time, a "Show me" glow on the thing to tap, first-time tips, and a short
 // briefing each time something new unlocks. State lives in S.beg = { seen: {}, min: false, l0: log index }.
 
-var SCRWD_BUILD = 'v195m · 1 Jan 2027';
+var SCRWD_BUILD = 'v195n · 1 Jan 2027';
 var COACH = { marked: null, show: false, tip: null, lastKey: '', l0: 0 };
 
 function begStart(side) { // called from the title screen
@@ -11647,7 +11647,7 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
   // ---- rings of the galaxy ----
   const POS = { skako: [-1, 1], chandrila: [3, -4], colla: [1, -3], umbara: [2, -2], naboo: [-1, -2], malastare: [2, 2], janix: [0, 2] };
   const ns = G.newState; G.newState = function () { const S = ns.apply(this, arguments);
-    try { if (S && S.era === 'cw' && !S.units.length) { for (const [id, [q, r]] of Object.entries(POS)) { const P = S.planets[id]; if (!P || !S.hexes[G.key(q, r)]) continue; P.hex = G.key(q, r); P.band = G.dist(q, r); }
+    try { if (S && !S.units.length) { for (const [id, [q, r]] of Object.entries(POS)) { const P = S.planets[id]; if (!P || !S.hexes[G.key(q, r)]) continue; P.hex = G.key(q, r); P.band = G.dist(q, r); }
         for (const h of Object.values(S.hexes)) h.planet = null; for (const P of Object.values(S.planets)) S.hexes[P.hex].planet = P.id; } } catch (e) { console.warn('cw rings', e); }
     return S; };
   // ---- Eta-2 interceptors and their rings ----
@@ -12408,6 +12408,33 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
   const ts = tc9Setup; tc9Setup = function (S) { S._tcStrict = true; let r = ts.apply(this, arguments); S._tcStrict = false; if (!r) r = ts.apply(this, arguments); try { if (r && r.goz) { const myT = ME === 'E' ? 'storm' : 'trooper'; G.spawn(S, myT, ME, { k: 'cargo', c: r.goz }); } } catch (e) {} return r; };
   if (typeof document !== 'undefined') { const st = document.createElement('style'); st.textContent = '@media (max-height:920px){#modal.on #mbody img{max-height:36vh;object-fit:contain}#modal.on #mbody canvas{max-height:36vh}#modal.on .dio.battle{height:34vh!important;min-height:0!important;aspect-ratio:auto!important;background-size:cover}}#modal.on *:has(> #bnext){position:sticky;bottom:0;z-index:3;background:linear-gradient(transparent,#0b1622 30%);padding-top:10px}'; document.head.appendChild(st); }
 }
+// ---- new B1 class pictures, a Republic Commando squad, the E4 baron droid and the B1 firefighter ----
+{
+  const cda = G.cwDroidArt; const CC = { tech: 'cw_b1c_tech', medic: 'cw_b1c_medic', rocket: 'cw_b1c_rocket', sniper: 'cw_b1c_sniper', pilot: 'cw_b1c_pilot', ion: 'cw_b1c_rocket', mortar: 'cw_b1c_rocket' };
+  if (cda) G.cwDroidArt = (u) => { if (u && u.t === 'trooper' && !u.jp && CC[u.cc] && BUILTIN_ART[CC[u.cc]]) return CC[u.cc]; return cda(u); };
+  const U = (id, o) => { UT[id] = { fac: 'X', layer: 'g', cls: 'inf', col: 'w', size: 1, res: {}, era: 'cw', ...o }; };
+  U('cw_rcomm', { cwfac: 'E', name: 'Republic Commando', hp: 3, atk: 3, def: 3, col: 'r', pp: 5, res: { te: 1, ra: 1 }, at: 'base', planet: 'kamino', limit: 4, ico: 'RC', text: 'Elite clone commando in Katarn armour, trained on Kamino for sabotage and raids behind enemy lines. Heavy (red) dice.' });
+  U('cw_e4', { cwfac: 'R', droid: true, name: 'E4 Baron Droid', hp: 3, atk: 3, def: 2, col: 'r', pp: 4, res: { du: 2 }, at: 'df', limit: 4, ico: 'E4', text: 'Heavy assault droid with twin arm-mounted blasters, tougher than a B1 (from the old Expanded Universe). Heavy (red) dice.' });
+  U('cw_b1fire', { cwfac: 'R', droid: true, name: 'B1 Firefighter Droid', hp: 2, atk: 1, def: 2, pp: 2, res: { du: 1 }, at: 'df', limit: 4, ico: 'B1', text: 'B1 refitted with a fire-suppression hose for factories and shipyards. Not much of a soldier, but hard to put down.' });
+  if (UT.cw_b1grap) UT.cw_b1grap.text = 'Lanky B1 fitted with a clamping claw and a cutting spike for boarding, breaching and climbing.';
+}
+// ---- B1 pilots crew Separatist ships (their security teams); build-site tabs wrap onto new lines instead of hiding off to the side ----
+{
+  const ae = G.applyEra; G.applyEra = function (era) { const r = ae.apply(this, arguments); if (era === 'cw' && window.CW_ARTMAP && BUILTIN_ART.cw_b1c_pilot) window.CW_ARTMAP.sec_R = 'cw_b1c_pilot'; return r; };
+  const ka = artKey; // artKey is a const: add the pilot through the droid-art hook instead
+  const cda = G.cwDroidArt; if (cda) G.cwDroidArt = (u) => (u && u.t === 'sec_R' && BUILTIN_ART.cw_b1c_pilot ? 'cw_b1c_pilot' : cda(u));
+  if (typeof document !== 'undefined') { const st = document.createElement('style'); st.textContent = '.bmsites{flex-wrap:wrap!important;overflow:visible!important;white-space:normal!important}.bmsites .chip{flex:0 0 auto}'; document.head.appendChild(st); }
+}
+// ---- beginner coach: when it asks one ship to fly, only that ship flies (the glowing "Move all" dragged a Star Destroyer
+// along, which needed Fuel the player didn't have, and the move failed) ----
+{
+  if (typeof begFlyGlow === 'function') { const bf = begFlyGlow; begFlyGlow = function (c, P, to) {
+      try { if (c && !tcModal() && !(mode && mode.kind === 'move') && sel === c.at.h && typeof startTargeting === 'function') { const others = S.units.filter((u) => u.fac === ME && u.id !== c.id && u.at.k === 'hex' && u.at.h === c.at.h && u.ap > 0 && !UT[u.t].station); if (others.length) { startTargeting([c.id]); try { render(); } catch (e) {} } } } catch (e) {}
+      return bf.apply(this, arguments); }; }
+}
+// ---- beginner game: in a battle or an "Attack?" window, the button to press glows too ----
+{ if (typeof document !== 'undefined') setInterval(() => { try { if (!(typeof S !== 'undefined' && S && S.beg && !S.tc9)) return; const m = document.querySelector('#modal.on'); if (!m || m.querySelector('.tc9glow')) return;
+    const b = [...m.querySelectorAll('button')].find((x) => x.offsetParent && /^(Attack|Press on|Roll|See result|Close)\b/i.test(x.textContent.trim()) && (m.querySelector('.dio.battle, #bnext') || /^Attack/.test(x.textContent.trim()))); if (b) b.classList.add('tc9glow'); } catch (e) {} }, 400); }
 
 boot();
 }

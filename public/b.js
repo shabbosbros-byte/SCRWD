@@ -6390,7 +6390,7 @@ function drawBoard() {
   buildStand(); applyView(); jumpFX();
 }
 // start view: flat = the whole map; tabletop = zoomed in on your home sector so the map fills the screen
-function homeView(t3) { const on = t3 === undefined ? is3d() : t3; if (!on || !S) return { x: 0, y: 0, k: 1 }; const hk = (S.yards && Object.keys(S.yards).find((h) => S.yards[h].fac === ME)) || sel; const k = 1.9; if (!hk || !S.hexes[hk]) return { x: 0, y: 0, k }; const [px, py] = pos(hk); return { x: -k * px, y: -k * TSQ * py, k }; }
+function homeView(t3) { const on = t3 === undefined ? is3d() : t3; if (!on || !S) return { x: 0, y: 0, k: 1 }; const hk = (S.yards && Object.keys(S.yards).find((h) => S.yards[h].fac === ME)) || sel; const bw = (() => { try { const r = document.getElementById('board').getBoundingClientRect(); return Math.min(r.width, r.height * 1.6); } catch (e) { return 400; } })(); const wide = bw >= 640; const k = bw >= 1000 ? 1.2 : wide ? 1.3 : 1.9; if (wide || !hk || !S.hexes[hk]) return { x: 0, y: 0, k }; const [px, py] = pos(hk); return { x: -k * px, y: -k * TSQ * py, k }; }
 const TSQ = 0.62; // tabletop view: how far the table tilts back (1 = flat, top-down)
 // the space backdrop drifts with the map (parallax) — also live while a finger drags or pinches, so it never jumps on release
 let MATWH = null; if (typeof MAT_IMG === 'string') { const im = new Image(); im.onload = () => { MATWH = [im.naturalWidth, im.naturalHeight]; try { applyView(); } catch (e) {} }; im.src = MAT_IMG; }
@@ -9137,7 +9137,7 @@ BUILTIN_ART.h_anakin=BUILTIN_ART.h_vader||BUILTIN_ART.vader;
 // whole war: one plain instruction at a time, a "Show me" glow on the thing to tap, first-time tips, and a short
 // briefing each time something new unlocks. State lives in S.beg = { seen: {}, min: false, l0: log index }.
 
-var SCRWD_BUILD = 'v195i · 1 Jan 2027';
+var SCRWD_BUILD = 'v195j · 1 Jan 2027';
 var COACH = { marked: null, show: false, tip: null, lastKey: '', l0: 0 };
 
 function begStart(side) { // called from the title screen

@@ -696,7 +696,7 @@ G.assignHits = function (S, hits, side, layer, killer, ctx) {
     // picked out while a bodyguard stands; the attacker's chosen targets (ctx.focus) come first within what's allowed
     const scr = G.screened(S, el, col, layer); if (scr.length) { el.length = 0; el.push(...scr); }
     // heroes stand behind their troops: ordinary fire hits the rank and file first, unless the attacker picks a target, a hero hunts a hero, or a bounty hunter goes for his mark
-    if (!h.heroHit && !h.huid && !(ctx.focus && ctx.focus.length) && !(ctx.assign && ctx.assign[ctx.hitN || 0] != null)) { const nh = el.filter((u) => !G.heroOf(u)); if (nh.length && nh.length < el.length) { el.length = 0; el.push(...nh); } }
+    if (!h.heroHit && !h.huid && !(ctx.focus && ctx.focus.length) && !(ctx.assign && ctx.assign[ctx.hitN || 0] != null)) { const nh = el.filter((u) => !G.heroOf(u) && u.t !== 'cw_padawan'); if (nh.length && nh.length < el.length) { el.length = 0; el.push(...nh); } }
     const hi = (ctx.hitN = (ctx.hitN || 0) + 1) - 1;
     if (ctx.rec) ctx.rec.push({ i: hi, col, dmg: h.dmg || 1, by: h.by || null, els: el.map((u) => u.id), auto: (ctx.focus && ctx.focus.length ? el.slice().sort((a, b) => { const fa = ctx.focus.indexOf(a.id), fb = ctx.focus.indexOf(b.id); return (fa < 0 ? 1e9 : fa) - (fb < 0 ? 1e9 : fb); })[0] : el[0]).id });
     if (ctx.assign && ctx.assign[hi] != null && el.some((u) => u.id === ctx.assign[hi])) { const pick = el.find((u) => u.id === ctx.assign[hi]); el.splice(el.indexOf(pick), 1); el.unshift(pick); }
@@ -6025,7 +6025,7 @@ const artOf0 = (k) => k==='hs_kreel'?artOf('sentinel'):(['jawacrew','sandcrawler
 // a class squad (Heavy Trooper Team…) shows its own picture when there is one: art key <type>_<class> (D61)
 // Cosmetic pose variants are stable per unit ID; they never consume game RNG.
 const TC_DEATHWATCH_ART = ['deathwatch','deathwatch_flying','deathwatch_cape','deathwatch_sniper','deathwatch_slide'];
-const artKey = (u) => { const k = artKey0(u); try { if (u && u.p1 && typeof S !== 'undefined' && S && S.era === 'cw' && !S.purge && artOf('p1_' + k)) return 'p1_' + k; } catch (e) {} return k; };
+const artKey = (u) => { if (u && (u.t === 'cw_pow' || u.t === 'myg_bankdroid') && artOf(u.t)) return u.t; if (u && u.t === 'h_cw_bail' && artOf('cw_envoy')) return 'cw_envoy'; const k = artKey0(u); try { if (u && u.p1 && typeof S !== 'undefined' && S && S.era === 'cw' && !S.purge && artOf('p1_' + k)) return 'p1_' + k; } catch (e) {} return k; };
 const artKey0 = (u) => {
   { const MYG = { myg_bankdroid: 'jx_bankguard', myg_octu: 'octuptarra', myg_hailfire: 'hailfire' }; if (u && MYG[u.t] && artOf(MYG[u.t])) return MYG[u.t]; }
   if (u && u.cmdr === 'ahsoka332' && artOf('h_ahsoka')) return 'h_ahsoka';
@@ -6590,7 +6590,7 @@ function panel() {
     if (canOp && ready.length && !(mode && mode.kind === 'pick')) h += `<div class="acts"><button class="main" id="bMoveAll">Move all ${ready.length}</button>${ready.length > 1 ? '<button id="bMove">Choose ships…</button>' : ''}</div>`;
     if (mode && mode.kind === 'pick' && mode.h === sel) h += pickShipsUI(ready);
     const tr = G.touched(S, sel);
-    if (tr.length && myShips.some((c) => UT[c.t].slots || UT[c.t].racks)) h += `<div class="acts"><button id="bCargo">Cargo: load / land…</button></div>`;
+    if (G.ringPanel) h += G.ringPanel(S, ME, sel, myShips, canOp); if (tr.length && myShips.some((c) => UT[c.t].slots || UT[c.t].racks || (G.isHeroShip && G.isHeroShip(c) && G.cargoOf(S, c.id).length))) h += `<div class="acts"><button id="bCargo">Cargo: load / land…</button></div>`;
     if (canOp && G.hondoFleetHexes(S, ME).includes(sel)) h += `<div class="acts"><button id="bHondo">Attack Hondo's fleet (1 AP each armed ship)</button><span class="sub">Corona frigate + 2 Flarestars + 3 Starhoppers; pirates never retreat. Sink the Corona: Hondo flees home and you loot 3 Credits.</span></div>`;
     { const big = myShips.filter((u) => UT[u.t].dock || UT[u.t].hangar || UT[u.t].bay); if (big.length) { const dk = G.dockedCraft(S, sel, ME); const loose = myShips.filter((u) => u.at.k === 'hex' && (UT[u.t].craft || G.isFtr(u) || (u.t === 'gozanti' && big.some((b) => UT[b.t].dock)))).length; h += `<div class="acts"><span class="sub">Hangars and bays: ${dk} craft aboard. Big ships can’t land — a docked Lambda, LAAT or U-wing runs troops down. Docked fighters launch automatically when a battle starts here.</span>${loose ? '<button id="bDock">Dock craft & fighters…</button>' : ''}${dk ? '<button id="bUndock">Launch…</button>' : ''}</div>`; } }
     { const dv = S.units.find((u) => u.t === 'derelict' && u.at.h === sel); if (dv) { const party = G.derelictParty(S, ME, sel); h += `<div class="svc">${cimg(artKey(dv),'big')}<b>☠ ${esc(G.uname(S, dv))}</b><span class="sub">${dv.inf} Blackwing infected aboard · drifting ${dv.drift != null ? ({ N: 'north', NE: 'north-east', SE: 'south-east', S: 'south', SW: 'south-west', NW: 'north-west' })[DIRS[dv.drift].n] : ''}</span>${iqMeter(dv)}<div class="acts"><button class="ghost" id="bDerInfo">Status</button>${party.length ? `<button id="bDerel">Board her (${G.pl(party.length, 'trooper')})</button>` : ''}${canOp && myShips.some((c) => !UT[c.t].station && c.ap >= 1 && (UT[c.t].atk || 0) > 0) ? `<button id="bDerAtk">Open fire on her</button>` : ''}</div></div>`; } }
@@ -6739,6 +6739,7 @@ function bindPanel(P, myShips) {
   }));
   p.querySelectorAll('[data-emb]').forEach((b) => (b.onclick = () => { const [hk, ri] = b.dataset.emb.split('|'); cs = null; cargoUI(hk, P.id + '|' + ri); }));
   if (q('#bCargo')) q('#bCargo').onclick = () => { cs = null; cargoUI(sel); };
+  p.querySelectorAll('[data-ring]').forEach((b) => (b.onclick = () => { const [a, id] = b.dataset.ring.split('|'); const r = G.ringAct(S, ME, id, a); if (r !== true) toast(r); render(); }));
   if (q('#bHondo')) q('#bHondo').onclick = async () => { const res = wait; wait = null; mode = null; render(); const err = await G.attackHondo(S, ME, sel); if (err) { toast(err); wait = res; render(); return; } render(); res.done(true); };
   if (q('#bDock')) q('#bDock').onclick = async () => { const ids = await pickUnitsUI('Which craft dock?', G.dockable(S, ME, sel), 'Dock'); if (!ids) return; const r = G.dock(S, ME, sel, ids); toast(typeof r === 'string' ? r : `${r} docked`); render(); };
   if (q('#bDerInfo')) q('#bDerInfo').onclick = () => { const dv = S.units.find((x) => x.t === 'derelict' && x.at.h === sel); if (dv) derelictUI(dv); };
@@ -6794,7 +6795,7 @@ function vk(u) { return [u.t, u.rank || 0, u.cc || '', G.heroOf(u) || '', G.isJe
 function vName(u) { const h = G.heroOf(u); let n = (h ? HEROES[h].name : G.dname(u)) + (u.rank === 2 ? ' ★★' : u.rank === 1 ? ' ★' : ''); const cc = G.ccName(u); if (cc && !h) n += ' · ' + cc; if (u.up && CARDS[u.up]) n += ' · ' + CARDS[u.up].name; if (u.hp < G.maxHp(u)) n += ` (${u.hp}/${G.maxHp(u)} HP)`; return n; }
 function byType(us) { const g = {}; for (const u of us) { const k = vk(u); (g[k] = g[k] || []).push(u); } return g; }
 function cargoUI(hk, focus) {
-  const carriers = G.unitsAtHex(S, hk, ME).filter((c) => UT[c.t].slots || UT[c.t].racks);
+  const carriers = G.unitsAtHex(S, hk, ME).filter((c) => UT[c.t].slots || UT[c.t].racks || (G.isHeroShip && G.isHeroShip(c) && G.cargoOf(S, c.id).length));
   if (!carriers.length) { toast('No transports in this sector'); return; }
   const foeHere = G.unitsAtHex(S, hk, FOE).length > 0;
   const canAct = wait && wait.k === 'op';
@@ -6808,8 +6809,8 @@ function cargoUI(hk, focus) {
   h += `<h3>Your ships</h3>`;
   for (const c of carriers) {
     const aboard = byType(G.cargoOf(S, c.id).filter((u) => UT[u.t].layer !== 's')); const isSel = c.id === cs.lc;
-    h += `<div class="ship${isSel ? ' on' : ''}"><div class="shh"><b>${esc(G.uname(S, c))}</b><span class="sub">${capText(c)} · ${c.ap < 1 ? 'no AP left' : G.canDrop(S, c) ? (UT[c.t].lander ? 'can land' : 'lands troops by shuttle') : 'can’t land troops'}</span></div>`;
-    if (Object.keys(aboard).length) { h += `<div class="aboard">`; for (const [t, a] of Object.entries(aboard)) { const v = Math.min(cs.land[c.id]?.[t] ?? 0, a.length); h += `<div class="prow"><span>${esc(vName(a[0]))} ×${a.length}</span>${c.ap >= 1 && !foeHere ? `<span class="lbl">land</span>${stepper(`L|${c.id}|${t}`, v, a.length)}` : ''}</div>`; } h += `</div>`; } else h += `<p class="sub">Empty</p>`;
+    h += `<div class="ship${isSel ? ' on' : ''}"><div class="shh"><b>${esc(G.uname(S, c))}</b><span class="sub">${capText(c)} · ${c.ap < 1 && !(G.isHeroShip && G.isHeroShip(c)) ? 'no AP left' : G.canDrop(S, c) ? (UT[c.t].lander ? 'can land' : 'lands troops by shuttle') : 'can’t land troops'}</span></div>`;
+    if (Object.keys(aboard).length) { h += `<div class="aboard">`; for (const [t, a] of Object.entries(aboard)) { const v = Math.min(cs.land[c.id]?.[t] ?? 0, a.length); h += `<div class="prow"><span>${esc(vName(a[0]))} ×${a.length}</span>${(c.ap >= 1 || (G.isHeroShip && G.isHeroShip(c))) && !foeHere ? `<span class="lbl">land</span>${stepper(`L|${c.id}|${t}`, v, a.length)}` : ''}</div>`; } h += `</div>`; } else h += `<p class="sub">Empty</p>`;
     h += isSel ? `<span class="pos">Loading into this ship ↓</span>` : `<button class="ghost sm" data-lc="${c.id}">Load into this ship</button>`;
     h += `</div>`;
   }
@@ -6826,7 +6827,7 @@ function cargoUI(hk, focus) {
     h += `<div class="acts"><button class="main" id="cLoad" ${any && fits ? '' : 'disabled'}>Load</button><span class="sub">${any ? `Needs ${ns ? G.pl(ns, 'slot') : ''}${ns && nr ? ' + ' : ''}${nr ? G.pl(nr, 'rack') : ''}; ${cap.slots} slots${UT[lc.t].racks ? ` and ${cap.racks} racks` : ''} free${fits ? '' : ' — too much'}` : 'Pick units with +'}</span></div>`;
   }
   const landIds = [];
-  for (const c of carriers) { if (c.ap < 1) continue; const g = byType(G.cargoOf(S, c.id)); for (const [t, a] of Object.entries(g)) landIds.push(...a.slice(0, Math.min(cs.land[c.id]?.[t] ?? 0, a.length)).map((u) => u.id)); }
+  for (const c of carriers) { if (c.ap < 1 && !(G.isHeroShip && G.isHeroShip(c))) continue; const g = byType(G.cargoOf(S, c.id)); for (const [t, a] of Object.entries(g)) landIds.push(...a.slice(0, Math.min(cs.land[c.id]?.[t] ?? 0, a.length)).map((u) => u.id)); }
   h += `<h3>Land ${landIds.length || ''} selected</h3>`;
   if (!canAct) h += `<p class="sub">You can land during your turn in Operations.</p>`;
   else if (!landIds.length) h += `<p class="sub">Use the land + buttons above to pick who goes down.</p>`;
@@ -9124,7 +9125,7 @@ BUILTIN_ART.h_anakin=BUILTIN_ART.h_vader||BUILTIN_ART.vader;
 // whole war: one plain instruction at a time, a "Show me" glow on the thing to tap, first-time tips, and a short
 // briefing each time something new unlocks. State lives in S.beg = { seen: {}, min: false, l0: log index }.
 
-var SCRWD_BUILD = 'v195q · 1 Jan 2027';
+var SCRWD_BUILD = 'v195r · 1 Jan 2027';
 var COACH = { marked: null, show: false, tip: null, lastKey: '', l0: 0 };
 
 function begStart(side) { // called from the title screen
@@ -10676,8 +10677,8 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
   const CW_HEROES = {
     cw_anakin: J('E', 'Anakin Skywalker', 3, 3, 0, 'Jedi General of the 501st. Lightsaber: 3 dice that ignore armour.', { start: true }),
     cw_obiwan: J('E', 'Obi-Wan Kenobi', 3, 3, 4, 'Jedi General of the 212th Attack Battalion.'),
-    cw_yoda: J('E', 'Yoda', 3, 3, 6, 'Grand Master of the Jedi Order.'),
-    cw_mace: J('E', 'Mace Windu', 3, 3, 5, 'Jedi Master of the Council, General of the 187th Legion.'),
+    cw_yoda: J('E', 'Yoda', 3, 4, 6, 'Grand Master of the Jedi Order.'),
+    cw_mace: J('E', 'Mace Windu', 3, 4, 5, 'Jedi Master of the Council, General of the 187th Legion.'),
     cw_plo: J('E', 'Plo Koon', 3, 3, 4, 'Jedi General of the 104th “Wolfpack” Battalion.'),
     cw_aayla: J('E', 'Aayla Secura', 2, 3, 4, 'Jedi General of the 327th Star Corps.'),
     cw_luminara: J('E', 'Luminara Unduli', 2, 3, 4, 'Jedi General of the 41st Elite Corps.'),
@@ -10689,7 +10690,7 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
     cw_ahsoka: J('E', 'Ahsoka Tano', 2, 3, 3, 'Anakin’s Padawan, a Padawan commander of the 501st.', { padawan: true }),
     cw_barriss: J('E', 'Barriss Offee', 2, 2, 2, 'Luminara’s Padawan, a healer.', { padawan: true }),
     cw_caleb: J('E', 'Caleb Dume', 2, 2, 2, 'Depa Billaba’s Padawan.', { padawan: true }),
-    cw_dooku: J('R', 'Count Dooku', 3, 3, 0, 'Head of the Separatists, and Darth Tyranus in secret. Lightsaber: 3 dice that ignore armour.', { start: true }),
+    cw_dooku: J('R', 'Count Dooku', 3, 4, 0, 'Head of the Separatists, and Darth Tyranus in secret, a master of Form II duelling. Lightsaber: 4 dice that ignore armour.', { start: true }),
     cw_grievous: J('R', 'General Grievous', 4, 4, 5, 'Supreme Commander of the Droid Army, with four lightsabers taken from fallen Jedi.'),
     cw_ventress: J('R', 'Asajj Ventress', 2, 3, 4, 'Dooku’s assassin, with twin curved lightsabers.'),
     cw_trench: { fac: 'R', name: 'Admiral Trench', hp: 2, dice: 2, cost: 4, col: 'r', era: 'cw', text: 'Harch admiral of the Separatist fleet.' },
@@ -10860,12 +10861,12 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
     const js = jediOf(S, 'E').filter((u) => onCor(S, u) && !u.padawan && u.t !== 'cw_padawan').sort((a, b) => (G.heroOf(b) === 'cw_mace') - (G.heroOf(a) === 'cw_mace')).slice(0, 4); if (!js.length) return 'Jedi must be on Coruscant to confront him';
     const ri = js[0].at.ri; const sid = G.spawn(S, 'h_cw_sidious', 'R', { k: 'reg', p: 'coruscant', ri }); sid.ap = 0;
     G.log(S, `${js.map(G.dname).join(', ')} go to arrest Chancellor Palpatine. He draws a lightsaber: he is Darth Sidious.`, 'battle');
-    sid.hp = Math.max(sid.hp, 4 + 4 * js.length); // the Sith Lord at full strength: three Masters fell in moments
+    sid.hp = Math.max(sid.hp, 5 + js.reduce((n, u) => n + ((HEROES[G.heroOf(u)] || {}).dice || 2), 0)); // about even odds for the Jedi who go // the Sith Lord at full strength: three Masters fell in moments
     { const an = S.units.find((u) => u.fac === 'E' && G.heroOf(u) === 'cw_anakin' && u.hp > 0 && onCor(S, u)); if (an) { const d = G.d6(S); if (d >= Math.max(2, 3 - Math.floor((p.pull || 0) / 2))) { const mace = js[0]; S.units = S.units.filter((u) => u.id !== sid.id && u.id !== mace.id);
         G.log(S, `Anakin Skywalker bursts in and cuts down ${G.dname(mace)} to save the Chancellor (rolled ${d}). Sidious is revealed, and he has his new apprentice.`, 'battle'); await G.order66(S, true); return true; }
       G.log(S, `Anakin Skywalker hesitates outside the Chancellor’s office and lets the Jedi do their duty (rolled ${d}).`, 'event'); } }
     if (S.ctl && !S.ctl.R) S.ctl.R = AI.controller('R');
-    try { await G.battle(S, { layer: 'g', fac: 'E', defFac: 'R', atk: js.map((u) => u.id), def: [sid.id], where: { p: 'coruscant', ri } }); } catch (e) { console.error(e); }
+    try { await G.battle(S, { layer: 'g', fac: 'E', defFac: 'R', atk: js.map((u) => u.id), def: [sid.id], where: { p: 'coruscant', ri }, origin: { k: 'reg', p: 'coruscant', ri } }); } catch (e) { console.error(e); }
     const alive = G.unit(S, sid.id) && sid.hp > 0; S.units = S.units.filter((u) => u.id !== sid.id);
     if (!alive) { p.caught = true; S.fac.E.banked += 5; G.log(S, 'Darth Sidious falls. The Sith plot is broken, Order 66 will never be given, and the Separatists have lost their master. Republic +5 VP.', 'vp'); return true; }
     G.log(S, 'The Jedi fail to stop him. Sidious reveals himself and gives the order.', 'battle'); await G.order66(S, true); return true; };
@@ -11660,7 +11661,7 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
       text: `The TransGalMeg booster ring that gives ${H.name}’s Eta-2 its hyperdrive. It waits in orbit while the fighter fights or lands, and can be shot down.` }; }
   const isRing = (u) => u && UT[u.t] && UT[u.t].ringOf;
   const ringOf = (S, eta) => S.units.find((r) => r.hp > 0 && UT[r.t] && UT[r.t].ringOf === eta.t && r.fac === eta.fac);
-  const docked = (S, eta) => { const r = ringOf(S, eta); return !!(r && eta.at.k === 'hex' && r.at.k === 'hex' && r.at.h === eta.at.h); };
+  const docked = (S, eta) => { const r = ringOf(S, eta); return !!(r && !eta.ringOff && eta.at.k === 'hex' && r.at.k === 'hex' && r.at.h === eta.at.h); }; G.etaDocked = docked; G.etaRing = ringOf;
   const withNoHyper = (S, us, fn) => { const set = []; for (const u of us) if (u && UT[u.t] && UT[u.t].eta && !docked(S, u) && !UT[u.t].nohyper) { UT[u.t].nohyper = true; set.push(u.t); } try { return fn(); } finally { for (const t of set) delete UT[t].nohyper; } };
   const strip = (S, ids) => Array.isArray(ids) ? ids.filter((id) => !isRing(G.unit(S, id))) : ids;
   const cm = G.canMoveShips; G.canMoveShips = function (S, fac, ids, to) { const a = strip(S, ids); if (Array.isArray(ids) && a.length !== ids.length) { if (!a.length) return 'A hyperspace ring can’t fly on its own'; ids.splice(0, ids.length, ...a); }
@@ -11670,7 +11671,7 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
     const dock = us.filter((u) => UT[u.t].eta && docked(S, u)).map((u) => [u, ringOf(S, u)]);
     const set = []; for (const u of us) if (UT[u.t].eta && !docked(S, u) && !UT[u.t].nohyper) { UT[u.t].nohyper = true; set.push(u.t); }
     let r; try { r = await mv.call(this, S, fac, ids, to); } finally { for (const t of set) delete UT[t].nohyper; }
-    try { for (const [u, ring] of dock) if (G.unit(S, u.id) && u.at.k === 'hex' && from && u.at.h !== from && G.hexDist(from, u.at.h) > 1 && G.unit(S, ring.id)) { ring.at = { k: 'hex', h: u.at.h }; G.log(S, `The ${UT[u.t].name} jumps to hyperspace in its ring.`); } } catch (e) {}
+    try { for (const [u, ring] of dock) if (G.unit(S, u.id) && u.at.k === 'hex' && from && u.at.h !== from && G.unit(S, ring.id)) { ring.at = { k: 'hex', h: u.at.h }; if (G.hexDist(from, u.at.h) > 1) G.log(S, `The ${UT[u.t].name} jumps to hyperspace in its ring.`); } } catch (e) {}
     return r; };
   const giveRing = (S, eta) => { if (!eta || ringOf(S, eta)) return; let hk = eta.at.k === 'hex' ? eta.at.h : null;
     if (!hk && eta.at.k === 'stow') { const h = G.unit(S, eta.at.hero); if (h && h.at.k === 'reg') hk = (G.touchHexes(S, h.at.p, h.at.ri)[0]) || G.orbit(S, h.at.p)[0]; }
@@ -11993,7 +11994,7 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
   // ---- Order 66 ----
   const o66 = G.order66; G.order66 = async function (S) {
     const p = G.pal(S); if (!cw(S) || !p || p.revealed) return o66.apply(this, arguments);
-    const bb = S.units.filter((u) => u.t === 'cw_badbatch' && u.fac === 'E' && u.hp > 0); for (const u of bb) u.fac = 'Q';
+    const bb = S.units.filter((u) => (u.t === 'cw_badbatch' || u.t === 'h_cw_bb') && u.fac === 'E' && u.hp > 0); for (const u of bb) u.fac = 'Q';
     const groups = {}; for (const u of S.units) if (u.fac === 'R' && u.hp > 0 && u.at.k === 'reg') (groups[u.at.p + ':' + u.at.ri] = groups[u.at.p + ':' + u.at.ri] || []).push(u);
     const hold = [];
     for (const [k, g] of Object.entries(groups)) {
@@ -12262,18 +12263,32 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
   const isRing = (u) => u && UT[u.t] && UT[u.t].ringOf;
   const ringOf = (S, eta) => S.units.find((r) => r.hp > 0 && isRing(r) && UT[r.t].ringOf === eta.t);
   const etaHex = (S, eta) => { if (eta.at.k === 'hex') return eta.at.h; if (eta.at.k === 'stow') { const h = G.unit(S, eta.at.hero); if (h && h.at.k === 'reg') return (G.touchHexes(S, h.at.p, h.at.ri) || [])[0] || G.orbit(S, h.at.p)[0]; } return null; };
+  const isAI = (S, f) => (S.aiCfg ? S.aiCfg.fac === f : !!(S.ctl && S.ctl[f] && !S.ctl[f].human));
   const step = (S, from, to, foe) => { const ns = G.neighbors(S, from).filter((h) => S.hexes[h] && !S.hexes[h].haz && !G.unitsAtHex(S, h, foe).length); ns.sort((a, b) => G.hexDist(a, to) - G.hexDist(b, to)); return ns[0] && G.hexDist(ns[0], to) < G.hexDist(from, to) ? ns[0] : null; };
   const tick = (S) => { if (!cw(S)) return;
     for (const eta of S.units.filter((u) => u.hp > 0 && UT[u.t] && UT[u.t].eta)) { let r = ringOf(S, eta);
       if (r && r.fac !== eta.fac) r.fac = eta.fac;
       if (!r) { eta.ringLost = eta.ringLost == null ? S.round : eta.ringLost; const h = eta.at.k === 'stow' ? G.unit(S, eta.at.hero) : null; const P = h && h.at.k === 'reg' ? S.planets[h.at.p] : null;
         if (S.round - eta.ringLost >= 2 && P && P.regions.some((rg) => rg.owner === eta.fac && rg.base)) { const t = Object.keys(UT).find((k) => UT[k].ringOf === eta.t); const hk = etaHex(S, eta); if (t && hk) { const n = G.spawn(S, t, eta.fac, { k: 'hex', h: hk }); n.ap = 0; eta.ringLost = null; G.log(S, `A new hyperspace ring is delivered over ${P.name} for the ${UT[eta.t].name}.`, 'event'); } } continue; }
-      eta.ringLost = null; const to = etaHex(S, eta); if (!to || r.at.k !== 'hex' || r.at.h === to) continue;
+      eta.ringLost = null; const to = etaHex(S, eta); if (!to || r.at.k !== 'hex') continue; if (r.at.h === to) { if (eta.ringCall) { eta.ringCall = false; if (eta.at.k === 'hex') { eta.ringOff = false; G.log(S, `${UT[r.t].name[0].toUpperCase() + UT[r.t].name.slice(1)} docks with its Eta-2.`); } } continue; } if (!eta.ringCall && !isAI(S, eta.fac)) continue;
       let h = r.at.h; for (let i = 0; i < 2; i++) { const n = step(S, h, to, G.other(r.fac)); if (!n) break; h = n; } if (h !== r.at.h) { r.at = { k: 'hex', h }; G.log(S, `${UT[r.t].name[0].toUpperCase() + UT[r.t].name.slice(1)} flies itself to its Eta-2 (${G.hexDist(h, to) ? G.hexDist(h, to) + ' sector' + (G.hexDist(h, to) > 1 ? 's' : '') + ' to go' : 'docked'}).`); } } };
+  G.ringAct = (S, f, id, a) => { const eta = G.unit(S, +id || id); if (!eta || eta.fac !== f || !UT[eta.t] || !UT[eta.t].eta) return 'No Eta-2'; const r = ringOf(S, eta); if (!r) return 'Its ring is lost';
+    const here = eta.at.k === 'hex' && r.at.k === 'hex' && r.at.h === eta.at.h;
+    if (a === 'off') { if (!here || eta.ringOff) return 'The ring is not attached'; eta.ringOff = true; G.log(S, `${UT[eta.t].name} detaches from its hyperspace ring.`); return true; }
+    if (a === 'on') { if (!here) return 'The ring must be in the same sector'; if (!eta.ringOff) return 'Already attached'; if ((eta.ap || 0) < 1) return 'The Eta-2 needs 1 AP to dock with its ring'; eta.ap -= 1; eta.ringOff = false; eta.ringCall = false; G.log(S, `${UT[eta.t].name} docks with its hyperspace ring.`); return true; }
+    if (a === 'call') { if (here) return 'The ring is already here'; eta.ringCall = true; G.log(S, `${UT[r.t].name[0].toUpperCase() + UT[r.t].name.slice(1)} is recalled: it flies 2 sectors a round to the Eta-2.`); return true; }
+    return 'Unknown'; };
+  G.ringPanel = (S, f, hk, mine, op) => { if (!cw(S)) return ''; const etas = (mine || []).filter((u) => UT[u.t] && UT[u.t].eta && u.hp > 0); if (!etas.length) return ''; let h = '';
+    for (const e of etas) { const r = ringOf(S, e); const here = r && r.at.k === 'hex' && r.at.h === e.at.h; const st = !r ? 'ring lost' : here ? (e.ringOff ? 'ring detached here' : 'ring attached') : (e.ringCall ? 'ring on its way' : 'ring left ' + G.hexDist(r.at.h, e.at.h) + ' sectors away');
+      const b = (a, lab, ok) => `<button class="ghost" data-ring="${a}|${e.id}" ${ok ? '' : 'disabled'}>${lab}</button>`;
+      h += `<div class="acts"><span class="sub">${esc(UT[e.t].name)}: ${st}.</span>${r && here && !e.ringOff ? b('off', 'Detach ring', op) : ''}${r && here && e.ringOff ? b('on', 'Attach ring (1 AP)', op && e.ap >= 1) : ''}${r && !here && !e.ringCall ? b('call', 'Recall ring', op) : ''}</div>`; }
+    return h; };
+  // AI pilots dock a waiting ring before they move on
+  try { if (AI && AI.controller) { const ac = AI.controller; AI.controller = function (f) { const c = ac.apply(this, arguments); const op = c.operate; if (op && !c._ringW) { c._ringW = true; c.operate = async function (S) { try { if (cw(S)) for (const e of S.units.filter((u) => u.fac === f && u.hp > 0 && UT[u.t] && UT[u.t].eta && u.ringOff)) { const r = ringOf(S, e); if (r && r.at.k === 'hex' && e.at.k === 'hex' && r.at.h === e.at.h) e.ringOff = false; } } catch (x) {} return op.apply(this, arguments); }; } return c; }; } } catch (e) {}
   const rr = G.runRound; G.runRound = async function (S) { const r = await rr.apply(this, arguments); try { tick(S); } catch (e) { console.error(e); } return r; };
   const ua = G.unitAbilities; if (ua) G.unitAbilities = function (S, u) { const out = ua.apply(this, arguments) || []; try { if (u && UT[u.t] && UT[u.t].eta) { const r = ringOf(S, u); const to = etaHex(S, u);
       const st = !r ? 'lost: a new ring arrives 2 rounds after the hero is at a friendly Base' : r.at.k === 'hex' && to && r.at.h === to ? 'docked: can make hyperspace jumps' : `waiting ${to && r.at.k === 'hex' ? G.hexDist(r.at.h, to) + ' sectors' : ''} away and flying back (2 sectors a round); no hyperspace jumps until it docks`;
-      out.push(['Hyperspace ring', 'Ring ' + st + '. Short hops leave the ring behind; jumps take it along.']); } } catch (e) {} return out; };
+      out.push(['Hyperspace ring', (u.ringOff && r && r.at.k === 'hex' && r.at.h === to ? 'Ring detached and waiting in this sector: attach it (1 AP) to make hyperspace jumps.' : 'Ring ' + st + '.') + ' An attached ring travels with the fighter. Detach it to fight or fly on alone; it waits where you leave it until you attach it again or recall it (it flies 2 sectors a round).']); } } catch (e) {} return out; };
 }
 // ---- every Clone Wars warship can be boarded (the Separatist hulls had no security rating, so nobody could board them) ----
 { const set = {}; const ae = G.applyEra; G.applyEra = function (era) { const r = ae.apply(this, arguments);
@@ -12451,7 +12466,7 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
         const k = !onTitle && S0 && S0.era === 'cw' && S0.purge ? 'purge_map' : 'menu'; if (k !== want) { want = k; tcLoad(k).then((u) => { if (!u || want !== k) return; const was = !TC_MUSIC.paused; TC_MUSIC.src = u; TC_MUSIC.currentTime = 0; if (was) TC_MUSIC.play().catch(() => {}); tr(); }); } } catch (e) {} return tr.apply(this, arguments); }; }
   // voices: in the Clone Wars a Separatist ship's security team are droids, TKs sound like stormtroopers, Sidious is Palpatine
   if (typeof ssUnitNames === 'function') { const un = ssUnitNames; const NAME_AS = { 'Darth Sidious': 'Emperor Palpatine', 'Chancellor Palpatine': 'Emperor Palpatine', 'Supreme Chancellor Palpatine': 'Emperor Palpatine' };
-    const CW_AS = { sec_R: 'B1 Battle Droid', sec_E: 'Clone Trooper', cw_tk: 'Stormtrooper', cw_cx: 'Stormtrooper', cw_partisan: 'Rebel Trooper', cw_rebclone: 'Clone Trooper', cw_rcomm: 'Clone Trooper', cw_delta: 'Clone Trooper', cw_badbatch: 'Clone Trooper', cw_b3: 'B2 Super Battle Droid', cw_e4: 'B2 Super Battle Droid', cw_bxdip: 'BX Commando Droid', myg_bankdroid: 'B1 Battle Droid', cw_b1fire: 'B1 Battle Droid', cw_b1grap: 'B1 Battle Droid', cw_b1flame: 'B1 Battle Droid', cw_b1staff: 'B1 Battle Droid', cw_geospy: 'Geonosian', cw_broodalpha: 'Geonosian', cw_sunfac: 'Geonosian' };
+    const CW_AS = { sec_R: 'B1 Battle Droid', sec_E: 'Clone Trooper', cw_tk: 'Stormtrooper', cw_cx: 'Stormtrooper', cw_partisan: 'Rebel Trooper', cw_rebclone: 'Clone Trooper', cw_rcomm: 'Clone Trooper', cw_delta: 'Clone Trooper', h_cw_delta: 'Clone Trooper', h_cw_bb: 'Clone Trooper', cw_badbatch: 'Clone Trooper', cw_b3: 'B2 Super Battle Droid', cw_e4: 'B2 Super Battle Droid', cw_bxdip: 'BX Commando Droid', myg_bankdroid: 'B1 Battle Droid', cw_b1fire: 'B1 Battle Droid', cw_b1grap: 'B1 Battle Droid', cw_b1flame: 'B1 Battle Droid', cw_b1staff: 'B1 Battle Droid', cw_geospy: 'Geonosian', cw_broodalpha: 'Geonosian', cw_sunfac: 'Geonosian' };
     ssUnitNames = function (units) { let out; const S0 = typeof S !== 'undefined' ? S : null; if (S0 && S0.era === 'cw' && typeof SS_VOICE_AS === 'object') { const saved = {}; for (const [k, v] of Object.entries(CW_AS)) { saved[k] = SS_VOICE_AS[k]; SS_VOICE_AS[k] = k === 'sec_E' && S0.purge ? 'Stormtrooper' : v; } try { out = un.apply(this, arguments); } finally { for (const [k, v] of Object.entries(saved)) { if (v === undefined) delete SS_VOICE_AS[k]; else SS_VOICE_AS[k] = v; } } } else out = un.apply(this, arguments);
       return [...new Set(out.map((n) => NAME_AS[n] || n))]; }; }
 }
@@ -12500,6 +12515,60 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
       else { E.banked += 2; E.fear = (E.fear || 0) + 2; G.log(S, 'Legacy: the Empire crushed the early resistance (+2 VP, +2 Fear for the Empire).', 'vp'); }
       if ((L.ps.R || 0) > (L.ps.E || 0)) { R.cr += 1; } else if ((L.ps.E || 0) > (L.ps.R || 0)) { E.cr += 1; }
       if (L.jedi && L.jedi.length) G.log(S, `Jedi who survived the Purge: ${L.jedi.join(', ')}. They stay in hiding.`, 'event'); } } } catch (e) { console.error(e); } return r; };
+}
+// ---- D195r: Padawan commanders fight like Jedi (lightsaber melee dice, deflection, kept out of ordinary fire);
+// the Bad Batch and Delta Squad are heroes, recruited from the hero row with Support.
+{
+  if (UT.cw_padawan) Object.assign(UT.cw_padawan, { melee: 2, atk: 0, def: 2, hp: 3, saber: true, col: 'x', text: 'A Jedi Padawan commanding a battalion beside her or his master: two lightsaber dice, turns blaster fire, and stands behind the clones like a Jedi general.' });
+  const mk = (id, base, name, hp, dice, cost, text) => { if (!UT[base]) return; HEROES[id] = { fac: 'X', cwfac: 'E', name, hp, dice, cost, col: 'r', era: 'cw', text }; UT['h_' + id] = { ...UT[base], name, hero: id, hp, atk: dice, def: dice, pp: Math.max(5, cost * 2), res: {}, at: 'none', limit: 1, cls: 'hero', era: 'cw' }; UT[base].at = 'none'; ALIAS['h_' + id] = base; };
+  const ALIAS = { h_cw_bail: 'cw_envoy' }; const aeA = G.applyEra; G.applyEra = function (era) { const r = aeA.apply(this, arguments); if (G.ERA === 'cw') Object.assign(window.CW_ARTMAP, ALIAS); return r; };
+  mk('cw_bb', 'cw_badbatch', 'The Bad Batch (Clone Force 99)', 6, 4, 4, 'Hunter, Wrecker, Tech, Crosshair and Echo: defective clones with enhanced abilities, fighting as one hero. At Order 66 all but Crosshair refuse the order and desert.');
+  mk('cw_delta', 'cw_delta', 'Delta Squad', 5, 4, 4, 'Boss, Fixer, Scorch and Sev: Republic commandos in Katarn armour, fighting as one hero.');
+  // keep the voice routing
+}
+// ---- D195r: opposing worlds and shipyards start further apart in the Clone Wars ----
+{
+  const REP = ['coruscant', 'kuat', 'naboo', 'kamino'], SEP = ['umbara', 'colla', 'geonosis'];
+  const spread = (S) => { let m = 99, sum = 0; for (const a of REP) for (const b of SEP) if (S.planets[a] && S.planets[b]) { const d = G.hexDist(S.planets[a].hex, S.planets[b].hex); m = Math.min(m, d); sum += Math.min(d, 5); } const sk = S.planets.skako; if (sk) for (const a of REP) if (S.planets[a] && a !== 'coruscant') m = Math.min(m, G.hexDist(S.planets[a].hex, sk.hex) + 1); return m * 100 + sum; };
+  const sm = G.shuffleMap; G.shuffleMap = function (S) { if (!S || S.era !== 'cw' || S.mapShuffled || S.units.length) return sm.apply(this, arguments);
+    const home = {}; for (const P of Object.values(S.planets)) home[P.id] = P.hex; let best = null, bv = -1;
+    for (let k = 0; k < 150; k++) { for (const P of Object.values(S.planets)) P.hex = home[P.id]; S.mapShuffled = false; sm.apply(this, arguments); const v = spread(S); if (v > bv) { bv = v; best = {}; for (const P of Object.values(S.planets)) best[P.id] = P.hex; } if (v >= 400) break; }
+    if (best) { for (const P of Object.values(S.planets)) P.hex = best[P.id]; for (const h of Object.values(S.hexes)) h.planet = null; for (const P of Object.values(S.planets)) S.hexes[P.hex].planet = P.id; } S.mapShuffled = true; };
+  const su = G.setup; G.setup = function (S) { const r = su.apply(this, arguments); try { if (S.era === 'cw') {
+      const foeHexes = (f) => [...Object.values(S.planets).filter((P) => P.regions.some((rg) => rg.owner && rg.owner !== f && (rg.owner === 'E' || rg.owner === 'R'))).map((P) => P.hex), ...Object.entries(S.yards).filter(([, y]) => y.fac !== f).map(([h]) => h)];
+      const near = (h, f) => Math.min(99, ...foeHexes(f).map((x) => G.hexDist(h, x)));
+      for (const [hk, y] of Object.entries({ ...S.yards })) { if (near(hk, y.fac) > 1) continue; const P = S.planets[y.pid]; if (!P) continue;
+        const cands = G.orbit(S, P.id).filter((h) => S.hexes[h] && !S.hexes[h].planet && !S.hexes[h].haz && !S.yards[h]).sort((a, b) => near(b, y.fac) - near(a, y.fac)); const to = cands[0]; if (!to || near(to, y.fac) <= near(hk, y.fac)) continue;
+        for (const u of S.units) if (u.at.k === 'hex' && u.at.h === hk && u.fac === y.fac) { u.at = { k: 'hex', h: to }; if (u.yard) u.yard = to; }
+        delete S.yards[hk]; S.yards[to] = y; } } } catch (e) { console.error(e); } return r; };
+}
+// ---- D195r: a base's PP follows its ordinary troops, not one-off specialists or strongholds (was 10–12 in the Clone Wars) ----
+{ const bp = G.basePP; G.basePP = function (f) { if (G.ERA !== 'cw') return bp.apply(this, arguments); return Math.max(2, Math.min(6, Math.max(0, ...Object.values(UT).filter((u) => u.fac === f && u.layer === "g" && u.at === "base" && !u.hero && (u.limit || 99) > 1 && u.cls !== "hero").map((u) => u.pp || 0)))); }; }
+// ---- D195r: after Order 66 the survivors have something to do: the senators found the first cells at once, and each
+// round one resistance operation (2 Influence): sabotage a nearby Imperial world, or smuggle someone to a cell.
+{
+  const cw = (S) => S && S.era === 'cw';
+  const impAt = (S, p, ri) => G.unitsAtReg(S, p, ri, 'E').filter((u) => u.hp > 0).length;
+  const found = (S, u) => { if (!u || u.at.k !== 'reg') return false; const P = S.planets[u.at.p]; if (!P || P.dead || P.id === 'coruscant' || S.cells.some((c) => c.p === P.id)) return false; let ri = u.at.ri; if (impAt(S, P.id, ri)) { ri = P.regions.findIndex((rg, i) => !impAt(S, P.id, i) && rg.owner !== 'E'); if (ri < 0) return false; u.at = { k: 'reg', p: P.id, ri }; }
+    const rg = P.regions[ri]; S.cells.push({ p: P.id, ri, r: S.round, base0: !!rg.base }); rg.owner = 'R'; rg.base = true; if (UT.cw_partisan) { const x = G.spawn(S, 'cw_partisan', 'R', { k: 'reg', p: P.id, ri }); if (x) x.ap = 0; } G.log(S, `${G.dname(u)} founds the first rebel cell on ${P.name}.`, 'vp'); return true; };
+  const o66 = G.order66; G.order66 = async function (S) { const r = await o66.apply(this, arguments); try { if (cw(S) && S.purge && !S.resKit) { S.resKit = true; S.cells = S.cells || [];
+        for (const h of ['mothma', 'cw_bail']) { const u = S.units.find((x) => x.fac === 'R' && x.hp > 0 && G.heroOf(x) === h); found(S, u); }
+        S.fac.R.hope = (S.fac.R.hope || 0) + 3; G.log(S, 'The survivors go underground. Each round they can run one resistance operation from a cell (2 Influence): sabotage a nearby Imperial world or smuggle someone to safety.', 'event'); } } catch (e) { console.error(e); } return r; };
+  const canOp = (S, f) => cw(S) && S.purge && f === 'R' && (S.cells || []).length && (S.fac.R.hope || 0) >= 2 && S.resOp !== S.round;
+  G.resTargets = (S, cell) => { const from = S.planets[cell.p]; return Object.values(S.planets).filter((P) => !P.dead && P.id !== cell.p && G.hexDist(P.hex, from.hex) <= 3 && P.regions.some((rg, i) => impAt(S, P.id, i))).sort((a, b) => G.hexDist(a.hex, from.hex) - G.hexDist(b.hex, from.hex)); };
+  G.resSabotage = (S, f, cp, tp) => { if (!canOp(S, f)) return 'No operation available this round'; const cell = S.cells.find((c) => c.p === cp); const P = S.planets[tp]; if (!cell || !P) return 'Pick a target'; S.fac.R.hope -= 2; S.resOp = S.round;
+    const tg = S.units.filter((u) => u.fac === 'E' && u.hp > 0 && u.at.k === 'reg' && u.at.p === tp && !G.heroOf(u)); const hero = S.units.some((u) => u.fac === 'E' && u.hp > 0 && u.at.k === 'reg' && u.at.p === tp && G.heroOf(u)); const need = hero ? 5 : 4; const d = G.d6(S);
+    if (d >= need && tg.length) { const v = tg[Math.floor(G.rand(S) * tg.length)]; G.kill(S, v, null); S.pscore.R += 1; G.log(S, `Sabotage on ${P.name}: partisans from ${S.planets[cp].name} destroy ${G.dname(v)} (rolled ${d}, needed ${need}). Survivors +1.`, 'battle'); }
+    else { G.log(S, `Sabotage on ${P.name} fails (rolled ${d}, needed ${need}).${d === 1 ? ' The Empire traces it back to the cell.' : ''}`, 'battle'); if (d === 1) S.pscore.E += 1; } return true; };
+  G.resSmuggle = (S, f, cp, uid) => { if (!canOp(S, f)) return 'No operation available this round'; const cell = S.cells.find((c) => c.p === cp); const u = G.unit(S, uid); if (!cell || !u || u.fac !== 'R' || u.hp <= 0) return 'Pick someone to smuggle'; S.fac.R.hope -= 2; S.resOp = S.round;
+    u.at = { k: 'reg', p: cell.p, ri: cell.ri }; u.ap = 0; G.log(S, `Bail Organa’s network smuggles ${G.dname(u)} to the cell on ${S.planets[cp].name}.`, 'event'); return true; };
+  const pnl = G.palPanel; G.palPanel = (S, f, P, button, section, op) => { let h = pnl ? pnl(S, f, P, button, section, op) : ''; try { if (!cw(S) || !S.purge || f !== 'R' || !P) return h; const cell = (S.cells || []).find((c) => c.p === P.id); if (!cell) return h;
+      const ok = canOp(S, f) && op; const tg = G.resTargets(S, cell).slice(0, 3); const away = S.units.filter((u) => u.fac === 'R' && u.hp > 0 && u.at.k === 'reg' && u.at.p !== P.id && (G.heroOf(u) || u.cwLoyal)).slice(0, 4);
+      h += section('Resistance operations', `<p class="sub">One operation a round, 2 Influence (you have ${S.fac.R.hope || 0}${S.resOp === S.round ? '; used this round' : ''}). Sabotage hits on 4+ (5+ if an Imperial hero is there): +1 survivor score. A 1 gives the Empire +1.</p>${tg.map((T) => button(`Sabotage ${T.name}`, () => G.resSabotage(S, f, P.id, T.id), ok)).join('')}${away.map((u) => button(`Smuggle ${G.dname(u)} here`, () => G.resSmuggle(S, f, P.id, u.id), ok)).join('')}${!tg.length && !away.length ? '<p class="sub">No Imperial world within 3 sectors, and nobody to bring in.</p>' : ''}`); } catch (e) { console.error(e); } return h; };
+  // the AI survivors run operations too
+  const rr = G.runRound; G.runRound = async function (S) { const r = await rr.apply(this, arguments); try { if (cw(S) && S.purge && S.phase !== 'over' && S.ctl && S.ctl.R && !S.ctl.R.human && canOp(S, 'R')) {
+        const lone = S.units.find((u) => u.fac === 'R' && u.hp > 0 && u.at.k === 'reg' && G.heroOf(u) && !S.cells.some((c) => c.p === u.at.p) && impAt(S, u.at.p, u.at.ri));
+        if (lone) G.resSmuggle(S, 'R', S.cells[0].p, lone.id); else { for (const c of S.cells) { const t = G.resTargets(S, c)[0]; if (t) { G.resSabotage(S, 'R', c.p, t.id); break; } } } } } catch (e) { console.error(e); } return r; };
 }
 
 boot();

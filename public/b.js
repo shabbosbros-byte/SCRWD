@@ -9124,7 +9124,7 @@ BUILTIN_ART.h_anakin=BUILTIN_ART.h_vader||BUILTIN_ART.vader;
 // whole war: one plain instruction at a time, a "Show me" glow on the thing to tap, first-time tips, and a short
 // briefing each time something new unlocks. State lives in S.beg = { seen: {}, min: false, l0: log index }.
 
-var SCRWD_BUILD = 'v195p · 1 Jan 2027';
+var SCRWD_BUILD = 'v195q · 1 Jan 2027';
 var COACH = { marked: null, show: false, tip: null, lastKey: '', l0: 0 };
 
 function begStart(side) { // called from the title screen
@@ -12467,11 +12467,12 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
 {
   const cw = (S) => S && S.era === 'cw';
   const isClone = (u) => u && (u.t === 'storm' || u.t === 'cw_cmdr');
+  const wearsP1 = (u) => isClone(u) || (u && (['cw_bombsquad', 'cw_shadowtrooper', 'cw_riot'].includes(u.t) || (G.heroOf && G.heroOf(u) === 'cw_rex')));
   PROJECTS.cw_ph2 = { name: 'Phase II Clone Armour', planet: 'kamino', where: 'Kamino', cost: 4, only: 'X', text: 'Kamino’s improved armour: lighter, tougher plates and better helmet systems. Clones refit at a Republic base (everyone has it by 3 rounds after). Phase II clones roll +1 defence die. Every clone switches to Phase II by round 10 anyway.' };
   const ae = G.applyEra; G.applyEra = function (era) { const r = ae.apply(this, arguments); PROJECTS.cw_ph2.only = era === 'cw' ? 'E' : 'X'; return r; };
   PROJECTS.cw_ph2.only = G.ERA === 'cw' ? 'E' : 'X';
-  const sp = G.spawn; G.spawn = function (S, t, f) { const u = sp.apply(this, arguments); try { if (u && cw(S) && !S.purge && !S.ph2 && isClone(u)) u.p1 = true; } catch (e) {} return u; };
-  const su = G.setup; G.setup = function (S) { const r = su.apply(this, arguments); try { if (cw(S) && !S.ph2) for (const u of S.units) if (isClone(u)) u.p1 = true; } catch (e) {} return r; };
+  const sp = G.spawn; G.spawn = function (S, t, f) { const u = sp.apply(this, arguments); try { if (u && cw(S) && !S.purge && !S.ph2 && wearsP1(u)) u.p1 = true; } catch (e) {} return u; };
+  const su = G.setup; G.setup = function (S) { const r = su.apply(this, arguments); try { if (cw(S) && !S.ph2) for (const u of S.units) if (wearsP1(u)) u.p1 = true; } catch (e) {} return r; };
   const atBase = (S, u) => { if (u.at.k !== 'reg') return false; const P = S.planets[u.at.p]; if (!P) return false; const rg = P.regions[u.at.ri]; return P.id === 'kamino' || (rg && rg.base && rg.owner === u.fac); };
   const phase = (S) => { if (!cw(S) || S.purge) return;
     if (!S.ph2 && ((G.researched && G.researched(S, 'E', 'cw_ph2')) || S.round >= 10)) { S.ph2 = S.round; G.log(S, G.researched(S, 'E', 'cw_ph2') ? 'Phase II clone armour is ready on Kamino. Clones refit at Republic bases; every new clone wears it (+1 defence die).' : 'Kamino switches the whole army to Phase II armour. Clones refit over the next rounds (+1 defence die).', 'event'); }
@@ -12488,6 +12489,7 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
   // ---- into the Galactic Civil War ----
   const legacyKey = 'scrwd.legacy';
   window.TCgameOver = () => gameOverUI();
+  window.TCartKey = (u) => artKey(u);
   const og = gameOverUI; gameOverUI = function () { const r = og.apply(this, arguments); try { if (cw(S) && S.purge && !NET.on && !S.mPlayer) { const acts = document.querySelector('#modal .acts.end'); if (acts && !document.getElementById('bgcw')) { const b = document.createElement('button'); b.id = 'bgcw'; b.textContent = 'Continue: the Galactic Civil War'; acts.appendChild(b);
       const p = document.createElement('p'); p.className = 'sub'; p.innerHTML = 'Nineteen years later, the survivors’ cells have grown into the Rebellion. You keep your side: ' + (ME === 'E' ? '<b>the Empire</b>' : '<b>the Rebels</b>') + '. What you achieved carries over.'; acts.parentNode.insertBefore(p, acts);
       b.onclick = () => { const L = { side: ME, alliance: S.log.some((l) => /Alliance to Restore the Republic is declared/.test(l.m)), cells: (S.cells || []).length, ps: { ...(S.pscore || {}) }, winner: S.winner, jedi: S.units.filter((u) => u.fac === 'R' && u.hp > 0 && G.heroOf(u) && /jedi|padawan/i.test((UT[u.t] || {}).text || '')).map((u) => G.dname(u)).slice(0, 4) };

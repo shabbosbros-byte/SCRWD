@@ -5912,61 +5912,46 @@ const tcBuildGlow = (t) => { const m = tcModal(); if (!m || !tcq('#modal.on .bmt
 const tcMapGlow = (hk) => acHex(hk);
 const TC9 = [
   // Chapter 1: the war and the board
-  { c: 'The war', e: 1, say: () => `Greetings, ${TCRANK()}. I am TC-9, your tactical training droid. Give me fifteen minutes and you will be ready for war.`, next: 1 },
+  { c: 'The war', e: 1, say: () => `Hi, ${TCRANK()}. I'm TC-9. We'll play your first round together, one step at a time. When a button glows, tap it. When I'm only explaining, tap Next.`, say0: () => `Greetings, ${TCRANK()}. I am TC-9, your tactical training droid. Give me fifteen minutes and you will be ready for war.`, next: 1 },
   { e: 4, say: () => TCX('You command the Empire: Coruscant and Kuat, the biggest fleet in the galaxy, and the Fear that keeps worlds in line. The Rebels are smaller, but they hide, strike where you are weak and win hearts.', `You lead the Rebellion from ${esc(S.planets[S.fac.R.startPlanets[0]].name)} and ${esc(S.planets[S.fac.R.startPlanets[1]].name)}. The Empire is far bigger: you win by striking where it is weak, gaining Hope, and holding worlds.`), next: 1 },
-  { e: 4, say: () => 'This is the galaxy. Every hexagon is a sector of space, and some hold a planet. Drag the map to look around.', start: (c) => (c.snap.v = JSON.stringify(view)), done: (c) => JSON.stringify(view) !== c.snap.v, next: 1 },
+  { e: 4, say: () => 'This is the galaxy map. Each hexagon is a sector of space. Drag the map to look around.', say0: () => 'This is the galaxy. Every hexagon is a sector of space, and some hold a planet. Drag the map to look around.', start: (c) => (c.snap.v = JSON.stringify(view)), done: (c) => JSON.stringify(view) !== c.snap.v, next: 1 },
   { e: 3, map: 1, say: () => `Tap ${esc(S.planets[TCHOME()].name)}, ${TCX('your capital', 'your first base world')}.`, glow: () => tcMapGlow(acPlanetHex(TCHOME())), done: () => sel === acPlanetHex(TCHOME()) },
-  { e: 2, say: () => 'Every planet has 3 regions. Hold all 3 and you fully control the planet. The small number on a planet is its production number.', glow: () => tcq('#panel .ph') || tcq('#panel'), next: 1 },
-  { e: 3, say: () => 'This is the score. Reach 20 Victory Points while fully controlling at least 3 planets, and you win. Each fully controlled planet is worth 1 VP; missions and battles add more.', glow: () => tcq(TCX('#vpE', '#vpR'))?.parentElement, next: 1 },
-  { e: 5, say: () => 'In a real game there is fog of war: you only see enemy forces near your own units, and probes and scouts see further. Ships inside a nebula can\'t be seen at all. I have lifted the fog for training.', next: 1 },
+  { e: 2, say: () => 'Each planet has 3 regions. Own all 3 and the planet is fully yours.', say0: () => 'Every planet has 3 regions. Hold all 3 and you fully control the planet. The small number on a planet is its production number.', glow: () => tcq('#panel .ph') || tcq('#panel'), next: 1 },
+  { e: 3, say: () => 'How to win: reach 20 Victory Points (VP) while fully controlling 3 planets. VP come from planets you fully control, secret missions and big victories. Your score is here.', say0: () => 'This is the score. Reach 20 Victory Points while fully controlling at least 3 planets, and you win. Each fully controlled planet is worth 1 VP; missions and battles add more.', glow: () => tcq(TCX('#vpE', '#vpR'))?.parentElement, next: 1 },
   // Chapter 2: rounds and the economy
-  { c: 'Rounds and resources', e: 4, say: () => 'Every round runs in order: a Galaxy Event card, Production, Construction (both sides build), Operations (you take turns acting), then the End phase, where missions score. Who acts first swaps every round.', glow: () => tcq('#phase'), next: 1 },
+  { c: 'Rounds and resources', e: 4, say: () => 'Every round has 5 steps, always in this order: 1. Galaxy Event card, 2. Production, 3. Construction (you build), 4. Operations (you move and fight), 5. End (missions score). The bar up here always says which step you are in.', say0: () => 'Every round runs in order: a Galaxy Event card, Production, Construction (both sides build), Operations (you take turns acting), then the End phase, where missions score. Who acts first swaps every round.', glow: () => tcq('#phase'), next: 1 },
   { e: 8, say: () => { const r = S.lastRoll ? S.lastRoll[0] + S.lastRoll[1] : null; const hit = r ? Object.values(S.planets).filter((P) => P.num === r).map((P) => P.name) : []; return `Production rolls two dice. Every region on a planet with that number produces one resource for its owner.${r ? ` This round rolled ${r}${hit.length ? `: ${hit.join(' and ')} produced` : ''}.` : ''}`; }, glow: () => tcq('#roll'), next: 1 },
-  { e: 6, say: () => 'Five resources: Durasteel for hulls and walkers, Rations for troops and Bases, Fuel for capital ships, Tech for research and droids, Tibanna gas for heavy weapons. Tap any of them for details.', glow: () => tcq('#res'), next: 1 },
-  { e: 3, say: () => 'Credits arrive every round: 1 for each region you hold. Storage is small (5, plus 5 for every Bank you build), and anything over the limit is lost, so spend them.', glow: () => tcq('#res'), next: 1 },
-  { e: 7, say: () => 'Careful: on a roll of 7, anyone holding more than 7 resources loses half. Storehouses keep 5 safe each. Don\'t hoard.', glow: () => tcq('#res'), next: 1 },
-  { e: 4, say: () => 'Your buildings also make Production Points every round: Bases for infantry, Vehicle and Droid Factories, and Shipyards for ships. Unused PP vanish at the end of the round, except at Shipyards, which save up for big ships.', next: 1 },
-  { e: 7, say: () => 'Blockades: a big warship (Star Destroyer, Arquitens, MC80, Nebulon-B) in the orbit sector facing an enemy region stops that region producing and earning Credits, unless the owner has a big warship there too. Fighters don\'t count. Blockade the enemy and keep your own orbits clear.', next: 1 },
+  { e: 6, say: () => 'These icons are your 5 resources: Durasteel, Rations, Fuel, Tech and Tibanna gas. Units cost resources. Tap any icon later to see what it pays for.', say0: () => 'Five resources: Durasteel for hulls and walkers, Rations for troops and Bases, Fuel for capital ships, Tech for research and droids, Tibanna gas for heavy weapons. Tap any of them for details.', glow: () => tcq('#res'), next: 1 },
+  { e: 4, say: () => 'Every round you also get Credits (1 for each region you own) and Production Points, PP, from your buildings. PP are the easy way to pay for units. Spend them: unused PP disappear and Credits over your storage limit are lost.', say0: () => 'Your buildings also make Production Points every round: Bases for infantry, Vehicle and Droid Factories, and Shipyards for ships. Unused PP vanish at the end of the round, except at Shipyards, which save up for big ships.', next: 1 },
   // Chapter 3: building
-  { c: 'Building', e: 3, say: () => 'Now it\'s Construction. Tap Build.', glow: () => tcModal() ? null : tcq('#bBuild'), done: () => !!tcq('#modal.on .bmtabs') },
-  { e: 4, say: () => 'Each unit shows its attack, defence and hull. You pay with Production Points, or with resources instead.', glow: () => tcq('#mbody .buy li'), next: 1 },
+  { c: 'Building', e: 3, say: () => 'Step 3 is Construction. Tap Build.', say0: () => 'Now it\'s Construction. Tap Build.', glow: () => tcModal() ? null : tcq('#bBuild'), done: () => !!tcq('#modal.on .bmtabs') },
+  { e: 4, say: () => 'This is the build menu. Every unit card shows Attack, Defence and Hull (its health), and what it costs.', say0: () => 'Each unit shows its attack, defence and hull. You pay with Production Points, or with resources instead.', glow: () => tcq('#mbody .buy li'), next: 1 },
   { e: 3, say: () => `Buy a ${TCX('Stormtrooper', 'Rebel Trooper')} squad.`, start: (c) => (c.snap.n = tcCount(TCTROOP())), glow: () => tcBuildGlow(TCTROOP()), done: (c) => tcCount(TCTROOP()) > c.snap.n },
-  { e: 6, say: () => 'Good. New units appear at your Base and can act next round.', next: 1 },
+  { e: 6, say: () => 'Good. A new unit appears at your Base and can act from next round.', say0: () => 'Good. New units appear at your Base and can act next round.', next: 1 },
   { e: 3, say: () => `Now a ship. Buy ${TCX('a TIE Fighter', 'an X-wing')} at your Shipyard.`, start: (c) => (c.snap.n = tcCount(TCSHIP())), glow: () => tcBuildGlow(TCSHIP()) || [...document.querySelectorAll('#modal.on [data-bs]')].find((b) => /shipyard/i.test(b.textContent) && !b.classList.contains('on') && b.getClientRects().length), done: (c) => tcCount(TCSHIP()) > c.snap.n },
-  { e: 4, say: () => 'The other tabs: Buildings (Bases, factories, Banks, defences), Cards (tactical cards for battle and specialist classes like Snipers and Medics), Heroes & hire, Diplomacy, the Market, and Research for new units.', glow: () => tcq('#modal.on .bmtabs'), next: 1 },
-  { e: 5, say: () => 'Short of something? The Market sells any resource for 4 Credits, or trades 4 of one resource for 1 of another.', glow: () => tcq('#modal.on [data-bt="market"]'), next: 1 },
   { e: 3, say: () => 'That\'s enough for today. Close the menu and tap Done building.', glow: () => tcModal() ? tcq('#mclose') : tcq('#bDone'), done: () => S.phase === 'operations' },
   // Chapter 4: moving
-  { c: 'Moving', e: 4, say: () => `Operations: you and the ${THEM()} take turns, one action each, until both pass. A move, a landing or an attack is one action.`, glow: () => tcq('#phase'), next: 1 },
-  { e: 4, say: () => 'Each unit has Action Points: 2 a round, or 3 for fast units like speeder bikes. Moving one sector costs 1 AP, and landing troops costs the ship 1 AP.', next: 1 },
+  { c: 'Moving', e: 4, say: () => `Step 4 is Operations. You and the ${THEM()} take turns, one action each (a move, a landing or an attack), until you both Pass.`, say0: () => `Operations: you and the ${THEM()} take turns, one action each, until both pass. A move, a landing or an attack is one action.`, glow: () => tcq('#phase'), next: 1 },
+  { e: 4, say: () => 'Every unit has Action Points, AP: usually 2 a round. Moving one sector costs 1 AP. Landing troops costs the ship 1 AP.', say0: () => 'Each unit has Action Points: 2 a round, or 3 for fast units like speeder bikes. Moving one sector costs 1 AP, and landing troops costs the ship 1 AP.', next: 1 },
   { e: 3, map: 1, say: () => `Tap your fleet at ${esc(G.hexName(S, S.tc9.fleet))}.`, glow: () => tcMapGlow(S.tc9.fleet), done: () => sel === S.tc9.fleet },
   { e: 3, say: () => `Green sectors are in reach. Fly your fleet next to ${tcPN()}.`, glow: () => mode && mode.kind === 'move' ? acHex(S.tc9.h) : tcModal() ? (tcq('#bGo') || tcq('#mclose')) : (tcq('#bMoveAll') || tcq('#bMove')), done: () => G.unit(S, S.tc9.goz)?.at.h === S.tc9.h },
-  { e: 5, say: () => TCX('Glowing lines are hyperlanes. Capital ships ride them for free; off a lane they burn 1 Fuel per move. TIEs have no hyperdrive, so they stay within 2 sectors of your planets unless a carrier takes them.', 'Glowing lines are hyperlanes. Capital ships ride them for free; off a lane they burn 1 Fuel per move. Your X-wings have hyperdrives and can ride the lanes with the fleet.'), next: 1 },
   { e: 3, say: () => `Your ${TCX('Gozanti', 'GR-75 transport')} carries troops. Tap Cargo and land them on ${tcRN(S.tc9.r0)}.`, start: () => { const g = G.unit(S, S.tc9.goz); if (g) g.ap = Math.max(g.ap || 0, 1); }, glow: () => tcModal() ? (tcEn(`#modal.on [data-cland="${S.tc9.t}|${S.tc9.r0}"]`) || tcEn('#modal.on [data-cland]') || tcEn('#modal.on [data-up^="L|"]') || tcq('#mclose')) : (tcq('#bCargo') || acHex(S.tc9.h)), done: () => S.planets[S.tc9.t].regions[S.tc9.r0].owner === ME },
   { e: 6, say: () => TCX('Region taken. The Empire gains Fear for every region it captures.', 'Region liberated. The Rebels gain Hope for every region they liberate.'), next: 1 },
   // Chapter 5: battle
   { c: 'Battle', e: 7, say: () => `The ${THEM()} hold ${tcRN(S.tc9.r1)}. Tap Move troops under ${tcRN(S.tc9.r0)} and send your troops in.`, start: (c) => { sel = acPlanetHex(S.tc9.t); c.l0 = S.log.length; for (const x of S.units) if (x.fac === ME && x.at.k === 'reg' && x.at.p === S.tc9.t && x.at.ri === S.tc9.r0) x.ap = Math.max(x.ap || 0, G.maxAP(x)); render(); }, glow: () => mode && mode.kind === 'gmove' ? ([...document.querySelectorAll('[data-gto]')].find((b) => b.textContent.includes(S.planets[S.tc9.t].regions[S.tc9.r1].name) && b.getClientRects().length) || tcEn('[data-gto]')) : (tcEn(`[data-gm="${S.tc9.r0}"]`) || acHex(acPlanetHex(S.tc9.t))), done: () => tcSince(/^Battle at/) || S.planets[S.tc9.t].regions[S.tc9.r1].owner !== FOE },
-  { e: 8, say: () => 'Battles come in exchanges. Both sides roll, dice pair up highest against highest, and each higher die scores a hit. Ties go to the defender.', next: 1 },
-  { e: 4, say: () => 'White dice are light blasters, red dice are heavy weapons, and lightsaber dice cut through almost anything. Heavy armour shrugs off white dice.', next: 1 },
-  { e: 5, say: () => 'After each exchange you choose: press on or pull back. The win-chance bar helps you decide. Fight it out.', done: () => tcSince(/win the battle|hold .*\(|retreat|called off|captured|liberat/) && !tcq('#modal.on .dice') },
+  { e: 8, say: () => 'Battles are fought in exchanges. Both sides roll their dice, the dice pair off highest against highest, and every higher die is a hit. Ties go to the defender. White dice are blasters, red dice are heavy weapons, and heavy armour ignores white dice.', say0: () => 'Battles come in exchanges. Both sides roll, dice pair up highest against highest, and each higher die scores a hit. Ties go to the defender.', next: 1 },
+  { e: 5, say: () => 'After each exchange pick Press on or Pull back. The bar shows your chance of winning. Fight it out!', say0: () => 'After each exchange you choose: press on or pull back. The win-chance bar helps you decide. Fight it out.', done: () => tcSince(/win the battle|hold .*\(|retreat|called off|captured|liberat/) && !tcq('#modal.on .dice') },
   { e: 9, say: () => S.planets[S.tc9.t].regions[S.tc9.r1].owner === ME ? 'Victory! Survivors can earn ranks: Veteran, then Elite, each with extra dice.' : 'That one got away. Battles are dice: bring more troops next time.', next: 1 },
   { e: 6, say: () => G.fullOwner(S, S.tc9.t) === ME ? `You now hold all 3 regions of ${tcPN()}: full control, and +1 VP.` : `Hold all 3 regions of ${tcPN()} for full control: +1 VP.`, glow: () => tcq(TCX('#vpE', '#vpR'))?.parentElement, next: 1 },
-  { e: 4, say: () => 'Space battles work the same way, but shields soak hits first and recharge after the fight. You must win the space battle in a sector before you can land troops from it.', next: 1 },
-  { e: 5, say: () => 'Boarding: in a space battle, a shuttle or transport carrying troops can board an enemy ship instead of shooting it. Your troops fight its crew aboard; win and you capture the ship. Bring real infantry, and note a Shipyard can\'t be boarded while its shields are up.', next: 1 },
-  { e: 10, say: () => TCX('Outnumbered defenders may surrender. Prisoners can be ransomed, traded or interrogated for intelligence: see the Prisoners screen.', 'Outnumbered defenders may surrender. Prisoners can be ransomed, traded, or won over to the cause: see the Prisoners screen.'), next: 1 },
   // Chapter 6: the rest of the war
   { c: 'Running the war', e: 3, say: () => 'When you\'re done for the round, tap Pass. The End phase scores missions, then a new round begins.', glow: () => tcModal() ? tcq('#mclose') : tcq('#bDone'), done: () => S.round >= 2 && wait && wait.k === 'build' },
   { e: 3, say: () => 'Round 2. Tap Missions, up in the top bar.', glow: () => tcq('[data-mis]'), done: () => !!(tcModal() && /Your missions/.test($('#mbody').textContent)) },
   { e: 4, say: () => 'Secret missions are worth extra VP and check themselves at the End phase. "Once" missions bank their points for good; "Holding" missions count only while you keep the condition. A new one is drawn when one is done.', next: 1 },
   { e: 3, say: () => `Heroes cost ${TCX('Fear', 'Hope')}. Open Build, go to Heroes & hire, and recruit ${TCX('General Veers', 'Chewbacca')}.`, start: () => { const k = TCX('fear', 'hope'); S.fac[ME][k] = Math.max(S.fac[ME][k] || 0, G.heroCost ? G.heroCost(S, ME, S.tc9.hero) : 3); }, glow: () => { const m = tcModal(); if (!m || !tcq('#modal.on .bmtabs')) return m ? tcq('#mclose') : tcq('#bBuild'); return tcEn(`[data-hr="${S.tc9.hero}"]`) || tcEn('[data-bt="people"]:not(.on)'); }, done: () => tcCount('h_' + S.tc9.hero) > 0 },
   { e: 10, say: () => `Heroes roll their own dice, and you pick their powers during battle. ${TCX('Fear comes from capturing regions and winning battles.', 'Hope comes from liberating regions and completing missions.')} Bounty hunters are hired with Credits instead.`, next: 1 },
-  { e: 5, say: () => 'Unsure what to do? Tap Tactics. Your advisors suggest moves and tell you why.', glow: () => tcModal() ? null : tcq('#bTac'), next: 1 },
-  { e: 4, say: () => TCX('Local worlds can join you. In Build, the Diplomacy tab lets an Envoy negotiate with Credits. The Empire can also intimidate with Fear and a show of force, and conscript locals on worlds it holds.', 'Local worlds can join you. In Build, the Diplomacy tab lets a Diplomat negotiate with Credits. Friendly worlds let you recruit their fighters, and allied worlds fight beside you.'), glow: () => tcq('[data-bt="dip"]') || tcq('#bBuild'), next: 1 },
-  { e: 10, say: () => TCX('Your ultimate weapon: recruit Director Krennic and you can start building the Death Star at a Shipyard. Once finished it can burn regions or destroy whole planets.', 'Your Secret Base hides reserve troops: two more each round, deployable to friendly regions in the same part of the galaxy. If the Empire finds it, they score 2 VP, so keep it hidden.'), next: 1 },
-  { e: 9, say: () => `Watch for the big moments: they play a film scene and can turn the whole war. The Death Star burning a region or destroying a planet; the trench run, when 3 or more Rebel fighters next to a finished Death Star try to blow it up; the Hammerhead ramming a crippled warship into another; and Luke facing Vader with the Emperor watching. ${TCX('Guard the Death Star well.', 'These are your best chances to turn the tide.')} Replay them in the Training grid.`, next: 1 },
-  { e: 7, say: () => 'In a real game every round starts with a Galaxy Event: storms, pirates, uprisings and more. Read each card; some let the side behind on VP choose where it hits.', next: 1 },
-  { e: 5, say: () => 'Lost? The Log shows everything that happened, Forces lists your whole army, and Rules has every unit, card and planet. They are all in the menu.', glow: () => tcq('#bMenu'), next: 1 },
-  { e: 9, say: () => 'That is the whole loop: build, move, fight, score. Do it better than the enemy and the galaxy is yours.', next: 1 },
+  { e: 5, say: () => 'Stuck? Tap Tactics any time: your advisors suggest a good move and explain why.', say0: () => 'Unsure what to do? Tap Tactics. Your advisors suggest moves and tell you why.', glow: () => tcModal() ? null : tcq('#bTac'), next: 1 },
+  { e: 5, say: () => 'Lost? The Log shows everything that happened, Forces lists your whole army, and Rules explains every unit and card. They are in the menu.', say0: () => 'Lost? The Log shows everything that happened, Forces lists your whole army, and Rules has every unit, card and planet. They are all in the menu.', glow: () => tcq('#bMenu'), next: 1 },
+  { e: 9, say: () => 'That is the whole game: build, move, fight, score. From now on I will pop up with a short tip the first time something new happens, like a blockade, a space battle or a 7 on the dice.', say0: () => 'That is the whole loop: build, move, fight, score. Do it better than the enemy and the galaxy is yours.', next: 1 },
   { c: 'Graduation', e: 12, say: () => `Training complete, ${TCRANK()}. Good hunting.`, grad: 1 },
 ];
 let tc9Marked = null, tc9Idle = 0, tc9Msg = null;
@@ -5979,7 +5964,7 @@ function tc9Draw() {
   const c = S.tc9, st = TC9[c.i]; if (!st) return tc9End(true);
   let box = $('#tc9'); if (!box) { box = document.createElement('div'); box.id = 'tc9'; document.body.appendChild(box); }
   const e = tc9Msg ? tc9Msg.e : st.e, txt = tc9Msg ? tc9Msg.t : st.say(), img = TC9E(e);
-  box.innerHTML = `${img ? `<img src="${img}" alt="TC-9">` : ''}<div class="tcb"><div class="tch">TC-9 · ${esc(tc9Chap(c.i))} · ${c.i + 1}/${TC9.length}</div><p>${txt}</p><div class="tca">${st.grad ? '<button class="main" id="tcplay">Keep playing this game</button><button class="ghost" id="tcnew">New game</button>' : `${st.next ? '<button class="main" id="tcnext">Next</button>' : ''}<button class="ghost sm" id="tcskip">Skip</button><button class="ghost sm" id="tcexit">Exit</button>`}</div></div>`;
+  box.innerHTML = `${img ? `<img src="${img}" alt="TC-9">` : ''}<div class="tcb"><div class="tch">TC-9 · ${esc(tc9Chap(c.i))} · ${c.i + 1}/${TC9.length}</div><p>${!tc9Msg && st.done && !st.next ? '<b style="color:#7fe0ff">Your move:</b> ' : ''}${txt}</p><div class="tca">${st.grad ? '<button class="main" id="tcplay">Keep playing this game</button><button class="ghost" id="tcnew">New game</button>' : `${st.next ? '<button class="main" id="tcnext">Next</button>' : ''}<button class="ghost sm" id="tcskip">Skip</button><button class="ghost sm" id="tcexit">Exit</button>`}</div></div>`;
   if ($('#tcnext')) $('#tcnext').onclick = () => tc9Go(c.i + 1);
   if ($('#tcskip')) $('#tcskip').onclick = () => { tc9Msg = { e: 11, t: 'Skipping ahead.' }; tc9Go(c.i + 1); };
   if ($('#tcexit')) $('#tcexit').onclick = () => tc9End(true);
@@ -6041,6 +6026,7 @@ const artOf0 = (k) => k==='hs_kreel'?artOf('sentinel'):(['jawacrew','sandcrawler
 // Cosmetic pose variants are stable per unit ID; they never consume game RNG.
 const TC_DEATHWATCH_ART = ['deathwatch','deathwatch_flying','deathwatch_cape','deathwatch_sniper','deathwatch_slide'];
 const artKey = (u) => {
+  { const MYG = { myg_bankdroid: 'jx_bankguard', myg_octu: 'octuptarra', myg_hailfire: 'hailfire' }; if (u && MYG[u.t] && artOf(MYG[u.t])) return MYG[u.t]; }
   if (u && u.cmdr === 'ahsoka332' && artOf('h_ahsoka')) return 'h_ahsoka';
   if (typeof S !== 'undefined' && S && S.era === 'cw' && S.purge && u.fac === 'E' && artOf('imp_' + u.t)) return 'imp_' + u.t;
   if (typeof S !== 'undefined' && S && S.era === 'cw' && S.purge) { if (u.cmdr && artOf('cmdg_' + u.cmdr)) return 'cmdg_' + u.cmdr; if (u.t === 'cw_cmdr' && artOf('cmdg_generic')) return 'cmdg_generic'; if (G.heroOf(u) === 'cw_rex' && artOf('h_cw_rex_grey')) return 'h_cw_rex_grey'; }
@@ -9137,7 +9123,7 @@ BUILTIN_ART.h_anakin=BUILTIN_ART.h_vader||BUILTIN_ART.vader;
 // whole war: one plain instruction at a time, a "Show me" glow on the thing to tap, first-time tips, and a short
 // briefing each time something new unlocks. State lives in S.beg = { seen: {}, min: false, l0: log index }.
 
-var SCRWD_BUILD = 'v195j · 1 Jan 2027';
+var SCRWD_BUILD = 'v195k · 1 Jan 2027';
 var COACH = { marked: null, show: false, tip: null, lastKey: '', l0: 0 };
 
 function begStart(side) { // called from the title screen
@@ -11574,7 +11560,7 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
 {
   const isDead = (u) => u && UT[u.t] && (UT[u.t].infected || u.t === 'infected');
   const living = (u) => u && u.hp > 0 && UT[u.t] && u.fac === 'G' && UT[u.t].cls === 'inf' && !G.mechanical(u) && !isDead(u) && !u.sc && !u.scourged && !UT[u.t].temp && !G.heroOf(u) && !u.tamed && !u.domination && u.at && u.at.k === 'reg';
-  const beast = (u) => u && u.hp > 0 && u.fac === 'G' && UT[u.t] && (UT[u.t].beast || UT[u.t].cls === 'beast') && !UT[u.t].caged && !u.sc && !u.domination && !u.tamed && !u.master && u.at && u.at.k === 'reg';
+  const beast = (u) => u && u.hp > 0 && !u.calm && u.fac === 'G' && UT[u.t] && (UT[u.t].beast || UT[u.t].cls === 'beast') && !UT[u.t].caged && !u.sc && !u.domination && !u.tamed && !u.master && u.at && u.at.k === 'reg';
   const sideUnits = (S, p, ri) => ['E', 'R'].flatMap((f) => G.unitsAtReg(S, p, ri, f));
   const oddsW = (S, a, d) => { try { return AI.odds(S, a, d, 'g', null, 16).win; } catch (e) { return 0.5; } };
   const near = (S, p, test, max = 3) => { const P0 = S.planets[p]; return Object.values(S.planets).filter((P) => P.id !== p && !P.dead && G.hexDist(P.hex, P0.hex) <= max && test(P)).sort((a, b) => G.hexDist(a.hex, P0.hex) - G.hexDist(b.hex, P0.hex))[0]; };
@@ -12119,7 +12105,7 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
       if (BUILTIN_ART[t] && !BUILTIN_ART['cage_' + t]) BUILTIN_ART['cage_' + t] = BUILTIN_ART[t]; } };
   beasts(); am();
   const su = G.setup; G.setup = function (S) { const r = su.apply(this, arguments); try { if (cw(S) && S.planets.umbara) { const P = S.planets.umbara; const n = P.regions.length;
-      for (const [t, k, ri] of [['cw_vixus', 1, 1 % n], ['cw_umbspiders', 2, 2 % n], ['cw_umbflyer', 1, 0], ['cw_umbspiders', 1, 1 % n]]) for (let i = 0; i < k; i++) { const u = G.spawn(S, t, 'G', { k: 'reg', p: 'umbara', ri }); if (u) u.ap = 0; } } } catch (e) {} return r; };
+      for (const [t, k, ri] of [['cw_vixus', 1, 1 % n], ['cw_vixus', 1, 2 % n]]) for (let i = 0; i < k; i++) { const u = G.spawn(S, t, 'G', { k: 'reg', p: 'umbara', ri }); if (u) u.ap = 0; } } } catch (e) {} return r; };
 }
 // ---- captured clones: no more hauling them by hand. Held at any Separatist world they are interrogated (their legion's plans
 // leak for 3 rounds), shipped to Skako Minor after 2 rounds to be wired into the droid network, and they try to break out. ----
@@ -12244,7 +12230,8 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
   const cw = (S) => S && S.era === 'cw';
   const kr = G.kamRecoverTech; if (kr) G.kamRecoverTech = function (S) { if (cw(S)) return false; return kr.apply(this, arguments); };
   const W = { skako: [[0, 'cw_poletec', 2], [0, 'cw_keeradak', 2]], geonosis: [[2, 'acklay', 1], [2, 'reek', 1], [2, 'nexu', 1]], chandrila: [[1, 'rancorG', 1]], felucia: [[1, 'felrancor', 1], [0, 'gelagrub', 2]], lothal: [[0, 'lothcat', 2], [1, 'lothwolf', 1]] };
-  const su = G.setup; G.setup = function (S) { const r = su.apply(this, arguments); try { if (cw(S)) for (const [p, list] of Object.entries(W)) { const P = S.planets[p]; if (!P) continue; for (const [ri, t, n] of list) { if (!UT[t]) continue; for (let i = 0; i < n; i++) { const u = G.spawn(S, t, 'G', { k: 'reg', p, ri: ri % P.regions.length }); if (u) u.ap = 0; } } } } catch (e) { console.error(e); } return r; };
+  const W_GCW = { skako: [[0, 'cw_poletec', 2], [0, 'cw_keeradak', 2]], chandrila: [[1, 'rancorG', 1]], felucia: [[1, 'felrancor', 1], [0, 'gelagrub', 2]], lothal: [[0, 'lothcat', 2], [1, 'lothwolf', 1]], umbara: [[1, 'cw_vixus', 1], [2, 'cw_vixus', 1]] };
+  const su = G.setup; G.setup = function (S) { const r = su.apply(this, arguments); try { if (S && !S.dry) for (const [p, list] of Object.entries(cw(S) ? W : W_GCW)) { const P = S.planets[p]; if (!P) continue; for (const [ri, t, n] of list) { if (!UT[t]) continue; for (let i = 0; i < n; i++) { const u = G.spawn(S, t, 'G', { k: 'reg', p, ri: ri % P.regions.length }); if (u) u.ap = 0; } } } } catch (e) { console.error(e); } return r; };
   if (UT.cw_poletec) UT.cw_poletec.text = (UT.cw_poletec.text || '') + ' Their village on Skako Minor defends itself against anyone who comes.';
 }
 // ---- the war's event cards leave the deck once the Purge begins ----
@@ -12296,6 +12283,78 @@ G.restoreVariants = function (X) { for (const u of (X && X.units) || []) { if (U
   const nb0 = G.NOSB; const ae = G.applyEra; G.applyEra = function (era) { const r = ae.apply(this, arguments); G.NOSB = era === 'cw' ? true : nb0; return r; };
   const rb = G.relocateBase; G.relocateBase = function (S) { if (cw(S)) return 'There is no Secret Base in the Clone Wars'; return rb.apply(this, arguments); };
   const su = G.setup; G.setup = function (S) { const r = su.apply(this, arguments); if (cw(S)) { S.sb = null; S.units = S.units.filter((u) => !(u.at && u.at.k === 'reserve')); } return r; };
+}
+// ---- war events wait until the characters they are about are actually in play ----
+{
+  const live = (S, f) => S.units.some((u) => u.hp > 0 && f(u));
+  const OK2 = { cw_fives: (S) => !S.cwFives && live(S, (u) => u.arc === 'fives' && u.fac === 'E'),
+    cw_ventress: (S) => live(S, (u) => G.heroOf(u) === 'cw_ventress' && u.fac === 'R'),
+    cw_krell: (S) => live(S, (u) => u.fac === 'E' && u.t === 'storm' && u.at.k === 'reg' && u.at.p === 'umbara'),
+    cw_malevolence: (S) => live(S, (u) => u.t === 'cw_malevolence' && u.fac === 'R'),
+    cw_chip: (S) => live(S, (j) => j.fac === 'E' && (HEROES[G.heroOf(j)] || {}).jedi && j.at.k === 'reg' && S.units.some((c) => c.fac === 'E' && c.t === 'storm' && c.hp > 0 && !c.chip && c.at.k === 'reg' && c.at.p === j.at.p && c.at.ri === j.at.ri)) };
+  const ge = G.galaxyEvent; G.galaxyEvent = async function (S) { try { if (S && S.era === 'cw') { const ev = S.events; if (ev && ev.length > 1) for (let i = 0; i < ev.length; i++) { const top = ev[ev.length - 1]; if (!OK2[top] || OK2[top](S)) break; ev.unshift(ev.pop()); }
+      const top = ev && ev[ev.length - 1]; if (top && OK2[top] && !OK2[top](S)) { ev.unshift(ev.pop()); S.event = null; return; } } } catch (e) {} return ge.apply(this, arguments); };
+}
+// ---- creature lore pass: only canon Clone Wars wildlife, with what each one really is ----
+{
+  const cw = (S) => S && S.era === 'cw';
+  const T = {
+    cw_vixus: 'A stationary, non-sentient predator of Umbara. Its “vines” are tentacles reaching 7 metres from a glowing, tooth-lined maw hidden in the gloom. Fives killed one by dropping a thermal detonator down its throat. It never moves.',
+    acklay: 'Agile, mantis-like predator of sharp claws and fangs. Traders pay the Geonosians in exotic beasts like this for the Petranaki arena, where one was set on Obi-Wan Kenobi.',
+    reek: 'Horned, thick-hided charger brought to Geonosis for the Petranaki arena; one was sent against Anakin Skywalker.',
+    nexu: 'Fast, clawed cat-like hunter brought to Geonosis for the Petranaki arena; one was sent against Padmé Amidala.',
+    rancorG: 'Rancors are native to Dathomir: huge, semi-sentient reptilian carnivores, loyal and even affectionate when raised by a keeper.',
+    felrancor: 'Spined, brightly coloured jungle rancor of Felucia. Not naturally vicious: Felucia’s farmers live beside them in peace, but they fight back hard when attacked.',
+    gelagrub: 'Felucian ground beetle, dark green with blue patches that hide it in the jungle. Clones rode them during the Clone Wars.',
+    cw_keeradak: 'A Poletec warrior on a keeradak, a huge red-eyed flying reptile of Skako Minor. Taming one is a great feat among the Poletecs, who fly them high over the barren canyons.',
+    cw_poletec: 'Lanky, hairless native of Skako Minor. The Poletecs fear outsiders and the war, but after Anakin Skywalker helped them against the droids their chief promised the Republic an ally on Skako. Only the Republic can recruit them, from a Base on Skako Minor. Their village defends itself against anyone who comes.',
+    lothcat: 'Small, quick predator of Lothal’s grasslands. Scout: detects hidden enemies.', lothwolf: 'Huge, ancient Force-sensitive wolf of Lothal. Bonds only with a Force user; moves fast through hidden paths.',
+    cw_aiwha: 'A Kaminoan riding an aiwha, the winged whale that swims Kamino’s oceans and flies its storms. A fast scout for whoever holds Kamino.' };
+  const apply = () => { for (const [k, v] of Object.entries(T)) if (UT[k]) { UT[k].text = v; if (UT['cage_' + k]) UT['cage_' + k].text = 'Caged wildlife. Load aboard a transport; cannot move or fight on its own. ' + v; } for (const k of ['cw_umbflyer', 'cw_umbspiders']) if (typeof P2BEAST !== 'undefined') delete P2BEAST[k];
+    if (G.ERA === 'cw') for (const k of ['cw_poletec', 'cw_keeradak']) if (UT[k]) { UT[k].fac = 'E'; UT[k].cwfac = 'E'; UT[k].planet = 'skako'; UT[k].at = 'base'; } };
+  apply(); const ae = G.applyEra; G.applyEra = function () { const r = ae.apply(this, arguments); apply(); return r; };
+  // Felucia's jungle rancors leave people alone unless attacked
+  const su = G.setup; G.setup = function (S) { const r = su.apply(this, arguments); try { if (S) for (const u of S.units) if (u.t === 'felrancor' && u.at.k === 'reg' && u.at.p === 'felucia') u.calm = true; } catch (e) {} return r; };
+}
+// ---- TC-9 field tips: short, just-in-time explanations the first time something happens (instead of a wall of rules) ----
+{
+  const TIPS = [
+    ['seven', /Production roll: \d+ \+ \d+ = 7\b/, 'A 7 was rolled. Anyone holding more than 7 resources loses half of them. Each Storehouse keeps 5 safe. Spend, don’t hoard.'],
+    ['event', /^Galaxy Event/, 'Every round starts with a Galaxy Event card: storms, pirates, uprisings and more. Read it; some let the side behind on VP choose where it hits.'],
+    ['hyper', /hyperlane/i, 'Glowing lines are hyperlanes. Capital ships travel them for free; off a lane a move costs 1 Fuel. Small fighters have no hyperdrive and need a carrier for long trips.'],
+    ['space', /Battle at .*orbit|Battle in .*sector|space battle/i, 'A space battle. It works like a ground battle, but shields take hits first and recharge afterwards. You must win the space battle over a planet before you can land troops from it.'],
+    ['blockade', /blockad/i, 'Blockade: a big warship in the orbit facing an enemy region stops that region producing and earning Credits, unless its owner has a big warship there too. Fighters don’t count.'],
+    ['board', /Boarding action|board the/i, 'Boarding: a shuttle or transport with troops aboard can board an enemy ship during a space battle. Win the fight on its decks and the ship is yours.'],
+    ['surrender', /surrender/i, 'Outnumbered troops may surrender. Prisoners stay where they were taken: guard them, then move them to a Base with a transport to ransom, trade or question them (Menu → Prisoners).'],
+    ['credits', /Credits nearly full|storage full/i, 'Your Credits are nearly full and the extra will be lost. Spend them at the Market (Build → Market: any resource for 4 Credits) or build a Bank for more storage.'],
+    ['hero', /recruit|joins the /i, 'Heroes roll their own dice and have powers you choose during battle. They cost Fear or Hope (Support or Influence in the Clone Wars); bounty hunters cost Credits.'],
+    ['pal', /Authority \d+\/\d+/, 'Clone Wars: Palpatine’s Authority grows every round. At 30, with Count Dooku gone, the Separatists can give Order 66. Republic: investigate with Jedi on Coruscant and push back with the Senate. Separatists: hide the Sith and build his power (Coruscant panel).'],
+    ['o66', /Execute Order 66/, 'Order 66! The players swap: the Separatist player now runs the Empire, the Republic player the surviving Jedi. Survivors found rebel cells on worlds without Imperial troops; with 4 cells and Mon Mothma alive they declare the Alliance.'],
+  ];
+  const seen = (k) => { try { return localStorage.getItem('scrwd.tip.' + k) === '1' || localStorage.getItem('scrwd.tips') === 'off'; } catch (e) { return true; } };
+  const mark = (k) => { try { localStorage.setItem('scrwd.tip.' + k, '1'); } catch (e) {} };
+  let queue = [], showing = false; const curS = (() => { let f = null; try { f = Function('return typeof S !== "undefined" ? S : null'); } catch (e) {} return () => { try { return f ? f() : null; } catch (e) { return null; } }; })();
+  const show = () => { if (showing || !queue.length || typeof document === 'undefined') return; const [k, t] = queue.shift(); if (seen(k)) return show(); showing = true; mark(k);
+    const box = document.createElement('div'); box.id = 'tctip'; box.style.cssText = 'position:fixed;left:12px;bottom:12px;max-width:420px;z-index:9998;display:flex;gap:10px;align-items:flex-start;background:#0c1b2bee;border:1px solid #3fb6e0;border-radius:12px;padding:10px 12px;color:#e8f6ff;font-size:14px;box-shadow:0 6px 24px #000a';
+    let img = ''; try { const a = TC9E(5); if (a) img = `<img src="${a}" alt="TC-9" style="width:56px;height:56px;object-fit:contain">`; } catch (e) {}
+    box.innerHTML = `${img}<div><div style="font-size:12px;color:#7fe0ff;margin-bottom:2px">TC-9 · tip</div><div>${t}</div><div style="margin-top:8px;display:flex;gap:8px"><button class="main" id="tctipok">Got it</button><button class="ghost" id="tctipoff">No more tips</button></div></div>`;
+    document.body.appendChild(box); const done = () => { box.remove(); showing = false; setTimeout(show, 400); };
+    box.querySelector('#tctipok').onclick = done; box.querySelector('#tctipoff').onclick = () => { try { localStorage.setItem('scrwd.tips', 'off'); } catch (e) {} queue = []; done(); }; };
+  const lg = G.log; G.log = function (S, m) { const r = lg.apply(this, arguments); try { if (typeof m === 'string' && S && !S.dry && !S.tc9 && curS() === S) for (const [k, re, t] of TIPS) if (!seen(k) && re.test(m) && !queue.some((q) => q[0] === k)) { queue.push([k, t]); setTimeout(show, 600); } } catch (e) {} return r; };
+  G.tc9Manual = () => TIPS.map(([k, , t]) => t);
+  // Felucia's rancors stop being calm once someone attacks them
+  const bt = G.battle; G.battle = async function (S, bs) { try { for (const id of (bs && bs.def) || []) { const u = G.unit(S, id); if (u && u.calm) u.calm = false; } } catch (e) {} return bt.apply(this, arguments); };
+}
+// ---- TC-9: a big bouncing arrow points at map targets (a glowing hex outline was easy to miss) ----
+{
+  if (typeof document !== 'undefined') {
+    const st = document.createElement('style'); st.textContent = '#tcarrow{position:fixed;z-index:9997;pointer-events:none;font-size:34px;line-height:1;color:#ffd24f;text-shadow:0 0 8px #000,0 0 12px #ffd24f;animation:tcbob .8s ease-in-out infinite alternate;transform:translate(-50%,-100%)}#tcarrow small{display:block;font-size:12px;font-weight:700;text-align:center;color:#fff;text-shadow:0 0 4px #000}@keyframes tcbob{from{margin-top:-6px}to{margin-top:4px}}'; document.head.appendChild(st);
+    const place = () => { let a = document.getElementById('tcarrow'); const t = (typeof tc9Marked !== 'undefined') ? tc9Marked : null; const inSvg = t && t.closest && t.closest('svg') && document.body.contains(t);
+      if (!inSvg || !(typeof S !== 'undefined' && S && S.tc9) || document.querySelector('#modal.on')) { if (a) a.remove(); return; }
+      const r = t.getBoundingClientRect(); if (!r.width) { if (a) a.remove(); return; } if (!a) { a = document.createElement('div'); a.id = 'tcarrow'; a.innerHTML = '<small>tap here</small>▼'; document.body.appendChild(a); }
+      a.style.left = (r.left + r.width / 2) + 'px'; a.style.top = (r.top + 4) + 'px'; };
+    setInterval(() => { try { place(); } catch (e) {} }, 250);
+  }
 }
 
 boot();
